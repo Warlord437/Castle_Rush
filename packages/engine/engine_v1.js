@@ -327,6 +327,9 @@ function roundCards(s, r) {
 
 // ---------- queries ----------
 
+/** Final rules (flag floodClosesBridges, DECISIONS D21): Flood closes the Bridges to every action, not only claims. */
+function floodShut(s, t) { return !!s.config.floodClosesBridges && s.kind[t] === K.bridge && s.floodUntil >= s.round; }
+
 export function tilesOf(s, p) { const o = []; for (let t = 0; t < s.owner.length; t++) if (s.owner[t] === p) o.push(t); return o; }
 
 /** BFS distance from castle through own tiles; Infinity = isolated. */
@@ -483,11 +486,13 @@ export function normalize(raw, p, s) {
     }
     case 'fortify':
       if (s.owner[raw.tile] !== p) return { action: WAIT, error: 'fortify needs your tile' };
+      if (floodShut(s, raw.tile)) return { action: WAIT, error: 'flooded bridge' };
       if (cfg.wave1NoGold ? me.grain < cfg.fortifyCost : me.gold < cfg.fortifyCost) return { action: WAIT, error: cfg.wave1NoGold ? 'not enough grain' : 'not enough gold' };
       return { action: { act: 'fortify', tile: raw.tile } };
     case 'support':
       if (!Number.isInteger(raw.king) || raw.king === p || raw.king < 0 || raw.king > 3) return { action: WAIT, error: 'support needs another king' };
       if (!Number.isInteger(raw.tile)) return { action: WAIT, error: 'support needs a tile' };
+      if (floodShut(s, raw.tile)) return { action: WAIT, error: 'flooded bridge' };
       return { action: { act: 'support', king: raw.king, tile: raw.tile } };
     case 'harvest': return { action: { act: 'harvest' } };
     case 'raid': { const err = canRaid(s, p, raw.king); return err ? { action: WAIT, error: err } : { action: { act: 'raid', king: raw.king } }; }
@@ -503,6 +508,7 @@ export function normalize(raw, p, s) {
       if (raw.kind === 'sabotage') {
         const t = raw.tile;
         if (!(s.owner[t] >= 0) || s.owner[t] === p || s.owner[t] === LORD || !adjacentToOwn(s, t, p)) return { action: WAIT, error: 'sabotage needs an adjacent enemy tile' };
+        if (floodShut(s, t)) return { action: WAIT, error: 'flooded bridge' };
         if (me.gold < cfg.sabotageCost) return { action: WAIT, error: 'not enough gold' };
         return { action: { act: 'scheme', kind: 'sabotage', tile: t, victim: s.owner[t], cost: cfg.sabotageCost } };
       }

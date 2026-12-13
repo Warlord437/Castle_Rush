@@ -285,3 +285,96 @@ test('P1.6 a hidden waylay is seen only by its victim, with no actor; the lost a
   }
   assert.ok(found >= 1, 'no hidden waylay in 30 seeds');
 });
+
+// ---------- P1.7 contests exactly as written, and Flood closes the Bridges ----------
+
+/** Invaded at round r: the lord holds the Throne and the Royal Mines; Oak holds D4 next to them (his only target),
+ * Yew holds C4 and Spruce holds D3, both touching D4 but not his land. */
+function lordContest(r) {
+  const s = invaded(r, [THRONE, ...ROYAL]);
+  s.owner[T('D4')] = 0; s.owner[T('C4')] = 1; s.owner[T('D3')] = 2;
+  return s;
+}
+
+test('P1.7 the lord is a rival claimant: an equal top attack is a standoff', () => {
+  const b = beginRound(lordContest(14));
+  assert.equal(b.lord.target, T('D4'));
+  const res = step(b, [{}, { act: 'claim', tile: T('D4') }, { act: 'support', king: 1, tile: T('D4') }]);
+  assert.equal(res.state.owner[T('D4')], 0);
+  const st = res.events.filter((e) => e.type === 'standoff' && e.tile === T('D4'));
+  assert.deepEqual(st.map((e) => [e.actor, e.attack]).sort(), [[1, 3], [LORD, 3]]);
+});
+
+test('P1.7 a king who outbids the lord takes the tile; alone the lord takes it', () => {
+  const s = lordContest(14); s.players[1].mercUntil = 20;
+  const res = go(s, [{}, { act: 'claim', tile: T('D4'), mercs: true }]);
+  assert.equal(res.state.owner[T('D4')], 1);
+  assert.ok(res.events.some((e) => e.type === 'claim_failed' && e.actor === LORD));
+  const alone = go(lordContest(14), []);
+  assert.equal(alone.state.owner[T('D4')], LORD);
+});
+
+test('P1.7 the lord never wins on an equal number, even from round 17', () => {
+  const res = go(lordContest(18), [{ act: 'fortify', tile: T('D4') }]); // plain 1 + fortify 2 = 3 against his 4 from round 17
+  assert.equal(res.state.owner[T('D4')], LORD); // 4 beats 3
+  const s = lordContest(18);
+  const eq = go(s, [{ act: 'fortify', tile: T('D4') }, {}, { act: 'support', king: 0, tile: T('D4') }]); // 1 + 2 + 1 = 4
+  assert.equal(eq.state.owner[T('D4')], 0);
+  assert.ok(eq.events.some((e) => e.type === 'claim_failed' && e.actor === LORD && e.attack === 4 && e.defence === 4));
+});
+
+/** No lord. Oak holds the village D3 (defence 2), Yew holds C3 next to it. */
+function villageFight(r) { const s = at(r); s.owner[T('D3')] = 0; s.owner[T('C3')] = 1; s.fights = 1; s.players[1].grain = 5; return s; } // under the Grain cap
+
+test('P1.7 kings win ties from round 17 and while Comet Omen lasts, not before', () => {
+  const claim = [{}, { act: 'claim', tile: T('D3') }];
+  assert.equal(go(villageFight(15), claim).state.owner[T('D3')], 0);
+  assert.equal(go(villageFight(16), claim).state.owner[T('D3')], 1); // round 17
+  const comet = villageFight(9); comet.cometUntil = 12;
+  assert.equal(go(comet, claim).state.owner[T('D3')], 1);
+});
+
+test('P1.7 claim costs are paid even when the claim fails; fighting the lord is free', () => {
+  const a = go(villageFight(10), [{}, { act: 'claim', tile: T('D3') }]);
+  const w = go(villageFight(10), [{}, { act: 'wait' }]);
+  assert.ok(a.events.some((e) => e.type === 'claim_failed' && e.actor === 1));
+  assert.equal(w.state.players[1].grain - a.state.players[1].grain, 2);
+  const low = () => { const s = at(10); s.players[1].grain = 5; return s; };
+  const n = go(low(), [{}, { act: 'claim', tile: T('G1') }]); // neutral plain next to Yew's G2: 1 Grain
+  const nw = go(low(), []);
+  assert.equal(nw.state.players[1].grain - n.state.players[1].grain, 1);
+  for (const config of [qf, qw]) { // Yew on D6 touches his D5; a failed claim on it costs nothing
+    const lc = () => { const s = invaded(14, [THRONE, ...ROYAL], config); s.owner[T('D6')] = 1; s.players[1].grain = 3; return s; };
+    const lf = go(lc(), [{}, { act: 'claim', tile: T('D5') }]), lw = go(lc(), []);
+    assert.ok(lf.events.some((e) => e.type === 'claim_failed' && e.actor === 1 && e.target === LORD));
+    assert.equal(lf.state.players[1].grain, lw.state.players[1].grain);
+  }
+});
+
+test('P1.7 support counts only from a king touching the tile at round start, or a NAP partner', () => {
+  const far = go(villageFight(10), [{}, { act: 'claim', tile: T('D3') }, { act: 'support', king: 1, tile: T('D3') }]);
+  assert.ok(far.events.some((e) => e.type === 'claim_failed' && e.actor === 1 && e.attack === 2));
+  const s = villageFight(10); s.owner[T('D2')] = 2;
+  const near = go(s, [{}, { act: 'claim', tile: T('D3') }, { act: 'support', king: 1, tile: T('D3') }]);
+  assert.equal(near.state.owner[T('D3')], 1);
+  const p = villageFight(10); p.pacts.push({ id: 99, type: 'NON_AGGRESSION', a: 1, b: 3, start: 9, end: 12 });
+  const nap = go(p, [{}, { act: 'claim', tile: T('D3') }, {}, { act: 'support', king: 1, tile: T('D3') }]);
+  assert.equal(nap.state.owner[T('D3')], 1);
+});
+
+test('P1.7 Flood closes the Bridges to every action (final), only to claims in older configs', () => {
+  const flooded = (config) => { const s = at(6, config); s.owner[T('E2')] = 0; s.owner[T('D2')] = 0; s.floodUntil = 8; return s; };
+  for (const [act, why] of [[{ act: 'fortify', tile: T('E2') }, 'flooded bridge'], [{ act: 'claim', tile: T('E8') }, null]]) {
+    const res = go(flooded(qf), [act]);
+    if (why) assert.ok(res.events.some((e) => e.type === 'fizzled' && e.actor === 0 && e.reason === why));
+  }
+  const sup = go(flooded(qf), [{}, { act: 'support', king: 0, tile: T('E2') }]);
+  assert.ok(sup.events.some((e) => e.type === 'fizzled' && e.actor === 1 && e.reason === 'flooded bridge'));
+  const old = go(flooded({ ...qf, floodClosesBridges: false }), [{ act: 'fortify', tile: T('E2') }]);
+  assert.ok(old.events.some((e) => e.type === 'fortify' && e.tile === T('E2')));
+  // a raid that only touches across a Bridge is closed while it floods
+  const r = flooded(qf); r.owner[T('F2')] = 1;
+  assert.ok(go(r, [{ act: 'raid', king: 1 }]).events.some((e) => e.type === 'fizzled' && e.actor === 0));
+  const dry = flooded(qf); dry.owner[T('F2')] = 1; dry.floodUntil = 0;
+  assert.ok(go(dry, [{ act: 'raid', king: 1 }]).events.some((e) => e.type === 'raid' && e.actor === 0));
+});
