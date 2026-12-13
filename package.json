@@ -27,7 +27,8 @@
     "league": "node tools/league/cli.js",
     "replay": "node tools/dev/replay.mjs",
     "test:determinism": "node --test packages/engine/test/determinism.test.js packages/engine/test/golden.test.js",
-    "rules": "node tools/rules/gen.mjs"
+    "rules": "node tools/rules/gen.mjs",
+    "web": "node tools/web/build.mjs"
   },
   "devDependencies": {
     "typescript": "^6.0.2",

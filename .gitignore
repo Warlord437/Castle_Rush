@@ -4,3 +4,4 @@ node_modules/
 logs/
 coverage/
 test-results/
+apps/web/dist/

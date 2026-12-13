@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frontier Outpost</title>
+<meta name="claude:search" content="Frontier Outpost is a turn-based strategy board game played in the browser. Four kings share a 9 by 9 kingdom for 24 rounds; you rule one and three computer kings rule the others. Each round you claim land, fortify, support, harvest or raid, make pacts, and race for Prestige and the Throne while a foreign lord threatens a peaceful kingdom. Dark map board with terrain icons, like a small simultaneous-move territory game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div hidden><!--SPRITE--></div>
+
+<header class="top">
+  <div class="round"><span id="round">Frontier Outpost</span><span id="eraline" class="sub"></span></div>
+  <ol id="eras" class="eras" aria-label="Eras"></ol>
+  <div id="throne" class="chip"></div>
+  <div id="peace" class="chip"></div>
+  <div class="topbtns">
+    <button id="logbtn" class="btn sec" type="button" aria-label="Log"><svg class="i"><use href="#i-log"/></svg><span>Log</span></button>
+    <button id="rulesbtn" class="btn sec" type="button" aria-label="Rules"><svg class="i"><use href="#i-rules"/></svg><span>Rules</span></button>
+    <button id="newbtn" class="btn sec" type="button" aria-label="New game"><svg class="i"><use href="#i-menu"/></svg><span>New game</span></button>
+  </div>
+</header>
+<div id="banner" class="banner" role="status"></div>
+
+<main class="game">
+  <section class="rail" aria-label="Kings and last round">
+    <h2>Kings</h2>
+    <div id="kings" class="kings"></div>
+    <h2 id="feedhead">Last round</h2>
+    <ul id="feed" class="feed"></ul>
+  </section>
+
+  <section class="boardcol" aria-label="Map">
+    <div class="boardwrap">
+      <div class="cols" aria-hidden="true"></div>
+      <div class="rows" aria-hidden="true"></div>
+      <div id="board" class="board" role="grid" aria-label="Kingdom map, 9 by 9"></div>
+    </div>
+    <div id="tilecard" class="tilecard" aria-live="polite"></div>
+    <ul class="key" id="key"></ul>
+  </section>
+
+  <section class="panel" aria-label="Your turn">
+    <div id="you" class="block you"></div>
+    <div id="offers" class="block offers"></div>
+    <div class="head"><h2>Action</h2><span class="note">One a round</span></div>
+    <div id="acts" class="acts"></div>
+    <div id="opts" class="opts"></div>
+    <div class="head"><h2>Signal</h2><span class="note">Optional, one a round</span></div>
+    <div id="signal" class="signal"></div>
+    <div id="lock" class="lockbar"></div>
+  </section>
+</main>
+
+<dialog id="start" class="sheet">
+  <form method="dialog" id="startform">
+    <h1>Frontier Outpost</h1>
+    <p class="lede">Four kings, one kingdom, 24 rounds. You rule one; three computer kings rule the rest. Take land, make and break pacts, and win on Prestige or by holding the Throne three rounds running from round 17. Stay peaceful too long and a foreign lord invades.</p>
+    <fieldset id="rulesets" class="pick"></fieldset>
+    <p class="fine">Everything runs in this page. Nothing you do is sent anywhere.</p>
+    <div class="row end"><button class="btn pri" id="go" value="go">Start the match</button></div>
+  </form>
+</dialog>
+
+<dialog id="rules" class="sheet wide">
+  <div class="sheethead"><h2>Rules</h2><button class="btn icon" data-close aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
+  <div id="rulestext" class="rulestext"></div>
+</dialog>
+
+<dialog id="log" class="sheet wide">
+  <div class="sheethead"><h2>Match log</h2><button class="btn icon" data-close aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
+  <div id="logtext" class="logtext"></div>
+</dialog>
+
+<dialog id="end" class="sheet">
+  <h2 id="endtitle">The match is over</h2>
+  <p id="endline" class="lede"></p>
+  <table class="results"><thead><tr><th>Place</th><th>King</th><th>Prestige</th><th>Played as</th></tr></thead><tbody id="endrows"></tbody></table>
+  <div class="row end"><button class="btn sec" data-close>Look at the board</button><button class="btn pri" id="again">Play again</button></div>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

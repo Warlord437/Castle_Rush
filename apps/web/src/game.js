@@ -1,0 +1,68 @@
+// @ts-check
+// Local match for the browser: you hold one seat, house bots hold the other three, and the engine runs in the page.
+// No server, no clock: a round resolves when you lock in. Same engine, same view model as the agent protocol.
+import { createMatch, beginRound, step, observe, rankOrder, board, LORD } from '../../../packages/engine/engine_v1.js';
+import { BOTS_V1 } from '../../../packages/engine/bots_v1.js';
+import { CONFIGS_FINAL } from '../../../packages/engine/config_v1.js';
+import { Rng } from '../../../packages/engine/rng.js';
+import { buildView, NAMES } from '../../../packages/engine/view.js';
+import { RULES } from '../../../packages/protocol/src/rules.generated.js';
+
+export const RULESETS = {
+  'final-wave1': { label: 'Simple rules', note: 'Claim, Fortify, Support, Harvest, Raid. Non-aggression pacts only.' },
+  final: { label: 'Full rules', note: 'Adds Court, Scheme, truces and joint claims.' },
+};
+/** The house opponents a new match draws from (Turtle and Random are left out: they never win). */
+export const HOUSE = ['expander', 'raider', 'diplomat', 'betrayer', 'throneRusher'];
+
+export class LocalGame {
+  /** @param {{ ruleset?: keyof typeof RULESETS | string, seed?: number, seat?: number, bots?: string[] }} [o] */
+  constructor(o = {}) {
+    this.ruleset = o.ruleset && CONFIGS_FINAL[o.ruleset] ? o.ruleset : 'final-wave1';
+    this.config = CONFIGS_FINAL[this.ruleset];
+    this.seed = (o.seed ?? 1) >>> 0;
+    const pick = new Rng((this.seed ^ 0x9e3779b9) >>> 0);
+    this.me = o.seat ?? pick.int(4);
+    const pool = pick.shuffle([...HOUSE]);
+    this.bots = [0, 1, 2, 3].map((i) => (i === this.me ? null : o.bots?.[i] ?? pool.pop() ?? 'expander'));
+    this.mems = [0, 1, 2, 3].map(() => ({}));
+    this.rngs = [0, 1, 2, 3].map((i) => new Rng((this.seed * 131 + i * 7 + 1) >>> 0));
+    /** @type {{ round: number, revealed: any[], events: any[] }[]} */
+    this.log = [];
+    this.revealed = [];
+    this.state = beginRound(createMatch({ config: this.config, seed: this.seed }));
+    this.board = board(this.config);
+  }
+
+  get over() { return !!this.state.over; }
+  get rules() { return RULES.rulesets[this.ruleset].card; }
+
+  /** The view model for your seat (the same one the agent JSON and text are made from). */
+  view() {
+    return buildView(this.state, this.me, { names: NAMES, revealed: this.revealed, log: this.log });
+  }
+
+  /**
+   * Resolve the round with your action. Bots decide from the same observation they would get anywhere.
+   * @param {any} action engine action: { act, tile?, king?, ... , signal?, accept?, wedding? }
+   */
+  play(action) {
+    if (this.over) return null;
+    const s = this.state;
+    const acts = [0, 1, 2, 3].map((i) => (i === this.me ? action ?? { act: 'wait' } : BOTS_V1[this.bots[i]](observe(s, i), this.mems[i], this.rngs[i])));
+    const res = step(s, acts);
+    this.revealed = res.effective;
+    this.log.push({ round: s.round, revealed: res.effective, events: res.events });
+    this.state = res.state.over ? res.state : beginRound(res.state);
+    return res;
+  }
+
+  /** Final standings, best first. */
+  result() {
+    const s = this.state, place = rankOrder(s);
+    const rows = [0, 1, 2, 3].map((i) => ({ name: NAMES[i], you: i === this.me, place: place[i], prestige: s.players[i].prestige, bot: this.bots[i] }));
+    rows.sort((a, b) => a.place - b.place);
+    return { rows, lordWon: s.winner === LORD, winner: s.winner === LORD ? 'the foreign lord' : s.winner >= 0 ? NAMES[s.winner] : null, reason: s.endReason, round: s.round };
+  }
+}
+export { NAMES };
