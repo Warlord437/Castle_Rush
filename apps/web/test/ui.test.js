@@ -45,6 +45,38 @@ function playPage(html, seed, ruleset) {
   return ended;
 }
 
+test('tile first: tapping a tile lists its moves under the map, and picking one plays it', () => {
+  execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe' });
+  const html = readFileSync(resolve(root, 'apps/web/dist/index.html'), 'utf8');
+  let r = 7;
+  const rand = () => ((r = (r * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const doc = makeDocument(html.replace(/<script>[\s\S]*?<\/script>/, ''));
+  const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } };
+  doc.parentNode = win;
+  const g = { document: doc, window: win, localStorage: { getItem: () => '1', setItem() {} }, Math: Object.create(Math, { random: { value: rand } }), Date: { now: () => 1700000000007 } };
+  new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
+  const $ = (id) => doc.getElementById(id);
+  fire($('startform'), 'submit');
+  let played = 0;
+  for (let round = 0; round < 40 && !$('end').open; round++) {
+    if ($('recap').open) { fire($('recapnext'), 'click'); continue; }
+    const tiles = doc.querySelectorAll('.tile');
+    for (let tries = 0; tries < 81; tries++) {
+      fire(tiles[Math.floor(rand() * tiles.length)], 'click');
+      const moves = ($('tilecard').querySelector('.here')?.querySelectorAll('button') ?? []);
+      if (moves.length) {
+        fire(moves[0], 'click');
+        assert.match($('lock').textContent, /Ready/, 'picking a move from the tile card readies the round');
+        played++;
+        break;
+      }
+    }
+    fire($('endround'), 'click');
+  }
+  assert.ok(played >= 10, `played ${played} rounds from the tile card`);
+  assert.ok($('errbar').hidden);
+});
+
 test('whole matches play through the page in both rulesets', () => {
   execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe' });
   const html = readFileSync(resolve(root, 'apps/web/dist/index.html'), 'utf8');

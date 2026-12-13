@@ -140,7 +140,7 @@ let changed = new Set();
 let focusTile = 40;
 
 function fresh() {
-  return { type: null, tile: null, option: null, sig: 'none', king: null, stance: 'ally', pact: null, wedding: null, accept: new Set(), decline: new Set(), hover: null, suggested: false };
+  return { type: null, tile: null, option: null, sig: 'none', king: null, stance: 'ally', pact: null, wedding: null, accept: new Set(), decline: new Set(), hover: null, picked: null, suggested: false };
 }
 
 // ---------- start ----------
@@ -263,7 +263,7 @@ function renderBoard(v) {
     }
     const g = t.terrain === 'mine' && royal[i] ? 'royal-mine' : GLYPH[t.terrain];
     const cls = ['tile', t.terrain === 'river' ? 'river' : '', lord ? 'lord' : '', t.terrain === 'castle' ? 'castle' : '',
-      legal.has(t.tile) ? 'legal' : '', ui.option?.tile === t.tile ? 'sel' : '', v.lord?.target === t.tile ? 'target' : '', changed.has(t.tile) ? 'changed' : ''].filter(Boolean).join(' ');
+      legal.has(t.tile) ? 'legal' : '', (ui.option?.tile ?? ui.picked) === t.tile ? 'sel' : '', v.lord?.target === t.tile ? 'target' : '', changed.has(t.tile) ? 'changed' : ''].filter(Boolean).join(' ');
     const own = seat ? `<svg class="own" style="color:${seat.c}" aria-hidden="true"><use href="#i-seat-${seat.s}"/></svg>${t.terrain === 'castle' ? `<span class="ltr">${t.owner[0]}</span>` : ''}` : '';
     const tr = v.lord?.target === t.tile ? icon('target', 'tr') : lord ? icon('lord', 'tr') : t.fortifiedTo ? icon('fortify', 'tr') : t.cutOff ? icon('cut-off', 'tr') : '';
     const b = bounty[t.tile];
@@ -297,9 +297,9 @@ function tileName(v, t) {
 }
 
 function renderTileCard(v) {
-  const lab = ui.hover ?? ui.option?.tile ?? ui.tile;
+  const lab = ui.picked ?? ui.hover ?? ui.option?.tile ?? ui.tile;
   const t = lab && v.board.tiles.find((x) => x.tile === lab);
-  if (!t) { $('#tilecard').innerHTML = '<b>Hover or tap a tile to see what it is.</b>Your land has your colour, border and shape. Dots show where your chosen action can go.'; return; }
+  if (!t) { $('#tilecard').innerHTML = '<b>Tap a tile to see what it is and what you can do there.</b>Your land has your colour, border and shape.'; return; }
   const royal = t.terrain === 'mine' && game.board.royal[COL.indexOf(t.tile[0]) + (Number(t.tile.slice(1)) - 1) * 9];
   const lines = [YIELD[t.terrain] ?? ''];
   if (royal) lines.push('A Royal Mine: one of the four tiles that touch the Throne.');
@@ -308,10 +308,18 @@ function renderTileCard(v) {
   if (b) lines.push(`Bounty: +${b.amount} ${b.type === 'gold' ? 'Gold' : 'Grain'} a round to the owner until round ${b.until}.`);
   if (t.cutOff) lines.push('Cut off from its castle: pays nothing and turns neutral if still cut off next round.');
   if (v.lord?.target === t.tile) lines.push(`The foreign lord attacks here at ${v.lord.attack} this round.`);
-  const here = ui.type ? optsOf(v, ui.type).filter((o) => o.tile === t.tile) : [];
-  if (here.length === 1) lines.push(nice(here[0].text));
   const owner = t.owner ? ` · ${t.owner === v.you.name ? 'yours' : `held by ${t.owner}`}` : '';
-  $('#tilecard').innerHTML = `<b>${esc(t.tile)} · ${esc(royal ? 'Royal Mine' : cap(t.terrain === 'plain' ? 'plains' : t.terrain))}${esc(owner)}</b>${lines.filter(Boolean).map(esc).join(' ')}`;
+  const head = `<b>${esc(t.tile)} · ${esc(royal ? 'Royal Mine' : cap(t.terrain === 'plain' ? 'plains' : t.terrain))}${esc(owner)}</b><p class="facts">${lines.filter(Boolean).map(esc).join(' ')}</p>`;
+  // Tile first: every move you can make on this tile, right under the map.
+  const moves = v.status === 'over' || v.you.waylaid ? [] : v.options.filter((o) => o.tile === t.tile);
+  const order = ['claim', 'fortify', 'support', 'raid', 'court', 'scheme'];
+  moves.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+  const harvest = optsOf(v, 'harvest')[0];
+  const list = moves.length
+    ? `<h3>What you can do on ${esc(t.tile)}</h3><div class="here">${moves.map((o) => `<button class="opt" data-opt="${o.id}" aria-pressed="${ui.option?.id === o.id}">${icon(o.type)}<span>${esc(nice(o.text))}<small>${esc(actHelp(o.type).split('. ')[0])}.</small>${o.breaksPact ? `<span class="w">${icon('warning', 'i s')}Breaks your pact. Everyone will see it.</span>` : ''}</span><span class="c">${price(o.cost)}</span></button>`).join('')}</div>`
+    : v.status === 'over' ? '' : `<p class="none">Nothing you can do on ${esc(t.tile)} this round. Tap a tile next to your land to claim it, or one of your own to fortify it.</p>`;
+  const more = v.status === 'over' || v.you.waylaid ? '' : `<p class="alt">No tile needed:${harvest ? ` <button class="linkbtn" data-opt="${harvest.id}">Harvest (double income)</button>` : ''} <button class="linkbtn" data-act="raid">Raid a neighbour</button></p>`;
+  $('#tilecard').innerHTML = head + list + more;
 }
 
 function renderYou(v) {
@@ -501,17 +509,21 @@ document.addEventListener('click', (e) => {
     ui.type = ui.type === d.act ? null : d.act; ui.tile = null;
     ui.option = ui.type && os.length === 1 ? os[0] : ui.option?.type === ui.type ? ui.option : null;
     ui.suggested = false;
-  } else if (d.opt) { ui.option = v.options.find((o) => o.id === d.opt) ?? null; ui.suggested = false; }
+  } else if (d.opt) {
+    ui.option = v.options.find((o) => o.id === d.opt) ?? null; ui.suggested = false;
+    if (ui.option) { ui.type = ui.option.type; ui.tile = ui.option.tile ?? null; }
+  }
   else if (d.clear != null) { ui.tile = null; }
   else if (d.t) {
     focusTile = Number(d.i);
+    ui.picked = ui.picked === d.t && !ui.option ? null : d.t; ui.hover = null;
     const legal = legalTiles(v);
     if (legal.has(d.t)) {
       const here = optsOf(v, ui.type).filter((o) => o.tile === d.t);
       ui.tile = d.t;
       if (here.length === 1) ui.option = here[0];
       else if (!here.some((o) => o.id === ui.option?.id)) ui.option = null;
-    } else { ui.hover = d.t; }
+    }
   } else if (d.acc) { const id = Number(d.acc); ui.decline.delete(id); ui.accept.has(id) ? ui.accept.delete(id) : ui.accept.add(id); }
   else if (d.dec) { const id = Number(d.dec); ui.accept.delete(id); ui.decline.has(id) ? ui.decline.delete(id) : ui.decline.add(id); }
   else if (d.sig) { ui.sig = d.sig; ui.king = null; ui.pact = game.config.pactTypes.includes('NON_AGGRESSION') ? 'NON_AGGRESSION' : game.config.pactTypes[0]; }
@@ -525,7 +537,7 @@ document.addEventListener('click', (e) => {
 });
 $('#board').addEventListener('pointerover', (e) => {
   const t = /** @type {HTMLElement} */ (e.target).closest('.tile');
-  if (!t || !game || ui.hover === t.dataset.t) return;
+  if (!t || !game || e.pointerType === 'touch' || ui.picked || ui.hover === t.dataset.t) return;
   ui.hover = t.dataset.t; renderTileCard(game.view());
 });
 $('#board').addEventListener('pointerleave', () => { if (!game) return; ui.hover = null; renderTileCard(game.view()); });
@@ -535,7 +547,7 @@ $('#board').addEventListener('focusin', (e) => {
 });
 $('#board').addEventListener('keydown', (e) => {
   const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9 }[e.key];
-  if (e.key === 'Escape') { ui.tile = null; ui.option = null; render(); return; }
+  if (e.key === 'Escape') { ui.tile = null; ui.option = null; ui.picked = null; render(); return; }
   if (mv == null) return;
   e.preventDefault();
   const next = focusTile + mv;
