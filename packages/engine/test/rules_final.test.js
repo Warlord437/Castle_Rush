@@ -205,3 +205,83 @@ test('P1.5 the joint claim is back: +1 when both play their parts, reneged when 
   assert.ok(half.events.some((e) => e.type === 'reneged' && e.actor === 1));
   assert.equal(half.state.players[1].reneged, 1);
 });
+
+// ---------- P1.6 fixes already in the lord configs stay covered ----------
+
+test('P1.6 card slots: Palace Coup only at 18; Nobles and Incursion at 12 or 18; Comet at 6 or 12', () => {
+  const seen = new Set();
+  for (const config of [KINGDOM_FINAL, KINGDOM_FINAL_WAVE1]) for (let seed = 1; seed <= 400; seed++) {
+    for (const ev of createMatch({ config, seed }).schedule.events) {
+      if (ev.personal) continue;
+      seen.add(`${ev.card}@${ev.round}`);
+      if (ev.card === 'coup') assert.equal(ev.round, 18, `coup at ${ev.round} seed ${seed}`);
+      if (ev.card === 'nobles' || ev.card === 'incursion') assert.ok([12, 18].includes(ev.round), `${ev.card} at ${ev.round}`);
+      if (ev.card === 'comet') assert.ok([6, 12].includes(ev.round), `comet at ${ev.round}`);
+    }
+  }
+  assert.ok(seen.has('coup@18') && seen.has('incursion@12') && seen.has('incursion@18'));
+});
+
+test('P1.6 Palace Coup zeroes the crown count, or puts a 1 Gold bounty on an empty Throne', () => {
+  const sched = { events: [{ round: 18, card: 'coup', personal: false, target: -1 }], bounties: [] };
+  const held = createMatch({ config: qf, seed: 4, schedule: sched });
+  held.round = 17; held.owner[THRONE] = 2; held.crownHolder = 2; held.crownCount = 1;
+  const a = beginRound(held);
+  assert.equal(a.crownCount, 0); assert.equal(a.crownHolder, -1);
+  const empty = createMatch({ config: qf, seed: 4, schedule: sched }); empty.round = 17;
+  const e = beginRound(empty);
+  assert.ok(e.bounties.some((q) => q.tile === THRONE && q.type === 'gold' && q.amount === 1 && q.until === 20));
+});
+
+function incursionAt12() {
+  const sched = { events: [{ round: 12, card: 'incursion', personal: false, target: -1, bridge: T('E2') }], bounties: [] };
+  const s = createMatch({ config: qf, seed: 6, schedule: sched });
+  s.round = 11;
+  for (let t = 0; t < s.owner.length; t++) if (s.owner[t] >= 0 && s.kind[t] !== 1 && !board(qf).castles.includes(t)) s.owner[t] = -1;
+  s.owner[T('G5')] = 1; // the only king land next to any Bridge touches H5
+  s.fights = 1; s.firstFight = 4; // a fight happened, so the invasion does not land at 13
+  for (const p of s.players) { p.grain = 12; p.gold = 8; }
+  return s;
+}
+
+test('P1.6 the incursion seeks a Bridge that touches king land', () => {
+  const b = beginRound(incursionAt12());
+  const land = b.roundEvents.find((e) => e.type === 'lord_lands');
+  assert.deepEqual(land.tiles, [T('H5')]);
+  assert.equal(b.owner[T('H5')], LORD); assert.equal(b.owner[T('E2')], -1);
+});
+
+test('P1.6 the incursion leaves at once when its Bridge is retaken', () => {
+  let s = step(beginRound(incursionAt12()), []).state;
+  assert.equal(s.lord.active, true);
+  s.players[1].mercUntil = 20;
+  const res = go(s, [{}, { act: 'claim', tile: T('H5'), mercs: true }]);
+  assert.equal(res.state.owner[T('H5')], 1);
+  assert.ok(types(res).includes('lord_expelled'));
+  assert.equal(res.state.lord.active, false);
+});
+
+test('P1.6 invalid moves are private to the king who sent them', () => {
+  const res = go(at(3), [{ act: 'claim', tile: THRONE }]);
+  assert.ok(res.events.some((e) => e.type === 'fizzled' && e.actor === 0));
+  assert.ok(observe(res.state, 0).events.some((e) => e.type === 'fizzled'));
+  for (const me of [1, 2, 3]) assert.ok(!observe(res.state, me).events.some((e) => e.type === 'fizzled'));
+});
+
+test('P1.6 a hidden waylay is seen only by its victim, with no actor; the lost action only by the victim', () => {
+  let found = 0;
+  for (let seed = 1; seed <= 30 && found < 3; seed++) {
+    const s = at(3, qf, seed);
+    const res = go(s, [{ act: 'scheme', kind: 'waylay', king: 1 }]);
+    const ev = res.events.find((e) => e.type === 'scheme' && e.kind === 'waylay');
+    if (!ev.hidden) continue;
+    found++;
+    const v = observe(res.state, 1).events.find((e) => e.type === 'scheme' && e.kind === 'waylay');
+    assert.ok(v); assert.equal(v.actor, null);
+    for (const me of [0, 2, 3]) assert.ok(!observe(res.state, me).events.some((e) => e.type === 'scheme' && e.kind === 'waylay'));
+    const next = go(res.state, []);
+    assert.ok(observe(next.state, 1).events.some((e) => e.type === 'waylaid_skip'));
+    for (const me of [0, 2, 3]) assert.ok(!observe(next.state, me).events.some((e) => e.type === 'waylaid_skip'));
+  }
+  assert.ok(found >= 1, 'no hidden waylay in 30 seeds');
+});
