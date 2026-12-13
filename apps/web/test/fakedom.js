@@ -9,7 +9,7 @@ export class El {
   get classList() { const el = this; return { contains: (c) => el.className.split(/\s+/).includes(c), add() {}, remove() {}, toggle() {} }; }
   get disabled() { return 'disabled' in this.attrs; } set disabled(v) { if (v) this.attrs.disabled = ''; else delete this.attrs.disabled; }
   get hidden() { return 'hidden' in this.attrs; } set hidden(v) { if (v) this.attrs.hidden = ''; else delete this.attrs.hidden; }
-  get checked() { return 'checked' in this.attrs; }
+  get checked() { return 'checked' in this.attrs; } set checked(v) { if (v) this.attrs.checked = ''; else delete this.attrs.checked; }
   get value() { return this.attrs.value ?? ''; }
   set innerHTML(h) { this.children = parse(String(h), this); }
   get innerHTML() { return ''; }

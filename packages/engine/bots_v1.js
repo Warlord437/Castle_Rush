@@ -547,3 +547,20 @@ function random(o, mem, rng) {
 
 export const BOTS_V1 = { expander, turtle, raider, diplomat, betrayer, throneRusher, random };
 void neighbours;
+
+/**
+ * A house bot for a mode that allows only some actions (config.allowedActs): when the bot picks an action the mode
+ * does not have, it plays what the Expander would, and Harvest if that is not allowed either. Same inputs, still pure.
+ * @param {string} name @param {any} cfg
+ */
+export function botForMode(name, cfg) {
+  const base = BOTS_V1[name];
+  if (!cfg.allowedActs) return base;
+  const ok = (a) => a && cfg.allowedActs.includes(a.act);
+  return (obs, mem, rng) => {
+    const a = base(obs, mem, rng);
+    if (ok(a)) return a;
+    const b = BOTS_V1.expander(obs, (mem.__exp ??= {}), rng);
+    return ok(b) ? b : { act: 'harvest' };
+  };
+}

@@ -65,3 +65,9 @@ Checks: 62 files, tsc clean, lint 0, 129 tests pass. Not seen in a real browser 
 - Added a 7-page How to play walkthrough (shown on the first game), an icon guide, plain text for every action, step hints, a results screen after every round, Suggest a move (what the Expander bot would do in your seat) and an on-screen error bar.
 - `apps/web/test/ui.test.js` plays whole matches through the page with a small fake DOM. Following Suggest every round won 4 of 6 test matches.
 - Seen while testing: in Simple rules most kings sit at the 8 Gold cap, because Fortify costs Grain there. Worth a look when tuning.
+
+## Quick mode and guided play (13 Dec 2026)
+- New ruleset `quick` (config KINGDOM_QUICK, rules docs/RULES_QUICK.md): 12 rounds, Grain only, Claim, Fortify, Harvest and Wait; scoring after rounds 4, 8 and 12 (double); Throne pays 2 a round from round 5; no crown, cards, pacts, signals or invasion.
+- The engine turns any action outside `allowedActs` into Wait; `botForMode` keeps house bots inside the allowed moves.
+- Balance, tools/league/quick_sim.mjs 60 (1200 matches): raider 28.9%, diplomat 18.0%, betrayer 29.4%, throneRusher 23.9%, expander 24.9%; seats 27/25/23/25%; 0 invalid moves.
+- Web: Quick is the default, with "Guide me" on. The guide gives round advice, a suggested move marked on the map and a "Use this move" button. Quick hides signals, offers and the peace count, and has its own five-page walkthrough.

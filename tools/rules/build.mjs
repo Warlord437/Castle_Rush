@@ -46,8 +46,8 @@ function tooltips(secs, wave1) {
   return tips;
 }
 
-/** @param {string} md the rules file */
-export function buildRules(md) {
+/** @param {string} md the rules file @param {string} [quickMd] the Quick mode rules file */
+export function buildRules(md, quickMd) {
   const secs = sections(md);
   const out = { source_hash: fnv1a64(md), rulesets: {} };
   for (const [name, wave1] of [['final', false], ['final-wave1', true]]) {
@@ -61,6 +61,20 @@ export function buildRules(md) {
       rules_hash: hash4(rulesText), prompt_version: hash4(systemPrompt),
       card: rulesText, tooltips: tooltips(secs, wave1), system_prompt: systemPrompt,
     };
+  }
+  if (quickMd) {
+    const q = sections(quickMd);
+    const rulesText = `Frontier Outpost Kingdom: Quick mode rules\n\n${q.map((x) => `${x.title}. ${clean(x.text)}`).join('\n\n')}`;
+    const systemPrompt = `${rulesText}\n\n${OUTPUT_FORMAT}`;
+    out.quick_source_hash = fnv1a64(quickMd);
+    out.rulesets.quick = { rules_hash: hash4(rulesText), prompt_version: hash4(systemPrompt), card: rulesText, tooltips: tooltips(q, false), system_prompt: systemPrompt };
+  }
+  if (quickMd) {
+    const q = sections(quickMd);
+    const rulesText = `Frontier Outpost Kingdom: Quick mode rules\n\n${q.map((x) => `${x.title}. ${clean(x.text)}`).join('\n\n')}`;
+    const systemPrompt = `${rulesText}\n\n${OUTPUT_FORMAT}`;
+    out.quick_source_hash = fnv1a64(quickMd);
+    out.rulesets.quick = { rules_hash: hash4(rulesText), prompt_version: hash4(systemPrompt), card: rulesText, tooltips: tooltips(q, false), system_prompt: systemPrompt };
   }
   return out;
 }

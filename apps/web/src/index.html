@@ -48,12 +48,13 @@
   </section>
 
   <section class="panel" aria-label="Your turn">
+    <div id="coach" class="block coach" hidden></div>
     <div id="you" class="block you"></div>
     <div id="offers" class="block offers"></div>
     <div class="head"><h2>Action</h2><span class="note">One a round</span><button id="suggest" class="btn sm" type="button">Suggest a move</button></div>
     <div id="acts" class="acts"></div>
     <div id="opts" class="opts"></div>
-    <div class="head"><h2>Signal</h2><span class="note">Optional, one a round</span></div>
+    <div class="head" id="sighead"><h2>Signal</h2><span class="note">Optional, one a round</span></div>
     <div id="signal" class="signal"></div>
     <div id="lock" class="lockbar"></div>
   </section>
@@ -62,8 +63,9 @@
 <dialog id="start" class="sheet">
   <form method="dialog" id="startform">
     <h1>Frontier Outpost</h1>
-    <p class="lede">Four kings, one kingdom, 24 rounds. You rule one; three computer kings rule the rest. Take land, make and break pacts, and win on Prestige or by holding the Throne three rounds running from round 17. Stay peaceful too long and a foreign lord invades.</p>
+    <p class="lede">Four kings share one kingdom. You rule one and three computer kings rule the rest. Take land, defend it, and end with the most Prestige. New here? Pick Quick and keep the guide on.</p>
     <fieldset id="rulesets" class="pick"></fieldset>
+    <label class="guide"><input type="checkbox" id="guided"> <span><b>Guide me through the match</b> A coach tells you what to do each round and why.</span></label>
     <p class="fine">Everything runs in this page. Nothing you do is sent anywhere.</p>
     <div class="row end"><button class="btn pri" id="go" value="go">Start the match</button></div>
   </form>

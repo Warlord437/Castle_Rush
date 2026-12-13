@@ -42,7 +42,7 @@ function playPage(html, seed, ruleset) {
   }
   assert.ok($('end').open, 'match reaches the final results');
   assert.ok($('errbar').hidden, 'no error shown');
-  return ended;
+  return { ended, round: Number(($('round').textContent.match(/\d+/) ?? [0])[0]), end: $('endbody')?.textContent ?? '' };
 }
 
 test('tile first: tapping a tile lists its moves under the map, and picking one plays it', () => {
@@ -80,5 +80,37 @@ test('tile first: tapping a tile lists its moves under the map, and picking one 
 test('whole matches play through the page in both rulesets', () => {
   execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe' });
   const html = readFileSync(resolve(root, 'apps/web/dist/index.html'), 'utf8');
-  for (const [seed, rs] of [[1, 'final-wave1'], [2, 'final'], [3, 'final-wave1']]) assert.ok(playPage(html, seed, rs) >= 24);
+  for (const [seed, rs] of [[1, 'final-wave1'], [2, 'final'], [3, 'final-wave1']]) { const r = playPage(html, seed, rs); assert.ok(r.ended >= 19, JSON.stringify(r).slice(0, 400)); }
+  // (more than 19 end-round presses: a crown can end the match from round 19)
+});
+
+test('Quick mode plays through the page, and the guide plays a whole match', () => {
+  execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe' });
+  const html = readFileSync(resolve(root, 'apps/web/dist/index.html'), 'utf8');
+  for (const seed of [4, 5]) assert.ok(playPage(html, seed, 'quick').ended >= 12);
+  const doc = makeDocument(html.replace(/<script>[\s\S]*?<\/script>/, ''));
+  const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } };
+  doc.parentNode = win;
+  const store = {};
+  const g = { document: doc, window: win, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, Math, Date: { now: () => 1700000000011 } };
+  new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
+  const $ = (id) => doc.getElementById(id);
+  assert.equal(doc.querySelector('input[name=rs]:checked').attrs.value, 'quick', 'Quick is the default');
+  assert.ok($('guided').checked, 'the guide is on by default');
+  fire($('startform'), 'submit');
+  for (let n = 0; $('help').open && n < 20; n++) fire($('helpnext'), 'click');
+  assert.ok(!$('coach').hidden, 'the guide shows');
+  assert.ok($('signal').hidden && $('offers').hidden && $('peace').hidden, 'Quick hides signals, offers and the peace count');
+  const acts = [...doc.querySelectorAll('[data-act]')].map((b) => b.dataset.act);
+  assert.ok(acts.every((a) => ['claim', 'fortify', 'harvest', 'wait'].includes(a)), `only the Quick moves show: ${acts}`);
+  let rounds = 0;
+  for (let i = 0; i < 40 && !$('end').open; i++) {
+    if ($('recap').open) { fire($('recapnext'), 'click'); continue; }
+    assert.ok($('coach').querySelectorAll('li').length > 0, 'the guide gives advice every round');
+    const use = $('coachuse');
+    if (use) { fire(use, 'click'); assert.match($('lock').textContent, /Ready/); }
+    fire($('endround'), 'click'); rounds++;
+  }
+  assert.ok($('end').open && rounds === 12, `guided match ends after 12 rounds (${rounds})`);
+  assert.ok($('errbar').hidden);
 });

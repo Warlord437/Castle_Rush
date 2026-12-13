@@ -516,6 +516,7 @@ export function canRaid(s, p, q) {
 export function normalize(raw, p, s) {
   const cfg = s.config, me = s.players[p], WAIT = { act: 'wait' };
   if (!raw || !raw.act) return { action: WAIT };
+  if (cfg.allowedActs && !cfg.allowedActs.includes(raw.act)) return { action: WAIT, error: 'that action is not in this mode' };
   switch (raw.act) {
     case 'claim': {
       const err = legalClaim(s, p, raw.tile);

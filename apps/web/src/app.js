@@ -29,10 +29,26 @@ const ACTS = [
 ];
 const COL = 'ABCDEFGHI';
 
+// ---------- mode helpers ----------
+const quick = () => game?.ruleset === 'quick';
+/** The rounds after which Prestige is scored, from the config. */
+const andList = (a) => a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : String(a[0] ?? '');
+const scoreRounds = () => { const c = game?.config; return c ? [c.eraStarts[1] - 1, c.eraStarts[2] - 1, c.rounds] : [8, 16, 24]; };
+const allowed = (t) => !game?.config.allowedActs || game.config.allowedActs.includes(t);
+
 // ---------- plain-language help ----------
 const fortPrice = () => `1 ${game?.config.fortifyInGrain ? 'Grain' : 'Gold'}`;
 /** What each action does, in one or two sentences. */
 function actHelp(t) {
+  if (quick()) {
+    const q = {
+      claim: 'Take a tile next to your land. It costs 1 Grain if nobody owns it and 2 Grain if another king does, and you pay even if you fail. Your attack is 2; you take the tile if that is higher than its defence.',
+      fortify: 'Costs 1 Grain. One of your tiles defends at 2 more this round and next.',
+      harvest: 'Free. Your linked tiles pay twice at the end of this round. Good when you are short of Grain.',
+      wait: 'Do nothing this round. You still collect income and pay upkeep.',
+    }[t];
+    if (q) return q;
+  }
   return {
     claim: 'Take a tile next to your land. It costs 1 Grain if nobody owns it, 2 Grain if another king does, and nothing if the foreign lord does, and you pay even if you fail. You take it if your attack (2, plus 1 for each king supporting you) is higher than its defence.',
     fortify: `Costs ${fortPrice()}. One of your tiles defends at 2 more this round and next, and you are on guard, so raids on you fail this round.`,
@@ -58,7 +74,42 @@ const TERRAIN_ROWS = [
   ['throne', 'Throne', '1 Gold', '0', 'E5. Closed in rounds 1 to 8. From round 9, 2 Prestige a round to whoever holds it.'],
 ];
 
+function quickPages() {
+  const c = game.config, [s1, s2] = scoreRounds();
+  const rows = TERRAIN_ROWS.filter(([ic]) => ic !== 'mine').map(([ic, name, pays, def, note]) => {
+    if (ic === 'village') return [ic, name, '1 Grain', def, 'Worth 1 extra Prestige when land is scored.'];
+    if (ic === 'throne') return [ic, name, 'Nothing', '0', `E5. Closed in rounds 1 to ${c.thronePrestigeFrom - 1}. From round ${c.thronePrestigeFrom}, ${c.thronePrestigePerRound} Prestige a round to whoever holds it.`];
+    if (ic === 'royal-mine') return [ic, 'Royal mine', 'Nothing', def, 'One of the four tiles that touch the Throne.'];
+    return [ic, name, pays.replace(' + 1 Gold', '').replace('1 Gold', 'Nothing'), def, note];
+  });
+  const row = ([ic, name, pays, def, note]) => `<tr><td>${icon(ic)}</td><td><b>${name}</b>${note ? `<span>${note}</span>` : ''}</td><td>${pays}</td><td>${def}</td></tr>`;
+  return [
+    ['The goal', `<p class="big">Quick mode: four kings, ${c.rounds} rounds, one resource and three moves. You rule one king; three computer kings rule the rest.</p>
+      <ul class="iconrows">
+        <li>${icon('prestige')}<div><b>Most Prestige wins</b><span>Your land is scored after rounds ${s1}, ${s2} and ${c.rounds}: 1 Prestige for every 2 tiles, plus 1 per village. Round ${c.rounds} counts double.</span></div></li>
+        <li>${icon('throne')}<div><b>The Throne</b><span>From round ${c.thronePrestigeFrom}, whoever holds E5 at the end of a round gets ${c.thronePrestigePerRound} Prestige.</span></div></li>
+      </ul>
+      <p>Your king is marked <b>(you)</b> in the Kings list, and your colour is on every tile you own.</p>`],
+    ['The map', `<p>The board is 9 by 9. Tiles touch only up, down, left and right. You start with your castle, 2 farms and 4 Grain.</p>
+      <table class="terrain"><thead><tr><th></th><th>Tile</th><th>Pays each round</th><th>Defends at</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table>`],
+    ['Grain', `<ul class="iconrows">
+        <li>${icon('grain')}<div><b>Grain is everything</b><span>It pays for claims and fortifying. Your castle, farms and villages each pay 1 a round. You can hold at most ${c.capGrain}.</span></div></li>
+        <li>${icon('upkeep')}<div><b>Upkeep</b><span>At the end of each round you pay Grain equal to half your tiles (not counting the castle), rounded down. From round ${c.eraStarts[2]} it is two thirds.</span></div></li>
+        <li>${icon('cut-off')}<div><b>Stay linked</b><span>A tile pays only if it links to your castle through your own tiles.</span></div></li>
+      </ul>`],
+    ['Your three moves', `<ul class="iconrows">${['claim', 'fortify', 'harvest'].map((t) => `<li>${icon(t)}<div><b>${cap(t)}</b><span>${esc(actHelp(t))}</span></div></li>`).join('')}</ul>
+      <p>Each round, tap a tile to see what you can do there, pick one move, and press <b>End round</b>. All four kings move at the same time.</p>`],
+    ['Who wins a fight', `<ul class="iconrows">
+        <li>${icon('claim')}<div><b>Attack against defence</b><span>A claim attacks at 2. An owned tile defends at 1 (2 for forests and villages), plus 2 if fortified. Higher attack takes the tile. Otherwise it holds, and the attacker still pays.</span></div></li>
+        <li>${icon('warning')}<div><b>Two kings, one tile</b><span>If two kings claim the same tile, nobody gets it.</span></div></li>
+        <li>${icon('fortify')}<div><b>From round ${c.eraStarts[2]}</b><span>An attack equal to the defence also takes the tile.</span></div></li>
+      </ul>
+      <p class="big">That's all of it. Keep the guide on for your first match and it will suggest a move each round.</p>`],
+  ];
+}
+
 function helpPages() {
+  if (quick()) return quickPages();
   const c = game?.config;
   const simple = !c || !c.courtEnabled;
   const nap = c ? (c.napLength === 'era' ? 'until the end of the era' : `${c.napLength} rounds`) : '4 rounds';
@@ -134,6 +185,7 @@ function renderHelp() {
 function openHelp(at = 0) { helpAt = at; renderHelp(); openDlg('#help'); }
 
 let game = null;
+let guided = true;
 let ui = fresh();
 let rounds = []; // [{ round, lines }] for the match log
 let changed = new Set();
@@ -147,18 +199,21 @@ function fresh() {
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 
 function openStart() {
-  const cur = store.get('fo-ruleset') ?? 'final-wave1';
+  const cur = store.get('fo-ruleset') ?? 'quick';
   $('#rulesets').innerHTML = '<legend class="sub">Rules</legend>' + Object.entries(RULESETS).map(([k, r]) =>
     `<label><input type="radio" name="rs" value="${k}" ${k === cur ? 'checked' : ''}><b>${esc(r.label)}</b><span>${esc(r.note)}</span></label>`).join('');
+  /** @type {HTMLInputElement} */ ($('#guided')).checked = store.get('fo-guided') !== '0';
   openDlg('#start');
 }
 $('#startform').addEventListener('submit', (e) => {
   e.preventDefault();
-  const rs = /** @type {HTMLInputElement} */ (document.querySelector('input[name=rs]:checked'))?.value ?? 'final-wave1';
+  const rs = /** @type {HTMLInputElement} */ (document.querySelector('input[name=rs]:checked'))?.value ?? 'quick';
+  guided = /** @type {HTMLInputElement} */ ($('#guided')).checked;
+  store.set('fo-guided', guided ? '1' : '0');
   store.set('fo-ruleset', rs);
   $('#start').close();
   newGame(rs);
-  if (!store.get('fo-help-seen')) { store.set('fo-help-seen', '1'); openHelp(0); }
+  if (!store.get(`fo-help-seen-${rs}`)) { store.set(`fo-help-seen-${rs}`, '1'); openHelp(0); }
 });
 function newGame(rs) {
   game = new LocalGame({ ruleset: rs, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 });
@@ -171,7 +226,10 @@ function render() {
   if (!game) return;
   const v = game.view();
   renderTop(v); renderBanner(v); renderKings(v); renderFeed(v); renderBoard(v); renderTileCard(v);
-  renderYou(v); renderOffers(v); renderActs(v); renderOpts(v); renderSignal(v); renderLock(v);
+  renderCoach(v); renderYou(v); renderOffers(v); renderActs(v); renderOpts(v); renderSignal(v); renderLock(v);
+  const simple = quick();
+  for (const id of ['sighead', 'signal', 'offers']) $(`#${id}`).hidden = simple;
+  $('#peace').hidden = !v.peace;
 }
 
 function renderTop(v) {
@@ -182,7 +240,7 @@ function renderTop(v) {
   const eras = [['Settle', 1, e2 - 1], ['Contest', e2, e3 - 1], ['Collapse', e3, cfg.rounds]];
   $('#eras').innerHTML = eras.map(([n, a, b], i) => `<li class="${i + 1 < v.era ? 'past' : i + 1 === v.era ? 'now' : ''}">${n} ${a}–${b}</li>`).join('');
   const t = v.throne;
-  const l2 = t.sealed ? `Nobody can claim it before round ${e2}` : v.round >= t.countFrom
+  const l2 = t.sealed ? `Nobody can claim it before round ${e2}` : !cfg.coronationRounds ? `Pays its holder ${cfg.thronePrestigePerRound} Prestige a round` : v.round >= t.countFrom
     ? `Crown ${t.crownHolder ? t.crownCount : 0} of ${t.toWin}${t.crownHolder ? ` · ${t.crownHolder}` : ''}` : `Crown count starts round ${t.countFrom}`;
   $('#throne').innerHTML = `${icon('throne')}<div><b>Throne: ${esc(t.holder ? cap(t.holder) : 'open')}</b><span>${esc(l2)}</span></div>`;
   const p = v.peace;
@@ -210,8 +268,9 @@ function renderBanner(v) {
     else { title = `Invasion · the foreign lord holds ${v.lord.tiles} tiles`; body = `${tgt} His tiles and the Throne defend at ${v.lord.throneDefence}; claiming them is free. Income and caps are halved while he holds land.`; }
   } else if (v.cards.length) { ic = 'card'; title = v.cards.map((c) => `${c.card}${c.hits !== 'everyone' ? ` hits ${c.hits}` : ''}`).join(' · '); body = 'A trouble card was drawn this round. See the rules for what it does.'; }
   else if (v.peace && !v.peace.invaded && v.peace.fights === 0 && v.round >= 9 && v.round <= v.peace.by) { cls = 'alert'; ic = 'warning'; title = 'No fights between kings yet'; body = `If none by the end of round ${v.peace.by}, a foreign lord invades in round ${v.peace.by + 1}.`; }
-  else if (v.era === 1) { ic = 'farm'; title = 'Era 1 · Settle'; body = `Grow your land. The Throne opens in round ${game.config.eraStarts[1]}. Prestige is scored at the end of rounds 8, 16 and 24.`; }
-  else if (v.era === 2) { ic = 'throne'; title = 'Era 2 · Contest'; body = 'The Throne pays 2 Prestige a round to whoever holds it. The era ends after round 16.'; }
+  else if (v.era === 1) { ic = 'farm'; title = 'Era 1 · Settle'; body = `Grow your land. The Throne opens in round ${game.config.eraStarts[1]}. Prestige is scored at the end of rounds ${andList(scoreRounds())}.`; }
+  else if (v.era === 2) { ic = 'throne'; title = 'Era 2 · Contest'; body = `The Throne pays ${game.config.thronePrestigePerRound} Prestige a round to whoever holds it. The era ends after round ${game.config.eraStarts[2] - 1}.`; }
+  else if (!game.config.coronationRounds) { ic = 'prestige'; title = 'Era 3 · Collapse'; body = `Last stretch. Equal attack now takes a tile, upkeep rises to two thirds, and round ${game.config.rounds} scores double.`; }
   else { ic = 'crown'; title = 'Era 3 · Collapse'; body = `Hold the Throne at the end of ${v.throne.toWin} rounds in a row to be crowned. Equal attack now takes a tile.`; }
   el.className = `banner ${cls}`;
   el.innerHTML = `${icon(ic)}<div><b>${esc(title)}</b><p>${esc(body)}</p></div>`;
@@ -247,6 +306,7 @@ function legalTiles(v) { return ui.type ? new Set(optsOf(v, ui.type).map((o) => 
 
 function renderBoard(v) {
   const n = v.board.size, T = v.board.tiles, legal = legalTiles(v);
+  const coachTile = coachMove(v)?.tile ?? null;
   const byLabel = Object.fromEntries(T.map((t) => [t.tile, t]));
   const bounty = Object.fromEntries(v.board.bounties.map((b) => [b.tile, b]));
   const royal = game.board.royal;
@@ -263,7 +323,7 @@ function renderBoard(v) {
     }
     const g = t.terrain === 'mine' && royal[i] ? 'royal-mine' : GLYPH[t.terrain];
     const cls = ['tile', t.terrain === 'river' ? 'river' : '', lord ? 'lord' : '', t.terrain === 'castle' ? 'castle' : '',
-      legal.has(t.tile) ? 'legal' : '', (ui.option?.tile ?? ui.picked) === t.tile ? 'sel' : '', v.lord?.target === t.tile ? 'target' : '', changed.has(t.tile) ? 'changed' : ''].filter(Boolean).join(' ');
+      legal.has(t.tile) ? 'legal' : '', (ui.option?.tile ?? ui.picked) === t.tile ? 'sel' : '', v.lord?.target === t.tile ? 'target' : '', changed.has(t.tile) ? 'changed' : '', coachTile === t.tile && !ui.option ? 'coached' : ''].filter(Boolean).join(' ');
     const own = seat ? `<svg class="own" style="color:${seat.c}" aria-hidden="true"><use href="#i-seat-${seat.s}"/></svg>${t.terrain === 'castle' ? `<span class="ltr">${t.owner[0]}</span>` : ''}` : '';
     const tr = v.lord?.target === t.tile ? icon('target', 'tr') : lord ? icon('lord', 'tr') : t.fortifiedTo ? icon('fortify', 'tr') : t.cutOff ? icon('cut-off', 'tr') : '';
     const b = bounty[t.tile];
@@ -318,8 +378,42 @@ function renderTileCard(v) {
   const list = moves.length
     ? `<h3>What you can do on ${esc(t.tile)}</h3><div class="here">${moves.map((o) => `<button class="opt" data-opt="${o.id}" aria-pressed="${ui.option?.id === o.id}">${icon(o.type)}<span>${esc(nice(o.text))}<small>${esc(actHelp(o.type).split('. ')[0])}.</small>${o.breaksPact ? `<span class="w">${icon('warning', 'i s')}Breaks your pact. Everyone will see it.</span>` : ''}</span><span class="c">${price(o.cost)}</span></button>`).join('')}</div>`
     : v.status === 'over' ? '' : `<p class="none">Nothing you can do on ${esc(t.tile)} this round. Tap a tile next to your land to claim it, or one of your own to fortify it.</p>`;
-  const more = v.status === 'over' || v.you.waylaid ? '' : `<p class="alt">No tile needed:${harvest ? ` <button class="linkbtn" data-opt="${harvest.id}">Harvest (double income)</button>` : ''} <button class="linkbtn" data-act="raid">Raid a neighbour</button></p>`;
+  const more = v.status === 'over' || v.you.waylaid ? '' : `<p class="alt">No tile needed:${harvest ? ` <button class="linkbtn" data-opt="${harvest.id}">Harvest (double income)</button>` : ''} ${allowed('raid') ? '<button class="linkbtn" data-act="raid">Raid a neighbour</button>' : ''}</p>`;
   $('#tilecard').innerHTML = head + list + more;
+}
+
+// ---------- guided mode ----------
+/** @type {{round:number, o:any}|null} */
+let coachCache = null;
+function coachMove(v) {
+  if (!guided || !game || v.status === 'over' || v.you.waylaid) return null;
+  if (coachCache?.round !== v.round) coachCache = { round: v.round, o: game.suggest(v.options) ?? optsOf(v, 'harvest')[0] ?? null };
+  return coachCache.o;
+}
+function coachTips(v) {
+  const c = game.config, y = v.you, tips = [];
+  const last = v.round === c.rounds, scoring = scoreRounds().includes(v.round);
+  if (v.round === 1) tips.push('Your land is the tiles in your colour. A dot marks a tile next to your land that you can claim. Neutral tiles cost 1 Grain and defend at 0, so a claim on one nearly always works.');
+  const threat = v.options.filter((o) => o.type === 'fortify' && o.threatened).map((o) => o.tile);
+  if (threat.length) tips.push(`${threat.slice(0, 2).join(' and ')} ${threat.length > 1 ? 'are' : 'is'} next to another king and could be taken. Fortify adds 2 to a tile's defence for this round and next.`);
+  if (y.grain < 2 && v.round > 1) tips.push(`You have ${y.grain} Grain, not enough for a good claim. Harvest is free and doubles what your land pays this round.`);
+  else if (y.upkeep > y.income.grain) tips.push(`Your upkeep (${y.upkeep}) is more than your income (${y.income.grain}). Farms and villages pay Grain; plains and forests do not. A Harvest round helps.`);
+  if (v.round === c.thronePrestigeFrom) tips.push(`The Throne at E5 opens this round. Whoever holds it at the end of a round gets ${c.thronePrestigePerRound} Prestige. You reach it through a Royal Mine next to it.`);
+  if (last) tips.push('Last round. Your land is scored now and counts double, so holding tiles matters more than anything else.');
+  else if (scoring) tips.push(`Your land is scored at the end of this round: 1 Prestige for every 2 tiles, plus 1 per village.`);
+  if (v.round > 1 && !tips.length) tips.push('Keep growing toward farms and villages, and keep your land linked to your castle.');
+  return tips;
+}
+function renderCoach(v) {
+  const el = $('#coach');
+  if (!guided || v.status === 'over') { el.hidden = true; return; }
+  el.hidden = false;
+  const o = coachMove(v), locked = !!ui.option;
+  const tips = coachTips(v).map((t) => `<li>${esc(t)}</li>`).join('');
+  const sug = o ? `<p class="cm"><b>I'd ${esc(nice(o.text).replace(/^./, (x) => x.toLowerCase()))}.</b> ${esc(actHelp(o.type).split('. ')[0])}.${o.tile ? ` It is marked on the map.` : ''}</p>` : '';
+  const btn = o && ui.option?.id !== o.id ? '<button id="coachuse" class="btn pri" type="button">Use this move</button>' : '';
+  const next = locked ? '<p class="cn">Your move is set. Press <b>End round</b> to play it.</p>' : '';
+  el.innerHTML = `<div class="head"><h2>${icon('info', 'i')}Guide</h2><button class="linkbtn" id="coachoff" type="button">Turn off</button></div><ul>${tips}</ul>${sug}${btn}${next}`;
 }
 
 function renderYou(v) {
@@ -333,7 +427,7 @@ function renderYou(v) {
     const lost = Math.max(0, y.gold + inc.gold - y.caps.gold);
     rows.push(['gold', 'Gold', `${y.gold}<small> / ${y.caps.gold}</small>`, `+${inc.gold} income${lost ? `, makes ${y.gold + inc.gold}: ${lost} lost over the cap` : ''}`, lost > 0]);
   }
-  rows.push(['prestige', 'Prestige', `${y.prestige}`, `Scored at rounds 8, 16 and 24: 1 per 2 tiles, +1 per village`, false]);
+  rows.push(['prestige', 'Prestige', `${y.prestige}`, `Scored after rounds ${andList(scoreRounds())}: 1 per 2 tiles, +1 per village`, false]);
   rows.push(['upkeep', 'Upkeep', `${y.upkeep}`, y.grain + inc.grain < y.upkeep ? 'Short: you will lose your farthest tile' : 'Grain: half your land, rounded down', y.grain + inc.grain < y.upkeep]);
   void after;
   $('#you').innerHTML = rows.map(([ic, l, val, note, w]) => `<div class="r">${icon(ic)}<span class="l">${l}</span><span class="v">${val}</span><span class="n${w ? ' w' : ''}">${esc(note)}</span></div>`).join('')
@@ -354,7 +448,7 @@ function renderOffers(v) {
 
 function renderActs(v) {
   const cfg = game.config;
-  const shown = ACTS.filter(([t]) => (t !== 'court' || cfg.courtEnabled) && (t !== 'scheme' || cfg.schemesEnabled));
+  const shown = ACTS.filter(([t]) => (t !== 'court' || cfg.courtEnabled) && (t !== 'scheme' || cfg.schemesEnabled) && allowed(t));
   $('#acts').style.gridTemplateColumns = `repeat(${shown.length > 6 ? 4 : 3}, minmax(0, 1fr))`;
   const costOf = (t, os) => {
     if (!os.length) return t === 'raid' ? 'No one' : t === 'court' ? 'No village' : t === 'claim' ? 'Need Grain' : t === 'fortify' ? 'Need Grain' : 'Not now';
@@ -463,8 +557,8 @@ function showRecap(v, nv, was, before) {
   const notes = [];
   if (gained.length) notes.push(`You took ${gained.join(', ')}.`);
   if (lost.length) notes.push(`You lost ${lost.join(', ')}.`);
-  if ([8, 16, 24].includes(v.round)) notes.push(`Round ${v.round} was a scoring round: every king gained Prestige for land and villages${v.round === 24 ? ', counted double' : ''}.`);
-  if (v.round >= 9 && nv.throne?.holder === name) notes.push('You hold the Throne: 2 Prestige a round.');
+  if (scoreRounds().includes(v.round)) notes.push(`Round ${v.round} was a scoring round: every king gained Prestige for land and villages${v.round === game.config.rounds ? ', counted double' : ''}.`);
+  if (v.round >= game.config.thronePrestigeFrom && nv.throne?.holder === name) notes.push('You hold the Throne: 2 Prestige a round.');
   $('#recaphead').textContent = `Round ${v.round} results`;
   $('#recapbody').innerHTML = `<p class="big">You chose: ${esc(was.move.join(' · '))}</p>
     ${mine.length ? `<ul class="mine">${mine.map((l) => `<li>${esc(cap(l))}</li>`).join('')}</ul>` : ''}
@@ -504,6 +598,12 @@ document.addEventListener('click', (e) => {
     render(); return;
   }
   if (el.id === 'results') { showEnd(); return; }
+  if (el.id === 'coachuse') {
+    const o = coachMove(v);
+    if (o) { ui.type = o.type; ui.option = o; ui.tile = o.tile ?? null; ui.picked = o.tile ?? ui.picked; ui.suggested = false; }
+    render(); return;
+  }
+  if (el.id === 'coachoff') { guided = false; store.set('fo-guided', '0'); render(); return; }
   if (d.act) {
     const os = optsOf(v, d.act);
     ui.type = ui.type === d.act ? null : d.act; ui.tile = null;

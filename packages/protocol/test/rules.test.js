@@ -11,11 +11,13 @@ import { fnv1a64 } from '../../engine/hash.js';
 import { CONFIGS_FINAL } from '../../engine/config_v1.js';
 
 const md = readFileSync(fileURLToPath(new URL('../../../docs/RULES_V1_FINAL.md', import.meta.url)), 'utf8');
+const quickMd = readFileSync(fileURLToPath(new URL('../../../docs/RULES_QUICK.md', import.meta.url)), 'utf8');
 
 test('P1.11 the generated text matches the rules file (drift check)', () => {
   assert.equal(RULES.source_hash, fnv1a64(md), 'rules file changed: run npm run rules');
-  assert.deepEqual(buildRules(md), RULES);
-  assert.notDeepEqual(buildRules(md.replace('4 Grain and 3 Gold', '5 Grain and 3 Gold')), RULES);
+  assert.deepEqual(buildRules(md, quickMd), RULES);
+  assert.notDeepEqual(buildRules(md.replace('4 Grain and 3 Gold', '5 Grain and 3 Gold'), quickMd), RULES);
+  assert.notDeepEqual(buildRules(md, quickMd.replace('for 12 rounds', 'for 13 rounds')), RULES);
 });
 
 test('P1.11 rules_hash and prompt_version are hashes of the card and the full prompt', () => {

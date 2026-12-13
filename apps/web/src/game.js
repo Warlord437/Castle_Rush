@@ -2,13 +2,16 @@
 // Local match for the browser: you hold one seat, house bots hold the other three, and the engine runs in the page.
 // No server, no clock: a round resolves when you lock in. Same engine, same view model as the agent protocol.
 import { createMatch, beginRound, step, observe, rankOrder, board, LORD } from '../../../packages/engine/engine_v1.js';
-import { BOTS_V1 } from '../../../packages/engine/bots_v1.js';
-import { CONFIGS_FINAL } from '../../../packages/engine/config_v1.js';
+import { botForMode } from '../../../packages/engine/bots_v1.js';
+import { CONFIGS_FINAL, CONFIGS_QUICK } from '../../../packages/engine/config_v1.js';
+
+const CONFIGS = { ...CONFIGS_QUICK, ...CONFIGS_FINAL };
 import { Rng } from '../../../packages/engine/rng.js';
 import { buildView, NAMES } from '../../../packages/engine/view.js';
 import { RULES } from '../../../packages/protocol/src/rules.generated.js';
 
 export const RULESETS = {
+  quick: { label: 'Quick', note: '12 rounds, Grain only, three moves: Claim, Fortify, Harvest. Best for your first game.' },
   'final-wave1': { label: 'Simple rules', note: 'Claim, Fortify, Support, Harvest, Raid. Non-aggression pacts only.' },
   final: { label: 'Full rules', note: 'Adds Court, Scheme, truces and joint claims.' },
 };
@@ -18,8 +21,8 @@ export const HOUSE = ['expander', 'raider', 'diplomat', 'betrayer', 'throneRushe
 export class LocalGame {
   /** @param {{ ruleset?: keyof typeof RULESETS | string, seed?: number, seat?: number, bots?: string[] }} [o] */
   constructor(o = {}) {
-    this.ruleset = o.ruleset && CONFIGS_FINAL[o.ruleset] ? o.ruleset : 'final-wave1';
-    this.config = CONFIGS_FINAL[this.ruleset];
+    this.ruleset = o.ruleset && CONFIGS[o.ruleset] ? o.ruleset : 'quick';
+    this.config = CONFIGS[this.ruleset];
     this.seed = (o.seed ?? 1) >>> 0;
     const pick = new Rng((this.seed ^ 0x9e3779b9) >>> 0);
     this.me = o.seat ?? pick.int(4);
@@ -49,7 +52,7 @@ export class LocalGame {
   play(action) {
     if (this.over) return null;
     const s = this.state;
-    const acts = [0, 1, 2, 3].map((i) => (i === this.me ? action ?? { act: 'wait' } : BOTS_V1[this.bots[i]](observe(s, i), this.mems[i], this.rngs[i])));
+    const acts = [0, 1, 2, 3].map((i) => (i === this.me ? action ?? { act: 'wait' } : botForMode(this.bots[i], this.config)(observe(s, i), this.mems[i], this.rngs[i])));
     const res = step(s, acts);
     this.revealed = res.effective;
     this.log.push({ round: s.round, revealed: res.effective, events: res.events });
@@ -65,7 +68,7 @@ export class LocalGame {
   suggest(options) {
     if (this.over) return null;
     /** @type {any} */
-    const a = BOTS_V1.expander(observe(this.state, this.me), {}, new Rng((this.seed * 977 + this.state.round * 31 + 5) >>> 0));
+    const a = botForMode('expander', this.config)(observe(this.state, this.me), {}, new Rng((this.seed * 977 + this.state.round * 31 + 5) >>> 0));
     if (!a || a.act === 'wait') return null;
     return options.find((o) => o.action.act === a.act && (o.action.tile ?? null) === (a.tile ?? null) && (o.action.king ?? null) === (a.king ?? null))
       ?? options.find((o) => o.action.act === a.act) ?? null;
