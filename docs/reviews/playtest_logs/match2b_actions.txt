@@ -1,0 +1,24 @@
+R1 K1 claim C1 | K2 claim G3 | K3 claim G7 | K4 claim C7
+R2 K1 claim C3 | K2 claim G4 | K3 claim F7 | K4 claim C6
+R3 K1 claim D3 | K2 claim I3 | K3 claim F6 | K4 claim D6
+R4 K1 claim D4 | K2 claim F3 | K3 claim F5 | K4 claim D5
+R5 K1 claim E4 | K2 harvest | K3 claim G6 | K4 claim D7
+R6 K1 claim C4 | K2 harvest | K3 claim I7 | K4 claim C9
+R7 K1 claim D2 | K2 harvest | K3 claim E6 | K4 claim E6
+R8 K1 claim E2 | K2 harvest | K3 claim F4 | K4 fortify D5
+R9 K1 claim E5 | K2 fortify F3 | K3 claim E5 | K4 claim E5
+R10 K1 claim E5 | K2 harvest | K3 claim E6 | K4 claim E5
+R11 K1 claim E5 | K2 harvest | K3 fortify E6 | K4 claim E5
+R12 K1 fortify D4 | K2 harvest | K3 claim E5 | K4 claim E5
+R13 K1 claim E4 | K2 harvest | K3 claim F5 | K4 support F5 K3
+R14 K1 claim D5 | K2 fortify F3 | K3 claim E5 | K4 support E6 K3
+R15 K1 harvest | K2 harvest | K3 claim F6 | K4 claim D8
+R16 K1 fortify D5 | K2 harvest | K3 harvest | K4 claim A7
+R17 K1 claim D6 | K2 harvest | K3 support E5 K1 | K4 claim D6
+R18 K1 harvest | K2 harvest | K3 claim F7 | K4 harvest
+R19 K1 harvest | K2 harvest | K3 claim G6 | K4 harvest
+R20 K1 harvest | K2 harvest | K3 claim F7 | K4 harvest
+R21 K1 claim D4 | K2 harvest | K3 claim G7 | K4 harvest
+R22 K1 fortify D4 | K2 harvest | K3 claim G8 | K4 harvest
+R23 K1 harvest | K2 harvest | K3 claim G7 | K4 harvest
+R24 K1 harvest | K2 harvest | K3 fortify F7 | K4 harvest

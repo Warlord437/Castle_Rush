@@ -1,0 +1,24 @@
+R1 K1 claim C1 | K2 claim G3 | K3 claim G7 | K4 claim C7
+R2 K1 claim D2 | K2 claim G4 | K3 claim F7 | K4 claim C6
+R3 K1 claim D3 | K2 claim F4 | K3 claim F6 | K4 claim D6
+R4 K1 claim D4 | K2 claim E4 | K3 claim E6 | K4 claim D5
+R5 K1 claim D5 | K2 claim F3 | K3 claim D6 | K4 fortify D5
+R6 K1 claim C4 | K2 fortify E4 | K3 claim D7 | K4 claim D7
+R7 K1 claim D5 | K2 claim F5 | K3 raid K4 | K4 claim D8
+R8 K1 claim E2 | K2 fortify F5 | K3 claim D5 | K4 claim E8
+R9 K1 claim E4 | K2 fortify E4 | K3 claim E5 | K4 claim D7
+R10 K1 claim D5 | K2 claim E5 | K3 fortify E5 | K4 fortify D7
+R11 K1 support E5 K2 | K2 fortify F5 | K3 claim D5 | K4 claim F8
+R12 K1 claim D5 | K2 claim E5 | K3 fortify E5 | K4 fortify D7
+R13 K1 fortify D5 | K2 fortify F5 | K3 raid K4 | K4 claim F9
+R14 K1 support E5 K2 | K2 claim E5 | K3 fortify E5 | K4 fortify D7
+R15 K1 claim C3 | K2 fortify E5 | K3 support E5 K1 | K4 fortify F8
+R16 K1 claim B4 | K2 fortify F5 | K3 claim D7 | K4 fortify D7
+R17 K1 claim E5 | K2 fortify E5 | K3 support E5 K1 | K4 fortify C6
+R18 K1 claim D1 | K2 claim E5 | K3 support E5 K2 | K4 support E5 K2
+R19 K1 claim E5 | K2 fortify E5 | K3 support E5 K1 | K4 fortify D7
+R20 K1 harvest | K2 harvest | K3 claim E5 | K4 fortify C6
+R21 K1 claim A2 | K2 support E5 K1 | K3 fortify E5 | K4 fortify D7
+R22 K1 claim E5 | K2 support E5 K1 | K3 claim C6 | K4 fortify C6
+R23 K1 harvest | K2 claim E5 | K3 raid K4 | K4 claim G9
+R24 K1 claim E5 | K2 fortify E5 | K3 support E5 K1 | K4 fortify D7

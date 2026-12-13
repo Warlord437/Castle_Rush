@@ -1,0 +1,189 @@
+{
+ "seed": 202,
+ "bots": [
+  "turtle",
+  "diplomat",
+  "betrayer"
+ ],
+ "moves": [
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "C1"
+   },
+   "signal": {
+    "type": "PACT",
+    "king": "K2",
+    "pact": "NON_AGGRESSION"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "C3"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D3"
+   },
+   "responses": [
+    {
+     "offer": "o7",
+     "accept": true
+    }
+   ]
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D4"
+   },
+   "responses": [
+    {
+     "offer": "o11",
+     "accept": true
+    }
+   ]
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E4"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "C4"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D2"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E2"
+   },
+   "responses": [
+    {
+     "offer": "o19",
+     "accept": true
+    }
+   ]
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E5"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E5"
+   },
+   "responses": [
+    {
+     "offer": "o26",
+     "accept": true
+    }
+   ]
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E5"
+   }
+  },
+  {
+   "action": {
+    "type": "FORTIFY",
+    "tile": "D4"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E4"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D5"
+   },
+   "responses": [
+    {
+     "offer": "o36",
+     "accept": true
+    }
+   ]
+  },
+  {
+   "action": {
+    "type": "HARVEST"
+   }
+  },
+  {
+   "action": {
+    "type": "FORTIFY",
+    "tile": "D5"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D6"
+   }
+  },
+  {
+   "action": {
+    "type": "HARVEST"
+   }
+  },
+  {
+   "action": {
+    "type": "HARVEST"
+   },
+   "responses": [
+    {
+     "offer": "o49",
+     "accept": true
+    }
+   ]
+  },
+  {
+   "action": {
+    "type": "HARVEST"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D4"
+   }
+  },
+  {
+   "action": {
+    "type": "FORTIFY",
+    "tile": "D4"
+   }
+  },
+  {
+   "action": {
+    "type": "HARVEST"
+   }
+  },
+  {
+   "action": {
+    "type": "HARVEST"
+   }
+  }
+ ]
+}

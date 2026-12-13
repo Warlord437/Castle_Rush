@@ -1,0 +1,190 @@
+{
+ "seed": 101,
+ "bots": [
+  "diplomat",
+  "raider",
+  "expander"
+ ],
+ "moves": [
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "C1"
+   },
+   "signal": {
+    "type": "PACT",
+    "king": "K2",
+    "pact": "NON_AGGRESSION"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D2"
+   },
+   "responses": [
+    {
+     "offer": "o2",
+     "accept": true
+    }
+   ]
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D3"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D4"
+   },
+   "signal": {
+    "type": "PACT",
+    "king": "K4",
+    "pact": "NON_AGGRESSION"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D5"
+   },
+   "signal": {
+    "type": "PACT",
+    "king": "K2",
+    "pact": "NON_AGGRESSION"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "C4"
+   },
+   "signal": {
+    "type": "PACT",
+    "king": "K2",
+    "pact": "NON_AGGRESSION"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D5"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E2"
+   },
+   "signal": {
+    "type": "PACT",
+    "king": "K3",
+    "pact": "NON_AGGRESSION"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E4"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D5"
+   }
+  },
+  {
+   "action": {
+    "type": "SUPPORT",
+    "tile": "E5",
+    "king": "K2"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D5"
+   }
+  },
+  {
+   "action": {
+    "type": "FORTIFY",
+    "tile": "D5"
+   }
+  },
+  {
+   "action": {
+    "type": "SUPPORT",
+    "tile": "E5",
+    "king": "K2"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "C3"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "B4"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E5"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D1"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E5"
+   }
+  },
+  {
+   "action": {
+    "type": "HARVEST"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "A2"
+   },
+   "signal": {
+    "type": "STANCE",
+    "king": "K3",
+    "stance": "hostile"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E5"
+   }
+  },
+  {
+   "action": {
+    "type": "HARVEST"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E5"
+   }
+  }
+ ]
+}

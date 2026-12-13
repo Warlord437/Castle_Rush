@@ -1,0 +1,1702 @@
+{
+ "before": {
+  "version": "kingdom-baseline",
+  "matches": 5600,
+  "winRates": {
+   "expander": {
+    "n": 3200,
+    "wins": 1102,
+    "rate": 0.344375,
+    "se": 0.008399792768556109,
+    "vp": 33.15
+   },
+   "turtle": {
+    "n": 3200,
+    "wins": 0,
+    "rate": 0,
+    "se": 0,
+    "vp": 11.8159375
+   },
+   "raider": {
+    "n": 3200,
+    "wins": 879,
+    "rate": 0.2746875,
+    "se": 0.007890545714329388,
+    "vp": 28.70875
+   },
+   "diplomat": {
+    "n": 3200,
+    "wins": 323,
+    "rate": 0.1009375,
+    "se": 0.005325326313175266,
+    "vp": 30.8353125
+   },
+   "betrayer": {
+    "n": 3200,
+    "wins": 2062,
+    "rate": 0.644375,
+    "se": 0.0084623404596298,
+    "vp": 35.338125
+   },
+   "throneRusher": {
+    "n": 3200,
+    "wins": 1234,
+    "rate": 0.385625,
+    "se": 0.008604474841888232,
+    "vp": 33.7890625
+   },
+   "random": {
+    "n": 3200,
+    "wins": 0,
+    "rate": 0,
+    "se": 0,
+    "vp": 4.2796875
+   }
+  },
+  "winRatesRandom": {
+   "expander": {
+    "n": 3200,
+    "wins": 1072,
+    "rate": 0.335,
+    "se": 0.008343691479195526,
+    "vp": 33.0671875
+   },
+   "turtle": {
+    "n": 3200,
+    "wins": 0,
+    "rate": 0,
+    "se": 0,
+    "vp": 11.7975
+   },
+   "raider": {
+    "n": 3200,
+    "wins": 889,
+    "rate": 0.2778125,
+    "se": 0.007918189400909268,
+    "vp": 28.7725
+   },
+   "diplomat": {
+    "n": 3200,
+    "wins": 324,
+    "rate": 0.10125,
+    "se": 0.005332636469772715,
+    "vp": 30.8040625
+   },
+   "betrayer": {
+    "n": 3200,
+    "wins": 2055,
+    "rate": 0.6421875,
+    "se": 0.008473906914090563,
+    "vp": 35.2421875
+   },
+   "throneRusher": {
+    "n": 3200,
+    "wins": 1260,
+    "rate": 0.39375,
+    "se": 0.00863696520594763,
+    "vp": 33.8609375
+   },
+   "random": {
+    "n": 3200,
+    "wins": 0,
+    "rate": 0,
+    "se": 0,
+    "vp": 4.308125
+   }
+  },
+  "winRatesOff": {
+   "expander": {
+    "n": 3200,
+    "wins": 1296,
+    "rate": 0.405,
+    "se": 0.0086778273490546,
+    "vp": 32.94
+   },
+   "turtle": {
+    "n": 3200,
+    "wins": 0,
+    "rate": 0,
+    "se": 0,
+    "vp": 11.866875
+   },
+   "raider": {
+    "n": 3200,
+    "wins": 661,
+    "rate": 0.2065625,
+    "se": 0.007156606073974372,
+    "vp": 28.5734375
+   },
+   "diplomat": {
+    "n": 3200,
+    "wins": 228,
+    "rate": 0.07125,
+    "se": 0.0045474387537107076,
+    "vp": 30.7315625
+   },
+   "betrayer": {
+    "n": 3200,
+    "wins": 2103,
+    "rate": 0.6571875,
+    "se": 0.008390695923233774,
+    "vp": 35.0284375
+   },
+   "throneRusher": {
+    "n": 3200,
+    "wins": 1312,
+    "rate": 0.41,
+    "se": 0.0086944666311396,
+    "vp": 34.091875
+   },
+   "random": {
+    "n": 3200,
+    "wins": 0,
+    "rate": 0,
+    "se": 0,
+    "vp": 4.2446875
+   }
+  },
+  "seat": [
+   0.26553571428571426,
+   0.2580357142857143,
+   0.23839285714285716,
+   0.2380357142857143
+  ],
+  "seatMirror": [
+   0.246,
+   0.243,
+   0.255,
+   0.256
+  ],
+  "end": {
+   "n": 5600,
+   "decided": {
+    "vp": 0.8907142857142857,
+    "tiles": 0.07285714285714286,
+    "resources": 0.01767857142857143,
+    "coin": 0.0005357142857142857,
+    "sudden": 0.018214285714285714
+   },
+   "tieBreakRate": 0.09107142857142857,
+   "vpSpread": 27.48399417970171,
+   "vpMargin": 4.857038923244816,
+   "conquests": 5.7225,
+   "failedAttacks": 2.6851785714285716,
+   "starved": 0.2832142857142857,
+   "pactsMade": 1.7348214285714285,
+   "pactsBroken": 0.57625,
+   "rounds": 23.945714285714285,
+   "tiles": 12.792723214285715,
+   "unusedGold": 24.106473214285714,
+   "grainLeft": 21.729330357142857
+  },
+  "endByMode": {
+   "off": {
+    "n": 5600,
+    "decided": {
+     "vp": 0.8792857142857143,
+     "tiles": 0.07517857142857143,
+     "resources": 0.0325,
+     "coin": 0.00035714285714285714,
+     "sudden": 0.012678571428571428
+    },
+    "tieBreakRate": 0.10803571428571429,
+    "vpSpread": 27.124073069271116,
+    "vpMargin": 4.672996925302948,
+    "conquests": 5.923392857142857,
+    "failedAttacks": 2.79375,
+    "starved": 0.09017857142857143,
+    "pactsMade": 1.7358928571428571,
+    "pactsBroken": 0.5817857142857142,
+    "rounds": 23.975535714285716,
+    "tiles": 12.773080357142858,
+    "unusedGold": 23.631964285714286,
+    "grainLeft": 22.366919642857145
+   },
+   "random": {
+    "n": 5600,
+    "decided": {
+     "vp": 0.8914285714285715,
+     "tiles": 0.07,
+     "resources": 0.01892857142857143,
+     "coin": 0.00125,
+     "sudden": 0.01839285714285714
+    },
+    "tieBreakRate": 0.09017857142857143,
+    "vpSpread": 27.469528833909404,
+    "vpMargin": 4.865199199563398,
+    "conquests": 5.675714285714286,
+    "failedAttacks": 2.699464285714286,
+    "starved": 0.2807142857142857,
+    "pactsMade": 1.7357142857142858,
+    "pactsBroken": 0.5748214285714286,
+    "rounds": 23.94892857142857,
+    "tiles": 12.794419642857143,
+    "unusedGold": 24.082544642857144,
+    "grainLeft": 21.709598214285716
+   },
+   "fair": {
+    "n": 5600,
+    "decided": {
+     "vp": 0.8907142857142857,
+     "tiles": 0.07285714285714286,
+     "resources": 0.01767857142857143,
+     "coin": 0.0005357142857142857,
+     "sudden": 0.018214285714285714
+    },
+    "tieBreakRate": 0.09107142857142857,
+    "vpSpread": 27.48399417970171,
+    "vpMargin": 4.857038923244816,
+    "conquests": 5.7225,
+    "failedAttacks": 2.6851785714285716,
+    "starved": 0.2832142857142857,
+    "pactsMade": 1.7348214285714285,
+    "pactsBroken": 0.57625,
+    "rounds": 23.945714285714285,
+    "tiles": 12.792723214285715,
+    "unusedGold": 24.106473214285714,
+    "grainLeft": 21.729330357142857
+   }
+  },
+  "mirrors": {
+   "turtle": {
+    "n": 1000,
+    "decided": {
+     "vp": 0.222,
+     "tiles": 0.444,
+     "resources": 0.217,
+     "coin": 0.117,
+     "sudden": 0
+    },
+    "tieBreakRate": 0.778,
+    "vpSpread": 1.478,
+    "vpMargin": 0.638,
+    "conquests": 0,
+    "failedAttacks": 0,
+    "starved": 0,
+    "pactsMade": 0,
+    "pactsBroken": 0,
+    "rounds": 24,
+    "tiles": 6.13725,
+    "unusedGold": 22.23975,
+    "grainLeft": 103.62275,
+    "sudden": {
+     "rate": 0,
+     "n": 0,
+     "byStrategy": {},
+     "meanRound": 0,
+     "minRound": null,
+     "eraHist": {}
+    }
+   },
+   "diplomat": {
+    "n": 1000,
+    "decided": {
+     "vp": 0.609,
+     "tiles": 0.189,
+     "resources": 0.154,
+     "coin": 0.048,
+     "sudden": 0
+    },
+    "tieBreakRate": 0.391,
+    "vpSpread": 2.537,
+    "vpMargin": 1.235,
+    "conquests": 0,
+    "failedAttacks": 0,
+    "starved": 0.097,
+    "pactsMade": 6,
+    "pactsBroken": 0,
+    "rounds": 24,
+    "tiles": 21.23225,
+    "unusedGold": 27.601,
+    "grainLeft": 15.77025,
+    "sudden": {
+     "rate": 0,
+     "n": 0,
+     "byStrategy": {},
+     "meanRound": 0,
+     "minRound": null,
+     "eraHist": {}
+    }
+   },
+   "expander": {
+    "n": 1000,
+    "decided": {
+     "vp": 0.525,
+     "tiles": 0.196,
+     "resources": 0.145,
+     "coin": 0.134,
+     "sudden": 0
+    },
+    "tieBreakRate": 0.475,
+    "vpSpread": 2.225,
+    "vpMargin": 1.299,
+    "conquests": 0,
+    "failedAttacks": 0,
+    "starved": 0.051,
+    "pactsMade": 0,
+    "pactsBroken": 0,
+    "rounds": 24,
+    "tiles": 18.6975,
+    "unusedGold": 23.402,
+    "grainLeft": 3.54725,
+    "sudden": {
+     "rate": 0,
+     "n": 0,
+     "byStrategy": {},
+     "meanRound": 0,
+     "minRound": null,
+     "eraHist": {}
+    }
+   },
+   "raider": {
+    "n": 1000,
+    "decided": {
+     "vp": 0.768,
+     "tiles": 0.109,
+     "resources": 0.105,
+     "coin": 0.018,
+     "sudden": 0
+    },
+    "tieBreakRate": 0.232,
+    "vpSpread": 5.309,
+    "vpMargin": 2.71,
+    "conquests": 11.154,
+    "failedAttacks": 0.073,
+    "starved": 3.217,
+    "pactsMade": 0,
+    "pactsBroken": 0,
+    "rounds": 24,
+    "tiles": 9.43125,
+    "unusedGold": 33.35025,
+    "grainLeft": 0.806,
+    "sudden": {
+     "rate": 0,
+     "n": 0,
+     "byStrategy": {},
+     "meanRound": 0,
+     "minRound": null,
+     "eraHist": {}
+    }
+   },
+   "throneRusher": {
+    "n": 1000,
+    "decided": {
+     "vp": 0.805,
+     "tiles": 0.101,
+     "resources": 0.085,
+     "coin": 0.009,
+     "sudden": 0
+    },
+    "tieBreakRate": 0.195,
+    "vpSpread": 5.521,
+    "vpMargin": 2.367,
+    "conquests": 11.764,
+    "failedAttacks": 2.102,
+    "starved": 0.482,
+    "pactsMade": 0,
+    "pactsBroken": 0,
+    "rounds": 24,
+    "tiles": 17.8135,
+    "unusedGold": 23.43375,
+    "grainLeft": 2.98,
+    "sudden": {
+     "rate": 0,
+     "n": 0,
+     "byStrategy": {},
+     "meanRound": 0,
+     "minRound": null,
+     "eraHist": {}
+    }
+   },
+   "betrayer": {
+    "n": 1000,
+    "decided": {
+     "vp": 0.837,
+     "tiles": 0.061,
+     "resources": 0.064,
+     "coin": 0.038,
+     "sudden": 0
+    },
+    "tieBreakRate": 0.163,
+    "vpSpread": 4.45,
+    "vpMargin": 2.212,
+    "conquests": 16.911,
+    "failedAttacks": 0.066,
+    "starved": 0.074,
+    "pactsMade": 6,
+    "pactsBroken": 5.443,
+    "rounds": 24,
+    "tiles": 18.9115,
+    "unusedGold": 23.1965,
+    "grainLeft": 3.295,
+    "sudden": {
+     "rate": 0,
+     "n": 0,
+     "byStrategy": {},
+     "meanRound": 0,
+     "minRound": null,
+     "eraHist": {}
+    }
+   }
+  },
+  "snowball8": {
+   "n": 5600,
+   "uniqueLeader": 0.7382142857142857,
+   "leaderWinRate": 0.5766811804547654,
+   "lastPlaceWinRate": 0.01375,
+   "spearman": 0.7445560776052443
+  },
+  "snowball16": {
+   "n": 5587,
+   "uniqueLeader": 0.9427241811347772,
+   "leaderWinRate": 0.6320486045187014,
+   "lastPlaceWinRate": 0.015034902452120994,
+   "spearman": 0.7705244186482365
+  },
+  "sudden": {
+   "rate": 0.018214285714285714,
+   "n": 102,
+   "byStrategy": {
+    "raider": 67,
+    "expander": 1,
+    "betrayer": 24,
+    "throneRusher": 9,
+    "diplomat": 1
+   },
+   "meanRound": 21.019607843137255,
+   "minRound": 12,
+   "eraHist": {
+    "17-24": 89,
+    "9-16": 13
+   }
+  },
+  "actions": {
+   "expander": {
+    "claim": 0.6100893531664365,
+    "support": 0,
+    "fortify": 0.3498059238804804,
+    "raid": 0,
+    "harvest": 0.03860682001719332,
+    "wait": 0.0014979029358897543
+   },
+   "turtle": {
+    "claim": 0.13265452834381167,
+    "support": 0,
+    "fortify": 0.03672866535088293,
+    "raid": 0,
+    "harvest": 0.8306168063053054,
+    "wait": 0
+   },
+   "raider": {
+    "claim": 0.6611819750117622,
+    "support": 0,
+    "fortify": 0,
+    "raid": 0.3371713105755659,
+    "harvest": 0.001267708714517225,
+    "wait": 0.00037900569815463433
+   },
+   "diplomat": {
+    "claim": 0.6051435048269214,
+    "support": 0.03435517281811431,
+    "fortify": 0.33437992626079704,
+    "raid": 0,
+    "harvest": 0.025248511536407104,
+    "wait": 0.0008728845577602043
+   },
+   "betrayer": {
+    "claim": 0.8849306143722718,
+    "support": 0.0008078702195582774,
+    "fortify": 0.07488435728711969,
+    "raid": 0,
+    "harvest": 0.03828262427519708,
+    "wait": 0.00109453384585315
+   },
+   "throneRusher": {
+    "claim": 0.7278864485127053,
+    "support": 0,
+    "fortify": 0.12453318012065498,
+    "raid": 0,
+    "harvest": 0.13853124755164398,
+    "wait": 0.009049123814995692
+   },
+   "random": {
+    "claim": 0.04701776400925454,
+    "support": 0.16506542227102206,
+    "fortify": 0.048756257924525835,
+    "raid": 0.006208906840254631,
+    "harvest": 0.16762741330405342,
+    "wait": 0.5653242356508895
+   }
+  },
+  "flips": {
+   "random": 0.2257142857142857,
+   "fair": 0.22178571428571428
+  },
+  "ablation": {
+   "bumper": {
+    "n": 364,
+    "flipRate": 0.06043956043956044,
+    "targetWin": 0.24725274725274726,
+    "targetWinNoTroubles": 0.21153846153846154,
+    "helped": 0.027472527472527472,
+    "hurt": 0.01098901098901099,
+    "chaos": 0.04945054945054945
+   },
+   "plague": {
+    "n": 320,
+    "flipRate": 0.05625,
+    "targetWin": 0.221875,
+    "targetWinNoTroubles": 0.26875,
+    "helped": 0.00625,
+    "hurt": 0.040625,
+    "chaos": 0.021875
+   },
+   "goldStrike": {
+    "n": 324,
+    "flipRate": 0.15123456790123457,
+    "targetWin": 0.24691358024691357,
+    "targetWinNoTroubles": 0.25617283950617287,
+    "helped": 0.037037037037037035,
+    "hurt": 0.037037037037037035,
+    "chaos": 0.018518518518518517
+   },
+   "drought": {
+    "n": 352,
+    "flipRate": 0.03977272727272727,
+    "targetWin": 0.23011363636363635,
+    "targetWinNoTroubles": 0.24147727272727273,
+    "helped": 0.002840909090909091,
+    "hurt": 0.014204545454545454,
+    "chaos": 0.011363636363636364
+   },
+   "revolt": {
+    "n": 344,
+    "flipRate": 0.12209302325581395,
+    "targetWin": 0.19767441860465115,
+    "targetWinNoTroubles": 0.2558139534883721,
+    "helped": 0.02616279069767442,
+    "hurt": 0.06686046511627906,
+    "chaos": 0.023255813953488372
+   },
+   "mercenaries": {
+    "n": 372,
+    "flipRate": 0.026881720430107527,
+    "targetWin": 0.24193548387096775,
+    "targetWinNoTroubles": 0.25268817204301075,
+    "helped": 0.013440860215053764,
+    "hurt": 0.008064516129032258,
+    "chaos": 0.02956989247311828
+   },
+   "refugees": {
+    "n": 344,
+    "flipRate": 0.11337209302325581,
+    "targetWin": 0.29651162790697677,
+    "targetWinNoTroubles": 0.25290697674418605,
+    "helped": 0.06395348837209303,
+    "hurt": 0.020348837209302327,
+    "chaos": 0.03488372093023256
+   },
+   "bandits": {
+    "n": 379,
+    "flipRate": 0.013192612137203167,
+    "targetWin": 0.25857519788918204,
+    "targetWinNoTroubles": 0.23746701846965698,
+    "helped": 0.002638522427440633,
+    "hurt": 0.002638522427440633,
+    "chaos": 0.029023746701846966
+   }
+  },
+  "spread": {
+   "off": {
+    "meanSd": 0.02344746680330887
+   },
+   "random": {
+    "meanSd": 0.05144906939304441
+   },
+   "fair": {
+    "meanSd": 0.054423745078148275
+   }
+  },
+  "passive": {
+   "rules": {
+    "turtle": {
+     "n": 500,
+     "decided": {
+      "vp": 0.21,
+      "tiles": 0.426,
+      "resources": 0.228,
+      "coin": 0.136,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.79,
+     "vpSpread": 1.416,
+     "vpMargin": 0.596,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0,
+     "pactsMade": 0,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 6.126,
+     "unusedGold": 22.196,
+     "grainLeft": 103.57
+    },
+    "diplomat": {
+     "n": 500,
+     "decided": {
+      "vp": 0.624,
+      "tiles": 0.174,
+      "resources": 0.144,
+      "coin": 0.058,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.376,
+     "vpSpread": 2.602,
+     "vpMargin": 1.244,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0.112,
+     "pactsMade": 6,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 21.217,
+     "unusedGold": 27.539,
+     "grainLeft": 15.679
+    }
+   },
+   "no era-3 tie rule": {
+    "turtle": {
+     "n": 500,
+     "decided": {
+      "vp": 0.21,
+      "tiles": 0.426,
+      "resources": 0.228,
+      "coin": 0.136,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.79,
+     "vpSpread": 1.416,
+     "vpMargin": 0.596,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0,
+     "pactsMade": 0,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 6.126,
+     "unusedGold": 22.196,
+     "grainLeft": 103.57
+    },
+    "diplomat": {
+     "n": 500,
+     "decided": {
+      "vp": 0.624,
+      "tiles": 0.174,
+      "resources": 0.144,
+      "coin": 0.058,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.376,
+     "vpSpread": 2.602,
+     "vpMargin": 1.244,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0.112,
+     "pactsMade": 6,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 21.217,
+     "unusedGold": 27.539,
+     "grainLeft": 15.679
+    }
+   },
+   "no era-3 upkeep doubling": {
+    "turtle": {
+     "n": 500,
+     "decided": {
+      "vp": 0.21,
+      "tiles": 0.426,
+      "resources": 0.228,
+      "coin": 0.136,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.79,
+     "vpSpread": 1.416,
+     "vpMargin": 0.596,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0,
+     "pactsMade": 0,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 6.126,
+     "unusedGold": 22.196,
+     "grainLeft": 112.2515
+    },
+    "diplomat": {
+     "n": 500,
+     "decided": {
+      "vp": 0.608,
+      "tiles": 0.194,
+      "resources": 0.14,
+      "coin": 0.058,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.392,
+     "vpSpread": 2.67,
+     "vpMargin": 1.25,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0,
+     "pactsMade": 6,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 21.2845,
+     "unusedGold": 27.488,
+     "grainLeft": 44.3045
+    }
+   },
+   "no upkeep": {
+    "turtle": {
+     "n": 500,
+     "decided": {
+      "vp": 0.21,
+      "tiles": 0.426,
+      "resources": 0.228,
+      "coin": 0.136,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.79,
+     "vpSpread": 1.416,
+     "vpMargin": 0.596,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0,
+     "pactsMade": 0,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 6.126,
+     "unusedGold": 22.196,
+     "grainLeft": 121.618
+    },
+    "diplomat": {
+     "n": 500,
+     "decided": {
+      "vp": 0.606,
+      "tiles": 0.208,
+      "resources": 0.13,
+      "coin": 0.056,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.394,
+     "vpSpread": 2.57,
+     "vpMargin": 1.246,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0,
+     "pactsMade": 6,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 21.2985,
+     "unusedGold": 27.474,
+     "grainLeft": 91.935
+    }
+   },
+   "final scoring not doubled": {
+    "turtle": {
+     "n": 500,
+     "decided": {
+      "vp": 0.202,
+      "tiles": 0.43,
+      "resources": 0.23,
+      "coin": 0.138,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.798,
+     "vpSpread": 1.002,
+     "vpMargin": 0.386,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0,
+     "pactsMade": 0,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 6.126,
+     "unusedGold": 22.196,
+     "grainLeft": 103.57
+    },
+    "diplomat": {
+     "n": 500,
+     "decided": {
+      "vp": 0.576,
+      "tiles": 0.21,
+      "resources": 0.152,
+      "coin": 0.062,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.424,
+     "vpSpread": 1.694,
+     "vpMargin": 0.86,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0.112,
+     "pactsMade": 6,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 21.217,
+     "unusedGold": 27.539,
+     "grainLeft": 15.679
+    }
+   }
+  }
+ },
+ "after": {
+  "version": "kingdom-tuned",
+  "matches": 5600,
+  "winRates": {
+   "expander": {
+    "n": 3200,
+    "wins": 1164,
+    "rate": 0.36375,
+    "se": 0.008504335980471962,
+    "vp": 37.4559375
+   },
+   "turtle": {
+    "n": 3200,
+    "wins": 1073,
+    "rate": 0.3353125,
+    "se": 0.008345620620716105,
+    "vp": 38.61
+   },
+   "raider": {
+    "n": 3200,
+    "wins": 674,
+    "rate": 0.210625,
+    "se": 0.007208114120884013,
+    "vp": 31.616875
+   },
+   "diplomat": {
+    "n": 3200,
+    "wins": 895,
+    "rate": 0.2796875,
+    "se": 0.007934544771593508,
+    "vp": 37.616875
+   },
+   "betrayer": {
+    "n": 3200,
+    "wins": 1193,
+    "rate": 0.3728125,
+    "se": 0.008548087136966484,
+    "vp": 36.935625
+   },
+   "throneRusher": {
+    "n": 3200,
+    "wins": 601,
+    "rate": 0.1878125,
+    "se": 0.006904232507214099,
+    "vp": 34.37875
+   },
+   "random": {
+    "n": 3200,
+    "wins": 0,
+    "rate": 0,
+    "se": 0,
+    "vp": 9.9825
+   }
+  },
+  "winRatesRandom": {
+   "expander": {
+    "n": 3200,
+    "wins": 1133,
+    "rate": 0.3540625,
+    "se": 0.008453960722897693,
+    "vp": 37.443125
+   },
+   "turtle": {
+    "n": 3200,
+    "wins": 1067,
+    "rate": 0.3334375,
+    "se": 0.00833398414613604,
+    "vp": 38.7140625
+   },
+   "raider": {
+    "n": 3200,
+    "wins": 709,
+    "rate": 0.2215625,
+    "se": 0.007341503562659823,
+    "vp": 31.739375
+   },
+   "diplomat": {
+    "n": 3200,
+    "wins": 873,
+    "rate": 0.2728125,
+    "se": 0.007873726878116351,
+    "vp": 37.6721875
+   },
+   "betrayer": {
+    "n": 3200,
+    "wins": 1205,
+    "rate": 0.3765625,
+    "se": 0.00856524925924791,
+    "vp": 36.98125
+   },
+   "throneRusher": {
+    "n": 3200,
+    "wins": 613,
+    "rate": 0.1915625,
+    "se": 0.006956703345374652,
+    "vp": 34.34
+   },
+   "random": {
+    "n": 3200,
+    "wins": 0,
+    "rate": 0,
+    "se": 0,
+    "vp": 10.003125
+   }
+  },
+  "winRatesOff": {
+   "expander": {
+    "n": 3200,
+    "wins": 1143,
+    "rate": 0.3571875,
+    "se": 0.008470621838222496,
+    "vp": 37.1428125
+   },
+   "turtle": {
+    "n": 3200,
+    "wins": 1374,
+    "rate": 0.429375,
+    "se": 0.008750216236167395,
+    "vp": 39.4653125
+   },
+   "raider": {
+    "n": 3200,
+    "wins": 542,
+    "rate": 0.169375,
+    "se": 0.006630589844025002,
+    "vp": 31.6496875
+   },
+   "diplomat": {
+    "n": 3200,
+    "wins": 895,
+    "rate": 0.2796875,
+    "se": 0.007934544771593508,
+    "vp": 37.5053125
+   },
+   "betrayer": {
+    "n": 3200,
+    "wins": 1072,
+    "rate": 0.335,
+    "se": 0.008343691479195526,
+    "vp": 36.545
+   },
+   "throneRusher": {
+    "n": 3200,
+    "wins": 574,
+    "rate": 0.179375,
+    "se": 0.006782320983976466,
+    "vp": 34.6721875
+   },
+   "random": {
+    "n": 3200,
+    "wins": 0,
+    "rate": 0,
+    "se": 0,
+    "vp": 10.180625
+   }
+  },
+  "seat": [
+   0.2623214285714286,
+   0.26785714285714285,
+   0.2307142857142857,
+   0.23910714285714285
+  ],
+  "seatMirror": [
+   0.267,
+   0.241,
+   0.251,
+   0.241
+  ],
+  "end": {
+   "n": 5600,
+   "decided": {
+    "vp": 0.8766071428571428,
+    "tiles": 0.08857142857142856,
+    "resources": 0.012678571428571428,
+    "coin": 0.00035714285714285714,
+    "sudden": 0.021785714285714287
+   },
+   "tieBreakRate": 0.10160714285714285,
+   "vpSpread": 21.734027017159548,
+   "vpMargin": 3.572289156626506,
+   "conquests": 5.6867857142857146,
+   "failedAttacks": 2.6592857142857143,
+   "starved": 0.3414285714285714,
+   "pactsMade": 1.7346428571428572,
+   "pactsBroken": 0.5742857142857143,
+   "rounds": 23.947321428571428,
+   "tiles": 12.729017857142857,
+   "unusedGold": 24.77625,
+   "grainLeft": 21.27388392857143
+  },
+  "endByMode": {
+   "off": {
+    "n": 5600,
+    "decided": {
+     "vp": 0.8966071428571428,
+     "tiles": 0.06607142857142857,
+     "resources": 0.024642857142857143,
+     "coin": 0,
+     "sudden": 0.012678571428571428
+    },
+    "tieBreakRate": 0.09071428571428572,
+    "vpSpread": 21.186833062036534,
+    "vpMargin": 3.407849520708989,
+    "conquests": 5.923392857142857,
+    "failedAttacks": 2.79375,
+    "starved": 0.09017857142857143,
+    "pactsMade": 1.7358928571428571,
+    "pactsBroken": 0.5817857142857142,
+    "rounds": 23.975535714285716,
+    "tiles": 12.773080357142858,
+    "unusedGold": 23.631964285714286,
+    "grainLeft": 22.366919642857145
+   },
+   "random": {
+    "n": 5600,
+    "decided": {
+     "vp": 0.8853571428571428,
+     "tiles": 0.08428571428571428,
+     "resources": 0.01017857142857143,
+     "coin": 0.0005357142857142857,
+     "sudden": 0.019642857142857142
+    },
+    "tieBreakRate": 0.095,
+    "vpSpread": 21.75063752276867,
+    "vpMargin": 3.6036429872495446,
+    "conquests": 5.651428571428571,
+    "failedAttacks": 2.6419642857142858,
+    "starved": 0.34625,
+    "pactsMade": 1.7348214285714285,
+    "pactsBroken": 0.5730357142857143,
+    "rounds": 23.94892857142857,
+    "tiles": 12.742276785714285,
+    "unusedGold": 24.80120535714286,
+    "grainLeft": 21.28544642857143
+   },
+   "fair": {
+    "n": 5600,
+    "decided": {
+     "vp": 0.8766071428571428,
+     "tiles": 0.08857142857142856,
+     "resources": 0.012678571428571428,
+     "coin": 0.00035714285714285714,
+     "sudden": 0.021785714285714287
+    },
+    "tieBreakRate": 0.10160714285714285,
+    "vpSpread": 21.734027017159548,
+    "vpMargin": 3.572289156626506,
+    "conquests": 5.6867857142857146,
+    "failedAttacks": 2.6592857142857143,
+    "starved": 0.3414285714285714,
+    "pactsMade": 1.7346428571428572,
+    "pactsBroken": 0.5742857142857143,
+    "rounds": 23.947321428571428,
+    "tiles": 12.729017857142857,
+    "unusedGold": 24.77625,
+    "grainLeft": 21.27388392857143
+   }
+  },
+  "mirrors": {
+   "turtle": {
+    "n": 1000,
+    "decided": {
+     "vp": 0.598,
+     "tiles": 0.159,
+     "resources": 0.158,
+     "coin": 0.085,
+     "sudden": 0
+    },
+    "tieBreakRate": 0.402,
+    "vpSpread": 3.649,
+    "vpMargin": 1.192,
+    "conquests": 0,
+    "failedAttacks": 0,
+    "starved": 0,
+    "pactsMade": 0,
+    "pactsBroken": 0,
+    "rounds": 24,
+    "tiles": 6.079,
+    "unusedGold": 22.9285,
+    "grainLeft": 102.67275,
+    "sudden": {
+     "rate": 0,
+     "n": 0,
+     "byStrategy": {},
+     "meanRound": 0,
+     "minRound": null,
+     "eraHist": {}
+    }
+   },
+   "diplomat": {
+    "n": 1000,
+    "decided": {
+     "vp": 0.736,
+     "tiles": 0.147,
+     "resources": 0.095,
+     "coin": 0.022,
+     "sudden": 0
+    },
+    "tieBreakRate": 0.264,
+    "vpSpread": 3.629,
+    "vpMargin": 1.628,
+    "conquests": 0,
+    "failedAttacks": 0,
+    "starved": 0.092,
+    "pactsMade": 6,
+    "pactsBroken": 0,
+    "rounds": 24,
+    "tiles": 21.299,
+    "unusedGold": 28.30475,
+    "grainLeft": 14.3005,
+    "sudden": {
+     "rate": 0,
+     "n": 0,
+     "byStrategy": {},
+     "meanRound": 0,
+     "minRound": null,
+     "eraHist": {}
+    }
+   },
+   "expander": {
+    "n": 1000,
+    "decided": {
+     "vp": 0.756,
+     "tiles": 0.167,
+     "resources": 0.053,
+     "coin": 0.024,
+     "sudden": 0
+    },
+    "tieBreakRate": 0.244,
+    "vpSpread": 2.983,
+    "vpMargin": 1.759,
+    "conquests": 0,
+    "failedAttacks": 0,
+    "starved": 0.11,
+    "pactsMade": 0,
+    "pactsBroken": 0,
+    "rounds": 24,
+    "tiles": 18.62375,
+    "unusedGold": 24.261,
+    "grainLeft": 3.36325,
+    "sudden": {
+     "rate": 0,
+     "n": 0,
+     "byStrategy": {},
+     "meanRound": 0,
+     "minRound": null,
+     "eraHist": {}
+    }
+   },
+   "raider": {
+    "n": 1000,
+    "decided": {
+     "vp": 0.91,
+     "tiles": 0.057,
+     "resources": 0.029,
+     "coin": 0.004,
+     "sudden": 0
+    },
+    "tieBreakRate": 0.09,
+    "vpSpread": 7.148,
+    "vpMargin": 4.09,
+    "conquests": 11.25,
+    "failedAttacks": 0.105,
+    "starved": 3.331,
+    "pactsMade": 0,
+    "pactsBroken": 0,
+    "rounds": 24,
+    "tiles": 9.463,
+    "unusedGold": 33.74625,
+    "grainLeft": 0.75875,
+    "sudden": {
+     "rate": 0,
+     "n": 0,
+     "byStrategy": {},
+     "meanRound": 0,
+     "minRound": null,
+     "eraHist": {}
+    }
+   },
+   "throneRusher": {
+    "n": 1000,
+    "decided": {
+     "vp": 0.843,
+     "tiles": 0.096,
+     "resources": 0.05,
+     "coin": 0.011,
+     "sudden": 0
+    },
+    "tieBreakRate": 0.157,
+    "vpSpread": 6.275,
+    "vpMargin": 2.786,
+    "conquests": 10.487,
+    "failedAttacks": 2.274,
+    "starved": 0.431,
+    "pactsMade": 0,
+    "pactsBroken": 0,
+    "rounds": 24,
+    "tiles": 17.276,
+    "unusedGold": 23.95675,
+    "grainLeft": 3.0645,
+    "sudden": {
+     "rate": 0,
+     "n": 0,
+     "byStrategy": {},
+     "meanRound": 0,
+     "minRound": null,
+     "eraHist": {}
+    }
+   },
+   "betrayer": {
+    "n": 1000,
+    "decided": {
+     "vp": 0.87,
+     "tiles": 0.082,
+     "resources": 0.043,
+     "coin": 0.005,
+     "sudden": 0
+    },
+    "tieBreakRate": 0.13,
+    "vpSpread": 9.548,
+    "vpMargin": 3.204,
+    "conquests": 14.659,
+    "failedAttacks": 0.196,
+    "starved": 0.122,
+    "pactsMade": 6,
+    "pactsBroken": 5.378,
+    "rounds": 24,
+    "tiles": 18.847,
+    "unusedGold": 24.04925,
+    "grainLeft": 3.1835,
+    "sudden": {
+     "rate": 0,
+     "n": 0,
+     "byStrategy": {},
+     "meanRound": 0,
+     "minRound": null,
+     "eraHist": {}
+    }
+   }
+  },
+  "snowball8": {
+   "n": 5600,
+   "uniqueLeader": 0.6746428571428571,
+   "leaderWinRate": 0.48676548438327155,
+   "lastPlaceWinRate": 0.12767857142857142,
+   "spearman": 0.4681798956594798
+  },
+  "snowball16": {
+   "n": 5592,
+   "uniqueLeader": 0.9425965665236051,
+   "leaderWinRate": 0.5241889584519066,
+   "lastPlaceWinRate": 0.04273962804005722,
+   "spearman": 0.5699477045904835
+  },
+  "sudden": {
+   "rate": 0.021785714285714287,
+   "n": 122,
+   "byStrategy": {
+    "raider": 82,
+    "betrayer": 32,
+    "throneRusher": 8
+   },
+   "meanRound": 21.581967213114755,
+   "minRound": 12,
+   "eraHist": {
+    "17-24": 114,
+    "9-16": 8
+   }
+  },
+  "actions": {
+   "expander": {
+    "claim": 0.6086752637749121,
+    "support": 0,
+    "fortify": 0.34547349224957663,
+    "raid": 0,
+    "harvest": 0.044314185228604926,
+    "wait": 0.0015370587469063436
+   },
+   "turtle": {
+    "claim": 0.1305717085919634,
+    "support": 0,
+    "fortify": 0.03925514537732767,
+    "raid": 0,
+    "harvest": 0.8301731460307089,
+    "wait": 0
+   },
+   "raider": {
+    "claim": 0.6604961657543731,
+    "support": 0,
+    "fortify": 0,
+    "raid": 0.3371523377794035,
+    "harvest": 0.0018420055652083034,
+    "wait": 0.0005094909010150626
+   },
+   "diplomat": {
+    "claim": 0.6014148178063811,
+    "support": 0.03320783230630936,
+    "fortify": 0.33653382665224923,
+    "raid": 0,
+    "harvest": 0.028192133821441135,
+    "wait": 0.0006513894136192499
+   },
+   "betrayer": {
+    "claim": 0.8763082778306375,
+    "support": 0.001277322315342205,
+    "fortify": 0.07708249156054899,
+    "raid": 0,
+    "harvest": 0.04391121306518254,
+    "wait": 0.0014206952282887792
+   },
+   "throneRusher": {
+    "claim": 0.7254789297047416,
+    "support": 0,
+    "fortify": 0.12251720490486699,
+    "raid": 0,
+    "harvest": 0.14137404181412172,
+    "wait": 0.010629823576269638
+   },
+   "random": {
+    "claim": 0.047047138619166484,
+    "support": 0.165305348998288,
+    "fortify": 0.04862844522275513,
+    "raid": 0.006037716122793032,
+    "harvest": 0.16743553888576693,
+    "wait": 0.5655458121512305
+   }
+  },
+  "flips": {
+   "random": 0.33339285714285716,
+   "fair": 0.3292857142857143
+  },
+  "ablation": {
+   "bumper": {
+    "n": 484,
+    "flipRate": 0.08471074380165289,
+    "targetWin": 0.29338842975206614,
+    "targetWinNoTroubles": 0.22933884297520662,
+    "helped": 0.05578512396694215,
+    "hurt": 0.012396694214876033,
+    "chaos": 0.02066115702479339
+   },
+   "plague": {
+    "n": 479,
+    "flipRate": 0.05010438413361169,
+    "targetWin": 0.2651356993736952,
+    "targetWinNoTroubles": 0.27348643006263046,
+    "helped": 0.006263048016701462,
+    "hurt": 0.027139874739039668,
+    "chaos": 0.025052192066805846
+   },
+   "goldStrike": {
+    "n": 500,
+    "flipRate": 0.198,
+    "targetWin": 0.288,
+    "targetWinNoTroubles": 0.24,
+    "helped": 0.086,
+    "hurt": 0.038,
+    "chaos": 0.032
+   },
+   "drought": {
+    "n": 480,
+    "flipRate": 0.08541666666666667,
+    "targetWin": 0.18958333333333333,
+    "targetWinNoTroubles": 0.25625,
+    "helped": 0.008333333333333333,
+    "hurt": 0.0625,
+    "chaos": 0.041666666666666664
+   },
+   "revolt": {
+    "n": 515,
+    "flipRate": 0.14951456310679612,
+    "targetWin": 0.20388349514563106,
+    "targetWinNoTroubles": 0.2504854368932039,
+    "helped": 0.04271844660194175,
+    "hurt": 0.07572815533980583,
+    "chaos": 0.038834951456310676
+   },
+   "mercenaries": {
+    "n": 488,
+    "flipRate": 0.0389344262295082,
+    "targetWin": 0.2581967213114754,
+    "targetWinNoTroubles": 0.2336065573770492,
+    "helped": 0.012295081967213115,
+    "hurt": 0.006147540983606557,
+    "chaos": 0.045081967213114756
+   },
+   "bandits": {
+    "n": 503,
+    "flipRate": 0.05168986083499006,
+    "targetWin": 0.23061630218687873,
+    "targetWinNoTroubles": 0.24254473161033796,
+    "helped": 0.009940357852882704,
+    "hurt": 0.02385685884691849,
+    "chaos": 0.033797216699801194
+   },
+   "refugees": {
+    "n": 468,
+    "flipRate": 0.15598290598290598,
+    "targetWin": 0.2692307692307692,
+    "targetWinNoTroubles": 0.2222222222222222,
+    "helped": 0.05128205128205128,
+    "hurt": 0.053418803418803416,
+    "chaos": 0.027777777777777776
+   }
+  },
+  "spread": {
+   "off": {
+    "meanSd": 0.02711514403402631
+   },
+   "random": {
+    "meanSd": 0.056988109793830295
+   },
+   "fair": {
+    "meanSd": 0.05694914350029452
+   }
+  },
+  "passive": {
+   "rules": {
+    "turtle": {
+     "n": 500,
+     "decided": {
+      "vp": 0.586,
+      "tiles": 0.164,
+      "resources": 0.156,
+      "coin": 0.094,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.414,
+     "vpSpread": 3.774,
+     "vpMargin": 1.236,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0,
+     "pactsMade": 0,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 6.068,
+     "unusedGold": 22.892,
+     "grainLeft": 102.701
+    },
+    "diplomat": {
+     "n": 500,
+     "decided": {
+      "vp": 0.736,
+      "tiles": 0.148,
+      "resources": 0.086,
+      "coin": 0.03,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.264,
+     "vpSpread": 3.672,
+     "vpMargin": 1.606,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0.102,
+     "pactsMade": 6,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 21.281,
+     "unusedGold": 28.211,
+     "grainLeft": 14.153
+    }
+   },
+   "no era-3 tie rule": {
+    "turtle": {
+     "n": 500,
+     "decided": {
+      "vp": 0.586,
+      "tiles": 0.164,
+      "resources": 0.156,
+      "coin": 0.094,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.414,
+     "vpSpread": 3.774,
+     "vpMargin": 1.236,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0,
+     "pactsMade": 0,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 6.068,
+     "unusedGold": 22.892,
+     "grainLeft": 102.701
+    },
+    "diplomat": {
+     "n": 500,
+     "decided": {
+      "vp": 0.736,
+      "tiles": 0.148,
+      "resources": 0.086,
+      "coin": 0.03,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.264,
+     "vpSpread": 3.672,
+     "vpMargin": 1.606,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0.102,
+     "pactsMade": 6,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 21.281,
+     "unusedGold": 28.211,
+     "grainLeft": 14.153
+    }
+   },
+   "no era-3 upkeep doubling": {
+    "turtle": {
+     "n": 500,
+     "decided": {
+      "vp": 0.406,
+      "tiles": 0.23,
+      "resources": 0.268,
+      "coin": 0.096,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.594,
+     "vpSpread": 3.182,
+     "vpMargin": 0.602,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0,
+     "pactsMade": 0,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 6.068,
+     "unusedGold": 22.892,
+     "grainLeft": 111.491
+    },
+    "diplomat": {
+     "n": 500,
+     "decided": {
+      "vp": 0.758,
+      "tiles": 0.156,
+      "resources": 0.05,
+      "coin": 0.036,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.242,
+     "vpSpread": 3.842,
+     "vpMargin": 1.708,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0,
+     "pactsMade": 6,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 21.3695,
+     "unusedGold": 28.1335,
+     "grainLeft": 42.7605
+    }
+   },
+   "no upkeep": {
+    "turtle": {
+     "n": 500,
+     "decided": {
+      "vp": 0.546,
+      "tiles": 0.204,
+      "resources": 0.144,
+      "coin": 0.106,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.454,
+     "vpSpread": 3.776,
+     "vpMargin": 0.9,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0,
+     "pactsMade": 0,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 6.068,
+     "unusedGold": 22.892,
+     "grainLeft": 121.052
+    },
+    "diplomat": {
+     "n": 500,
+     "decided": {
+      "vp": 0.756,
+      "tiles": 0.15,
+      "resources": 0.08,
+      "coin": 0.014,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.244,
+     "vpSpread": 3.736,
+     "vpMargin": 1.918,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0,
+     "pactsMade": 6,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 21.3695,
+     "unusedGold": 28.1335,
+     "grainLeft": 90.4835
+    }
+   },
+   "final scoring not doubled": {
+    "turtle": {
+     "n": 500,
+     "decided": {
+      "vp": 0.562,
+      "tiles": 0.18,
+      "resources": 0.164,
+      "coin": 0.094,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.438,
+     "vpSpread": 2.568,
+     "vpMargin": 0.78,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0,
+     "pactsMade": 0,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 6.068,
+     "unusedGold": 22.892,
+     "grainLeft": 102.701
+    },
+    "diplomat": {
+     "n": 500,
+     "decided": {
+      "vp": 0.71,
+      "tiles": 0.152,
+      "resources": 0.108,
+      "coin": 0.03,
+      "sudden": 0
+     },
+     "tieBreakRate": 0.29,
+     "vpSpread": 2.468,
+     "vpMargin": 1.224,
+     "conquests": 0,
+     "failedAttacks": 0,
+     "starved": 0.102,
+     "pactsMade": 6,
+     "pactsBroken": 0,
+     "rounds": 24,
+     "tiles": 21.281,
+     "unusedGold": 28.211,
+     "grainLeft": 14.153
+    }
+   }
+  }
+ }
+}

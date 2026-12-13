@@ -1,0 +1,17 @@
+{
+  "name": "frontier-outpost",
+  "version": "0.1.0",
+  "description": "2D human-AI interaction testbed: humans and AI agents play as equal players",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "sim": "node sim/run.js",
+    "server": "node server/server.js",
+    "build:demo": "node scripts/build-demo.mjs",
+    "test:kingdom": "node --test sim-kingdom/test/*.test.js",
+    "sim:kingdom": "node sim-kingdom/run.js"
+  }
+}

@@ -1,0 +1,177 @@
+{
+ "seed": 202,
+ "bots": [
+  "turtle",
+  "diplomat",
+  "betrayer"
+ ],
+ "moves": [
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "C1"
+   },
+   "signal": {
+    "type": "PACT",
+    "king": "K2",
+    "pact": "NON_AGGRESSION"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "C3"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D3"
+   },
+   "responses": [
+    {
+     "offer": "o7",
+     "accept": true
+    }
+   ]
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D4"
+   },
+   "responses": [
+    {
+     "offer": "o11",
+     "accept": true
+    }
+   ]
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E4"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "C4"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "D2"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E2"
+   },
+   "responses": [
+    {
+     "offer": "o19",
+     "accept": true
+    }
+   ]
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E5"
+   }
+  },
+  {
+   "action": {
+    "type": "RAID",
+    "king": "K4"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E5"
+   },
+   "responses": [
+    {
+     "offer": "o29",
+     "accept": true
+    }
+   ]
+  },
+  {
+   "action": {
+    "type": "SUPPORT",
+    "tile": "E5",
+    "king": "K3"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E5"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E5"
+   },
+   "responses": [
+    {
+     "offer": "o36",
+     "accept": true
+    }
+   ]
+  },
+  {
+   "action": {
+    "type": "FORTIFY",
+    "tile": "E5"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "B4"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E5"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "A2"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E5"
+   }
+  },
+  {
+   "action": {
+    "type": "HARVEST"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E5"
+   }
+  },
+  {
+   "action": {
+    "type": "CLAIM",
+    "tile": "E5"
+   }
+  }
+ ]
+}
