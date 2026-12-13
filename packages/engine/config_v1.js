@@ -170,3 +170,25 @@ export const CONFIGS_LORD_EXTRA = {
   'wave1-lord-rev58': Object.freeze({ ...KINGDOM_WAVE1_LORD, ...NOINC, ...LORD_REV58, version: 'kingdom-wave1-lord-rev58' }),
   'v1-lord-rev58': Object.freeze({ ...KINGDOM_V1_LORD, ...NOINC, ...LORD_REV58, version: 'kingdom-v1-lord-rev58' }),
 };
+
+// Final rules (docs/RULES_V1_FINAL.md). Every delta from the simulated configs is a flag that only these two
+// configs turn on, so the older configs, their tests and the golden replays keep their behaviour.
+//   lordClaimsNeutralThrone  the lord names a neutral Throne that touches his land (rules: Invasion)
+//   lordUpkeepHalf           upkeep halved, rounded down, while the invasion lord holds land
+//   initiative               public token, clockwise each round, settles rival ties on the Throne only
+//   floodClosesBridges       Flood closes the Bridges to every action, not only claims
+//   invasionMode             'triggered' | 'incursion12' | 'both' (DECISIONS D1)
+//   finalTie                 'lord' | 'initiative' after the last chaos round (DECISIONS D3)
+//   catchUpGuarantee         false: kingdom cards drawn uniformly within slot limits (DECISIONS D16)
+//   wave1NoGold              first study: no Gold, Fortify 1 Grain, raid takes up to 3 Grain (DECISIONS D4, D20)
+const FINAL = {
+  lordClaimsNeutralThrone: true, lordUpkeepHalf: true, initiative: true, floodClosesBridges: true,
+  invasionMode: 'triggered', finalTie: 'lord', catchUpGuarantee: false,
+};
+export const KINGDOM_FINAL = Object.freeze({ ...KINGDOM_V1_LORD, ...FINAL, version: 'kingdom-final' });
+export const KINGDOM_FINAL_WAVE1 = Object.freeze({
+  ...KINGDOM_WAVE1_LORD, ...FINAL, version: 'kingdom-final-wave1',
+  wave1NoGold: true, raidGrainNoGold: 3, startGold: 0,
+  pactTypes: ['NON_AGGRESSION', 'JOINT_CLAIM'], napLength: 4, napExclusive: true,
+});
+export const CONFIGS_FINAL = { final: KINGDOM_FINAL, 'final-wave1': KINGDOM_FINAL_WAVE1 };

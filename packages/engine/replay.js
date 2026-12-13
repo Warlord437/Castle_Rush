@@ -3,11 +3,11 @@
 import { Rng } from './rng.js';
 import { createMatch, beginRound, step, observe } from './engine_v1.js';
 import { BOTS_V1 } from './bots_v1.js';
-import { CONFIGS_V1, CONFIGS_LORD } from './config_v1.js';
+import { CONFIGS_V1, CONFIGS_LORD, CONFIGS_FINAL } from './config_v1.js';
 import { stateHash, configHash } from './hash.js';
 
 /** Named configs a record may point at. */
-export const NAMED_CONFIGS = /** @type {Record<string, any>} */ ({ ...CONFIGS_V1, ...CONFIGS_LORD });
+export const NAMED_CONFIGS = /** @type {Record<string, any>} */ ({ ...CONFIGS_V1, ...CONFIGS_LORD, ...CONFIGS_FINAL });
 
 /**
  * Play one bots-only match and keep what a replay needs: the actions each round and the state hash

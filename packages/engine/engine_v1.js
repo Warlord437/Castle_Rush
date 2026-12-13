@@ -73,7 +73,7 @@ function drawKingdom(cfg, rng) {
   for (let tries = 0; tries < 1000; tries++) {
     const pick = rng.shuffle([...cfg.kingdomCards]).slice(0, cfg.kingdomRounds.length);
     const ok = pick.every((c, i) => !cfg.kingdomSlots[c] || cfg.kingdomSlots[c].includes(cfg.kingdomRounds[i]))
-      && pick.some((c) => cfg.catchUpCards.includes(c));
+      && (cfg.catchUpGuarantee === false || pick.some((c) => cfg.catchUpCards.includes(c))); // DECISIONS D16
     if (ok) return pick;
   }
   throw new Error('no legal kingdom draw');
@@ -219,7 +219,7 @@ function withdraw(s, r, emit, why) {
  * They never overlap: a running incursion withdraws when the invasion lands, and no incursion follows an invasion. */
 function lordLanding(s, r, emit) {
   const cfg = s.config, b = board(cfg);
-  if (cfg.foreignLord && !s.invaded && r === cfg.lordTriggerRound + 1 && fightsSoFar(s) === 0) {
+  if (cfg.foreignLord && (cfg.invasionMode ?? 'triggered') !== 'incursion12' && !s.invaded && r === cfg.lordTriggerRound + 1 && fightsSoFar(s) === 0) {
     if (s.lord?.active && !cfg.incursionJoinsInvasion) withdraw(s, r, emit, 'invasion');
     else if (s.lord?.active) { s.lord.joined = true; emit({ type: 'lord_withdraws', kind: 'incursion', why: 'invasion', tiles: [] }); }
     const tiles = [b.throne, ...cfg.royalMines.map((l) => tileOf(l, b.n))];
@@ -259,6 +259,8 @@ function incursionCard(s, r, ev, emit) {
  * during an incursion). Named at the start of the round; -1 if none. */
 function publicTarget(s, r) {
   const cfg = s.config, b = board(cfg), rng = new Rng(s.rngLord);
+  // Final rules: a neutral Throne that touches his land is always his target (no lot drawn).
+  if (cfg.lordClaimsNeutralThrone && s.lord.kind === 'invasion' && s.owner[b.throne] === -1 && b.nb[b.throne].some((x) => s.owner[x] === LORD)) return b.throne;
   const c = [];
   for (let t = 0; t < s.owner.length; t++) {
     const o = s.owner[t], k = s.kind[t];
@@ -313,7 +315,12 @@ function roundCards(s, r) {
     s.rngChaos = rng.s;
     return [ev];
   }
-  return s.schedule.events.filter((ev) => ev.round === r);
+  const evs = s.schedule.events.filter((ev) => ev.round === r);
+  // DECISIONS D1: 'incursion12' and 'both' put a Foreign Incursion in the round-12 kingdom slot of every match.
+  if ((cfg.invasionMode === 'incursion12' || cfg.invasionMode === 'both') && r === 12) {
+    return [...evs.filter((ev) => ev.personal), { round: r, card: 'incursion', personal: false, target: -1 }];
+  }
+  return evs;
 }
 
 // ---------- queries ----------
@@ -635,7 +642,7 @@ export function step(prevIn, actions = []) {
   for (let i = 0; i < 4; i++) if (eff[i].act === 'claim') { const t = eff[i].tile; if (!claimsOn.has(t)) claimsOn.set(t, []); claimsOn.get(t).push(i); }
   let lordAtt = null; // the lord claims alongside the kings
   if (prev.lord?.active && lordActs(prev, r)) {
-    if (cfg.lordTarget === 'public') { const t = prev.lord.target; if (t >= 0 && startOwner[t] >= 0 && startOwner[t] < LORD) lordAtt = { t, a: lordAttackNow(prev, r) }; }
+    if (cfg.lordTarget === 'public') { const t = prev.lord.target; if (t >= 0 && ((startOwner[t] >= 0 && startOwner[t] < LORD) || (cfg.lordClaimsNeutralThrone && t === b.throne && startOwner[t] === -1))) lordAtt = { t, a: lordAttackNow(prev, r) }; }
     else lordAtt = lordTargetWeakest(prev, s, r);
   }
   if (lordAtt) { if (!claimsOn.has(lordAtt.t)) claimsOn.set(lordAtt.t, []); claimsOn.get(lordAtt.t).push(LORD); }
