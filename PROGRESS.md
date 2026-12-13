@@ -2,11 +2,20 @@
 
 ## Needs owner
 
-(none yet)
+- A GitHub repository to push to, so CI runs there (Gate 0 is green on the same steps locally).
 
 ## Phase reports
 
 (Astra writes one report per phase here: what shipped, gate numbers, open questions.)
+
+### Phase 0 report (13 Dec 2026)
+
+Shipped: npm-workspaces monorepo; the simulator moved into `packages/engine` byte-for-byte; `npm run check` (node --check plus tsc), `npm run lint` (engine purity, no secrets), CI workflow; a pure state hash (`hash.js`) and record/replay (`replay.js`); 20 golden replays.
+
+Gate 0 numbers: 40 of 40 legacy tests pass; 20 of 20 golden replays match every round's state hash (25 determinism tests); full suite 70 of 70; check and lint clean. Re-recording the goldens is byte-identical.
+
+Open: CI has only run locally, because no GitHub repo is attached yet. typescript and @types/node are listed as devDependencies but not installed; this machine's preinstalled tsc 6.0.2 runs the check.
+
 
 ## Log
 
@@ -16,3 +25,4 @@
 - 2026-12-13 P0.3: tsconfig.json (strict, checkJs off; files with // @ts-check are checked); npm run check runs node --check on every file then tsc; typescript and @types/node listed as devDependencies (not installed; this machine's preinstalled tsc 6.0.2 used). Surveyed all 70 --checkJs errors in moved code: all inference noise (tuple-typed literals, null guarded by logic, default no-arg filters), no real bugs, so no moved file changed. Verified: check clean; a deliberate type error makes it fail.
 - 2026-12-13 P0.4: GitHub Actions workflow .github/workflows/ci.yml (Node 24: install, check, lint, test, determinism on every push and PR); new pure packages/engine/hash.js (canonical JSON + 64-bit FNV-1a, checked against a BigInt reference), replay.js (record a bots match by actions, replay and compare hashes) and determinism tests. Verified: the same steps run locally green; no repo is attached yet, so the workflow has not run on GitHub.
 - 2026-12-13 P0.5: 20 golden replays in packages/engine/test/golden (8 wave1-lord, 4 v1-lord, 4 wave1, 4 v1; all 7 bots; endings by rounds, sudden victory and lord) recorded by tools/dev/record-golden.mjs; golden.test.js replays each from its actions and compares the state hash when every round opens and resolves, plus the config hash. Verified: 25/25 determinism tests; re-recording is byte-identical.
+- 2026-12-13 Gate 0: Gate 0 passed locally: 40/40 legacy tests, 20/20 golden replays, 70/70 suite, check and lint clean. GitHub run waits for a repo.

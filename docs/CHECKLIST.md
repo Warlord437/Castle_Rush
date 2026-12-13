@@ -11,7 +11,7 @@ Tick a box only when its task meets the definition of done below and its tests a
 - [x] **P0.3** Add `tsc --checkJs` with `// @ts-check` on new files; fix only type errors in moved code that hide real bugs
 - [x] **P0.4** CI (GitHub Actions): install, `npm run check`, `npm test`, determinism test, on every push
 - [x] **P0.5** Golden replays: record 20 seeded matches (bots only) to `packages/engine/test/golden/`; a test replays each and compares state hashes every round
-- [ ] **Gate 0** CI green; 40 legacy tests and 20 golden replays pass.
+- [x] **Gate 0** CI green; 40 legacy tests and 20 golden replays pass.
 
 ## Phase 1: Final rules engine (5 days)
 
