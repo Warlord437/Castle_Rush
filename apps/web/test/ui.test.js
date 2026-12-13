@@ -24,9 +24,15 @@ function playPage(html, seed, ruleset) {
   assert.ok($('start').open, 'start dialog opens');
   for (const i of doc.querySelectorAll('input[name=rs]')) { if (i.attrs.value === ruleset) i.attrs.checked = ''; else delete i.attrs.checked; }
   fire($('startform'), 'submit');
-  assert.ok($('help').open, 'walkthrough opens on the first game');
-  for (let n = 0; $('help').open && n < 20; n++) fire($('helpnext'), 'click');
-  assert.ok(!$('help').open, 'walkthrough can be finished');
+  if (ruleset === 'quick') {
+    assert.ok(!$('tour').hidden && !$('help').open, 'the first Quick game opens the walkthrough on the page');
+    fire($('tourskip'), 'click');
+    assert.ok($('tour').hidden, 'the walkthrough can be skipped');
+  } else {
+    assert.ok($('help').open, 'How to play opens on the first game');
+    for (let n = 0; $('help').open && n < 20; n++) fire($('helpnext'), 'click');
+    assert.ok(!$('help').open, 'How to play can be finished');
+  }
   fire($('iconsbtn'), 'click');
   assert.ok($('icons').open && $('iconlist').querySelectorAll('li').length > 30, 'icon guide lists the icons');
   $('icons').close();
@@ -98,7 +104,7 @@ test('Quick mode plays through the page, and the guide plays a whole match', () 
   assert.equal(doc.querySelector('input[name=rs]:checked').attrs.value, 'quick', 'Quick is the default');
   assert.ok($('guided').checked, 'the guide is on by default');
   fire($('startform'), 'submit');
-  for (let n = 0; $('help').open && n < 20; n++) fire($('helpnext'), 'click');
+  if (!$('tour').hidden) fire($('tourskip'), 'click');
   assert.ok(!$('coach').hidden, 'the guide shows');
   assert.ok($('signal').hidden && $('offers').hidden && $('peace').hidden, 'Quick hides signals, offers and the peace count');
   const acts = [...doc.querySelectorAll('[data-act]')].map((b) => b.dataset.act);
@@ -149,3 +155,45 @@ test('with a collector set, a match is shared only when the player ticks Share',
   }
 });
 function game_over($) { return $('end').open || $('recap').open || /over/i.test($('round').textContent); }
+
+test('the walkthrough points at the real page: tap the tile, press Claim, end the round, then it hands over', () => {
+  execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe' });
+  const html = readFileSync(resolve(root, 'apps/web/dist/index.html'), 'utf8');
+  const doc = makeDocument(html.replace(/<script>[\s\S]*?<\/script>/, ''));
+  const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } };
+  doc.parentNode = win;
+  const store = {};
+  const g = { document: doc, window: win, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, Math, Date: { now: () => 1700000000021 } };
+  new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
+  const $ = (id) => doc.getElementById(id);
+  fire($('startform'), 'submit');
+  const title = () => $('tourtitle').textContent;
+  assert.ok(!$('tour').hidden);
+  assert.equal(title(), 'Your castle');
+  fire($('tournext'), 'click');
+  assert.equal(title(), 'Grain');
+  fire($('tournext'), 'click');
+  assert.equal(title(), 'Pick a tile');
+  assert.ok($('tournext').hidden, 'no Next button: the player has to tap the tile');
+  const tile = $('tourtext').textContent.match(/Tap ([A-I][1-9])/)[1];
+  fire(doc.querySelector(`[data-t="${tile}"]`), 'click');
+  assert.equal(title(), 'Choose a move');
+  const claim = $('tilecard').querySelectorAll('[data-opt]').find((b) => /claim/i.test(b.textContent));
+  fire(claim, 'click');
+  assert.equal(title(), 'End the round');
+  assert.match($('lock').textContent, /Ready/);
+  fire($('endround'), 'click');
+  assert.ok($('recap').open && $('tour').hidden, 'the walkthrough waits while the round results show');
+  fire($('recapnext'), 'click');
+  assert.ok(!$('tour').hidden);
+  assert.match(title(), new RegExp(`${tile} is yours|A clash`));
+  fire($('tournext'), 'click');
+  assert.equal(title(), 'Your guide');
+  assert.equal($('tournext').textContent, 'Start playing');
+  fire($('tournext'), 'click');
+  assert.ok($('tour').hidden && store['fo-tour-done'] === '1', 'finished, and it does not come back next game');
+  assert.ok($('errbar').hidden);
+  fire($('newbtn'), 'click');
+  fire($('startform'), 'submit');
+  assert.ok($('tour').hidden && !$('help').open, 'second game: no walkthrough');
+});

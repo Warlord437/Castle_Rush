@@ -1,7 +1,7 @@
 // Build the web client into ONE self-contained page, apps/web/dist/index.html: styles, icon sprite, engine, bots,
 // rules text and the client script all inline. No bundler dependency: each ES module is wrapped in a function scope
 // and its imports become lookups in a module table, in dependency order. One file loads anywhere a page can load.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, cpSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -90,11 +90,10 @@ export async function buildSite({ collect = collectUrl(), dir = resolve(out, 'si
   const game = build({ collect });
   const site = dir, land = resolve(root, 'apps/web/landing');
   rmSync(site, { recursive: true, force: true });
-  mkdirSync(resolve(site, 'vendor'), { recursive: true });
   mkdirSync(resolve(site, 'img'), { recursive: true });
   copyFileSync(game.file, resolve(site, 'play.html'));
   for (const f of ['landing.js', 'scene.js']) copyFileSync(resolve(land, f), resolve(site, f));
-  for (const f of ['three.module.min.js', 'three.LICENSE']) copyFileSync(resolve(land, 'vendor', f), resolve(site, 'vendor', f));
+  cpSync(resolve(land, 'vendor'), resolve(site, 'vendor'), { recursive: true });
   copyFileSync(resolve(root, 'docs/img/board.svg'), resolve(site, 'img/board.svg'));
   const { RULES } = await import('../../packages/protocol/src/rules.generated.js');
   const r = quickRulesText(RULES.rulesets.quick.card);

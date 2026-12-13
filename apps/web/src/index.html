@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Frontier Outpost</title>
 <meta name="claude:search" content="Frontier Outpost is a turn-based strategy board game played in the browser. Four kings share a 9 by 9 kingdom for 24 rounds; you rule one and three computer kings rule the others. Each round you claim land, fortify, support, harvest or raid, make pacts, and race for Prestige and the Throne while a foreign lord threatens a peaceful kingdom. Dark map board with terrain icons, like a small simultaneous-move territory game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -108,6 +108,17 @@
   <div class="row end wrap"><button class="btn sec" id="savejson" type="button">Download match data</button><button class="btn sec" data-close>Look at the board</button><button class="btn pri" id="again">Play again</button></div>
   <div id="jsonbox" hidden><p class="fine">The match data is below too, if you want to copy it.</p><textarea id="jsontext" readonly rows="6"></textarea></div>
 </dialog>
+
+<div id="tour" class="tour" hidden>
+  <div class="shade"></div><div class="shade"></div><div class="shade"></div><div class="shade"></div>
+  <div id="tourring" class="ring"></div>
+  <div id="tourbubble" class="bubble" role="dialog" aria-live="polite" aria-labelledby="tourtitle">
+    <p id="tourstep" class="step"></p>
+    <h3 id="tourtitle"></h3>
+    <p id="tourtext"></p>
+    <div class="row between"><button class="linkbtn" id="tourskip" type="button">Skip</button><button class="btn pri" id="tournext" type="button">Next</button></div>
+  </div>
+</div>
 
 <script type="module" src="app.js"></script>
 </body>

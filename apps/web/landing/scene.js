@@ -23,7 +23,8 @@ export function buildKingdom(THREE, map, opts = {}) {
   const rand = opts.rand ?? seeded(11);
   const n = map.n, half = (n - 1) / 2;
   const root = new THREE.Group();
-  const anim = { flags: [], water: [], glow: null, crown: null, motes: null };
+  const anim = { flags: [], water: [], glow: null, crown: null, motes: null, pulses: [] };
+  const spots = [];
   const mats = new Map();
   const mat = (color, extra = {}) => {
     const key = color + JSON.stringify(extra);
@@ -67,6 +68,7 @@ export function buildKingdom(THREE, map, opts = {}) {
       return;
     }
     const top = seat ? mix(base, seat, 0.42) : new THREE.Color(base);
+    if (tile.t !== 'castle' && tile.t !== 'throne') spots.push({ x, z, seat: tile.o });
     root.add(mesh(tileGeo, mat(`#${top.getHexString()}`), x, 0.13, z));
     const y = 0.24;
     if (tile.t === 'forest') {
@@ -135,8 +137,34 @@ export function buildKingdom(THREE, map, opts = {}) {
   anim.motes = new THREE.Points(pg, new THREE.PointsMaterial({ color: '#ffd9a0', size: 0.06, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
   root.add(anim.motes);
 
+  // Claim pulses: every so often a ring of a king's colour spreads over a tile, like a claim landing in a round.
+  const ringGeo = new THREE.RingGeometry(0.36, 0.46, 40);
+  for (let i = 0; i < 5; i++) {
+    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    m.rotation.x = -Math.PI / 2;
+    m.visible = false;
+    root.add(m);
+    anim.pulses.push({ m, born: -10 });
+  }
+  let nextPulse = 0.8, pulseAt = 0;
+
   /** Move everything that moves. @param {number} t seconds */
   function update(t) {
+    if (t >= nextPulse && spots.length) {
+      const p = anim.pulses[pulseAt++ % anim.pulses.length], spot = spots[Math.floor(rand() * spots.length)];
+      const seat = spot.seat ?? Math.floor(rand() * 4);
+      p.m.material.color.set(SEAT_COLORS[seat]);
+      p.m.position.set(spot.x, 0.27, spot.z);
+      p.born = t; p.m.visible = true;
+      nextPulse = t + 0.9 + rand() * 1.1;
+    }
+    for (const p of anim.pulses) {
+      const age = t - p.born;
+      if (age < 0 || age > 1.6) { p.m.visible = false; continue; }
+      const k = age / 1.6;
+      p.m.scale.setScalar(0.4 + k * 1.5);
+      p.m.material.opacity = (1 - k) * 0.9;
+    }
     for (const f of anim.flags) { f.o.rotation.y = Math.sin(t * 2.2 + f.p) * 0.35; f.o.scale.x = 1 + Math.sin(t * 3.1 + f.p) * 0.06; }
     for (const w of anim.water) w.o.position.y = 0.05 + Math.sin(t * 1.4 + w.p) * 0.012;
     if (anim.crown) { anim.crown.rotation.y = t * 0.6; anim.crown.position.y = 0.74 + Math.sin(t * 1.5) * 0.05; }

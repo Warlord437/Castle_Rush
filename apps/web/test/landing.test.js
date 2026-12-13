@@ -27,14 +27,17 @@ test('the 3D kingdom builds from shapes: a tile or water for every square, a fla
   assert.equal(k.anim.flags.length, map.tiles.filter((t) => t.t === 'castle' && t.o != null).length);
   assert.ok(k.anim.crown && k.anim.glow, 'Throne crown and glow');
   assert.equal(k.anim.water.length, map.tiles.filter((t) => t.t === 'river').length);
+  assert.equal(k.anim.pulses.length, 5, 'claim pulse rings');
+  k.update(5);
+  assert.ok(k.anim.pulses.some((p) => p.m.visible), 'a claim pulse shows after a few seconds');
   const y0 = k.anim.crown.position.y;
-  k.update(1.3);
+  k.update(6.3);
   assert.notEqual(k.anim.crown.position.y, y0, 'update moves the crown');
 });
 
 test('the site has the intro page and the game, with the move texts taken from the rules file', async () => {
   const { dir } = await buildSite({ collect: '', dir: resolve(mkdtempSync(resolve(tmpdir(), 'fo-site-')), 'site') });
-  for (const f of ['index.html', 'play.html', 'landing.js', 'scene.js', 'vendor/three.module.min.js', 'vendor/three.LICENSE', 'img/board.svg']) {
+  for (const f of ['index.html', 'play.html', 'landing.js', 'scene.js', 'vendor/three.module.min.js', 'vendor/three.LICENSE', 'vendor/jsm/postprocessing/UnrealBloomPass.js', 'vendor/jsm/shaders/OutputShader.js', 'img/board.svg']) {
     assert.ok(existsSync(resolve(dir, f)), `${f} in the site`);
   }
   const html = readFileSync(resolve(dir, 'index.html'), 'utf8');

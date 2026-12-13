@@ -240,7 +240,8 @@ $('#startform').addEventListener('submit', (e) => {
   store.set('fo-ruleset', rs);
   $('#start').close();
   newGame(rs);
-  if (!store.get(`fo-help-seen-${rs}`)) { store.set(`fo-help-seen-${rs}`, '1'); openHelp(0); }
+  if (rs === 'quick' && !store.get('fo-tour-done')) { store.set('fo-help-seen-quick', '1'); startTour(); }
+  else if (!store.get(`fo-help-seen-${rs}`)) { store.set(`fo-help-seen-${rs}`, '1'); openHelp(0); }
 });
 /** A participant code from the study link (?code=…), if any. */
 function participantCode() {
@@ -250,7 +251,7 @@ let roundShownAt = 0;
 function newGame(rs) {
   game = new LocalGame({ ruleset: rs, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, participantCode: participantCode() });
   roundShownAt = Date.now();
-  ui = fresh(); rounds = []; changed = new Set(); shared = false;
+  ui = fresh(); rounds = []; changed = new Set(); shared = false; tour = null; tourShown = -1; $('#tour').hidden = true;
   const line = $('#sharestatus');
   if (line) line.hidden = true;
   render();
@@ -265,6 +266,7 @@ function render() {
   const simple = quick();
   for (const id of ['sighead', 'signal', 'offers']) $(`#${id}`).hidden = simple;
   $('#peace').hidden = !v.peace;
+  syncTour();
 }
 
 function renderTop(v) {
@@ -448,7 +450,8 @@ function renderCoach(v) {
   const sug = o ? `<p class="cm"><b>I'd ${esc(nice(o.text).replace(/^./, (x) => x.toLowerCase()))}.</b> ${esc(actHelp(o.type).split('. ')[0])}.${o.tile ? ` It is marked on the map.` : ''}</p>` : '';
   const btn = o && ui.option?.id !== o.id ? '<button id="coachuse" class="btn pri" type="button">Use this move</button>' : '';
   const next = locked ? '<p class="cn">Your move is set. Press <b>End round</b> to play it.</p>' : '';
-  el.innerHTML = `<div class="head"><h2>${icon('info', 'i')}Guide</h2><button class="linkbtn" id="coachoff" type="button">Turn off</button></div><ul>${tips}</ul>${sug}${btn}${next}`;
+  const again = quick() && v.round === 1 && !tour ? '<button class="linkbtn" id="tourbtn" type="button">Show me around</button>' : '';
+  el.innerHTML = `<div class="head"><h2>${icon('info', 'i')}Guide</h2><span>${again}<button class="linkbtn" id="coachoff" type="button">Turn off</button></span></div><ul>${tips}</ul>${sug}${btn}${next}`;
 }
 
 function renderYou(v) {
@@ -581,6 +584,7 @@ function endRound() {
   ui = { ...fresh(), sig: 'none' };
   render();
   showRecap(v, nv, was, before);
+  syncTour();
 }
 
 function showRecap(v, nv, was, before) {
@@ -618,6 +622,89 @@ function showEnd() {
   openDlg('#end');
 }
 
+// ---------- walkthrough ----------
+// The first Quick match opens with a walkthrough on the real page: a spotlight on one thing at a time, a short note
+// beside it, and the step moves on when the player does it (tap the tile, press Claim, end the round).
+/** @type {{ at: number, castle: string, tile: string, optId: string, round: number } | null} */
+let tour = null;
+const tileEl = (/** @type {string} */ t) => /** @type {HTMLElement|null} */ (document.querySelector(`[data-t="${t}"]`));
+function tourSteps() {
+  const T = /** @type {NonNullable<typeof tour>} */ (tour), v = game.view(), me = v.you.name;
+  const took = v.board.tiles.find((x) => x.tile === T.tile)?.owner === me;
+  /** @type {{ title: string, text: string, el: () => HTMLElement|null, done?: () => boolean }[]} */
+  const steps = [
+    { title: 'Your castle', text: `You are ${me}. This is your castle at ${T.castle}, and every tile in your colour is your land. A castle can never be taken.`, el: () => tileEl(T.castle) },
+    { title: 'Grain', text: 'Grain pays for your moves. Your castle and farms pay Grain at the end of every round, and upkeep takes some back.', el: () => $('#you') },
+    { title: 'Pick a tile', text: `Tap ${T.tile}. A dot means you can claim it this round.`, el: () => tileEl(T.tile), done: () => ui.picked === T.tile || ui.option?.tile === T.tile },
+    { title: 'Choose a move', text: 'Now press Claim. It costs 1 Grain, and an empty tile almost always falls to a claim.', el: () => /** @type {HTMLElement|null} */ ($('#tilecard')?.querySelector(`[data-opt="${T.optId}"]`) ?? null), done: () => ui.option?.id === T.optId },
+    { title: 'End the round', text: 'Press End round. All four kings move at the same time, and nobody sees the other moves until the reveal.', el: () => $('#endround'), done: () => game.over || game.view().round > T.round },
+    { title: took ? `${T.tile} is yours` : 'A clash', text: took ? `Your claim worked: ${T.tile} is in your colour now. More land means more Prestige when rounds 4, 8 and 12 are scored.` : `Another king claimed ${T.tile} too, so nobody took it. That is the game: guess what the others will do.`, el: () => tileEl(T.tile) },
+  ];
+  if (guided) steps.push({ title: 'Your guide', text: 'Each round the guide suggests a move and says why. Press Use this move, or pick your own. You can turn it off any time.', el: () => $('#coach') });
+  return steps;
+}
+function startTour() {
+  const v = game.view();
+  const castle = v.board.tiles.find((t) => t.owner === v.you.name && t.terrain === 'castle')?.tile;
+  const c = coachMove(v);
+  const claim = [c, ...optsOf(v, 'claim')].find((o) => o?.type === 'claim' && o.tile);
+  if (!castle || !claim) return;
+  tour = { at: 0, castle, tile: claim.tile, optId: claim.id, round: v.round };
+  ui = fresh();
+  render();
+}
+function endTour() {
+  tour = null;
+  store.set('fo-tour-done', '1');
+  $('#tour').hidden = true;
+}
+/** Move on past every step the player has already done, then show the current one. Runs after each render. */
+function syncTour() {
+  if (!tour) return;
+  const steps = tourSteps();
+  while (tour.at < steps.length && steps[tour.at].done?.()) tour.at += 1;
+  if (tour.at >= steps.length) { endTour(); return; }
+  const s = steps[tour.at], last = tour.at === steps.length - 1;
+  $('#tourstep').textContent = `Step ${tour.at + 1} of ${steps.length}`;
+  $('#tourtitle').textContent = s.title;
+  $('#tourtext').textContent = s.text;
+  $('#tournext').hidden = !!s.done;
+  $('#tournext').textContent = last ? 'Start playing' : 'Next';
+  $('#tourskip').hidden = last;
+  const box = $('#tour');
+  box.hidden = !!document.querySelector('dialog[open]');
+  if (!box.hidden) {
+    const el = s.el();
+    if (el && typeof el.scrollIntoView === 'function' && tourShown !== tour.at) { tourShown = tour.at; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    placeTour();
+    for (const ms of [120, 400, 800]) setTimeout(placeTour, ms);
+  }
+}
+let tourShown = -1;
+/** Cut a hole in the shade around the current target and set the note beside it. */
+function placeTour() {
+  const box = $('#tour');
+  if (!tour || box.hidden) return;
+  const el = tourSteps()[tour.at]?.el();
+  const W = globalThis.innerWidth, H = globalThis.innerHeight;
+  if (!el || typeof el.getBoundingClientRect !== 'function' || typeof W !== 'number') return;
+  const r = el.getBoundingClientRect(), pad = 6;
+  const x0 = Math.max(0, r.left - pad), y0 = Math.max(0, r.top - pad), x1 = Math.min(W, r.right + pad), y1 = Math.min(H, r.bottom + pad);
+  const set = (/** @type {HTMLElement} */ e, /** @type {number[]} */ [l, t, w, h]) => Object.assign(e.style, { left: `${l}px`, top: `${t}px`, width: `${Math.max(0, w)}px`, height: `${Math.max(0, h)}px` });
+  const sh = /** @type {HTMLElement[]} */ ([...box.querySelectorAll('.shade')]);
+  set(sh[0], [0, 0, W, y0]); set(sh[1], [0, y1, W, H - y1]); set(sh[2], [0, y0, x0, y1 - y0]); set(sh[3], [x1, y0, W - x1, y1 - y0]);
+  set($('#tourring'), [x0, y0, x1 - x0, y1 - y0]);
+  const b = $('#tourbubble'), bw = Math.min(360, W - 24), bh = b.offsetHeight || 160;
+  const left = Math.min(Math.max(12, r.left + r.width / 2 - bw / 2), W - bw - 12);
+  const top = H - y1 > bh + 20 ? y1 + 12 : y0 > bh + 20 ? y0 - bh - 12 : H - bh - 12;
+  Object.assign(b.style, { left: `${left}px`, top: `${top}px`, width: `${bw}px` });
+}
+$('#tournext').addEventListener('click', () => { if (!tour) return; tour.at += 1; syncTour(); });
+$('#tourskip').addEventListener('click', endTour);
+$('#recap').addEventListener('close', syncTour);
+window.addEventListener?.('resize', placeTour);
+window.addEventListener?.('scroll', placeTour, { passive: true });
+
 // ---------- events ----------
 document.addEventListener('click', (e) => {
   const el = /** @type {HTMLElement} */ (e.target).closest('button');
@@ -640,6 +727,7 @@ document.addEventListener('click', (e) => {
     if (o) { ui.type = o.type; ui.option = o; ui.tile = o.tile ?? null; ui.picked = o.tile ?? ui.picked; ui.suggested = false; }
     render(); return;
   }
+  if (el.id === 'tourbtn') { startTour(); return; }
   if (el.id === 'coachoff') { guided = false; store.set('fo-guided', '0'); render(); return; }
   if (d.act) {
     const os = optsOf(v, d.act);
