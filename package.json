@@ -25,7 +25,8 @@
     "e2e": "node tools/dev/e2e.mjs",
     "sim": "node packages/engine/run_v1.js",
     "league": "node tools/league/cli.js",
-    "replay": "node tools/dev/replay.mjs"
+    "replay": "node tools/dev/replay.mjs",
+    "test:determinism": "node --test packages/engine/test/determinism.test.js packages/engine/test/golden.test.js"
   },
   "devDependencies": {
     "typescript": "^6.0.2",

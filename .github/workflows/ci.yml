@@ -1,0 +1,27 @@
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install
+        run: npm install --no-audit --no-fund
+      - name: Check (syntax and types)
+        run: npm run check
+      - name: Lint (engine purity, no secrets)
+        run: npm run lint
+      - name: Test
+        run: npm test
+      - name: Determinism (golden replays)
+        run: npm run test:determinism
