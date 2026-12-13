@@ -36,7 +36,8 @@ function ctx(o, mem) {
     if (cfg.lordIncome === 'halfUp') { gi = Math.ceil(gi / 2); au = Math.ceil(au / 2); } else { gi = Math.max(1, Math.floor(gi / 2)); au = Math.floor(au / 2); }
   }
   const jump = o.lord?.scarcity && cfg.lordUpkeepJump;
-  const upkeep = (tiles, e = era) => (e === 3 || jump ? Math.floor(((tiles - 1) * cfg.upkeepNum3) / cfg.upkeepDen3) : Math.floor(((tiles - 1) * cfg.upkeepNum12) / cfg.upkeepDen12));
+  const half = o.lord?.scarcity && cfg.lordUpkeepHalf ? 2 : 1;
+  const upkeep = (tiles, e = era) => Math.floor((e === 3 || jump ? Math.floor(((tiles - 1) * cfg.upkeepNum3) / cfg.upkeepDen3) : Math.floor(((tiles - 1) * cfg.upkeepNum12) / cfg.upkeepDen12)) / half);
   const tiesGo = era >= cfg.attackerWinsTiesFromEra || o.comet;
   const rel = (q) => (q - me + 4) % 4;
   const kings = [1, 2, 3].map((k) => (me + k) % 4);

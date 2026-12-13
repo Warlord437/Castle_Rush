@@ -761,7 +761,8 @@ export function step(prevIn, actions = []) {
   // 11. Upkeep and desertion.
   for (let i = 0; i < 4; i++) {
     const n = counts(s, i).tiles - 1;
-    const due = era === 3 || (scarce && cfg.lordUpkeepJump) ? Math.floor((n * cfg.upkeepNum3) / cfg.upkeepDen3) : Math.floor((n * cfg.upkeepNum12) / cfg.upkeepDen12);
+    let due = era === 3 || (scarce && cfg.lordUpkeepJump) ? Math.floor((n * cfg.upkeepNum3) / cfg.upkeepDen3) : Math.floor((n * cfg.upkeepNum12) / cfg.upkeepDen12);
+    if (scarce && cfg.lordUpkeepHalf) due = Math.floor(due / 2); // final rules: halved, rounded down, so kingdoms do not collapse
     if (P[i].grain >= due) { P[i].grain -= due; continue; }
     P[i].grain = 0;
     const t = farthestTile(s, i);

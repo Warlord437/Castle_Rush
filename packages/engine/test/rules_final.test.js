@@ -73,3 +73,28 @@ test('D16 kingdom cards are drawn uniformly within the slot limits: some draws h
   }
   assert.ok(without > 0);
 });
+
+// ---------- P1.3 upkeep halved during the invasion ----------
+
+test('P1.3 while the invasion lord holds land, upkeep is halved and rounded down', () => {
+  const grainAfter = (cfg, round) => {
+    const s = invaded(round, ROYAL, cfg);
+    for (const l of ['C3', 'D3', 'D2', 'C4', 'B4', 'D4', 'A4']) s.owner[T(l)] = 0; // castle + 2 start + 7 = 9 non-castle
+    s.players[0].grain = 3; // stays under the scarcity cap of 6, so the cap cannot hide the difference
+    return go(s, []).state.players[0].grain;
+  };
+  // round 15 (era 2): due floor(9/2) = 4, halved 2; round 18 (era 3): floor(18/3) = 6, halved 3
+  assert.equal(grainAfter(qf, 14) - grainAfter({ ...qf, lordUpkeepHalf: false }, 14), 4 - 2);
+  assert.equal(grainAfter(qf, 17) - grainAfter({ ...qf, lordUpkeepHalf: false }, 17), 6 - 3);
+});
+
+test('P1.3 upkeep is back to full from the round after he loses his last tile', () => {
+  const own = (s) => { for (const l of ['D2', 'C3', 'D3', 'C4', 'B4', 'D4', 'A4']) s.owner[T(l)] = 0; return s; };
+  const s = own(invaded(14, [T('E2')]));
+  s.fortUntil[T('D2')] = 20; s.fortUntil[T('E1')] = 20; s.players[0].mercUntil = 20; // he cannot take D2 (3 v 3); we attack at 4 v 2
+  const r1 = go(s, [{ act: 'claim', tile: T('E2'), mercs: true }]); // retakes his only tile; scarcity still applies this round
+  assert.ok(types(r1).includes('lord_expelled'));
+  const s2 = r1.state; s2.players[0].grain = 12;
+  const peace = own(at(15)); peace.owner[T('E2')] = 0; peace.players[0].grain = 12;
+  assert.equal(go(s2, []).state.players[0].grain, go(peace, []).state.players[0].grain);
+});
