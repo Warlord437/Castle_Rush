@@ -2,6 +2,8 @@
 # tick.sh <ID> "<progress line>": tick the CHECKLIST box and add one PROGRESS log line.
 set -e
 id="$1"; line="$2"
+# Definition of done: never tick on a red build.
+npm run --silent check >/dev/null && npm run --silent lint >/dev/null && npm test --silent >/dev/null 2>&1 || { echo "check, lint or test failed: not ticking $id" >&2; exit 1; }
 sed -i "s/^- \[ \] \*\*$id\*\*/- [x] **$id**/" docs/CHECKLIST.md
 grep -q "^- \[x\] \*\*$id\*\*" docs/CHECKLIST.md
 python3 - "$id" "$line" <<'PY'
