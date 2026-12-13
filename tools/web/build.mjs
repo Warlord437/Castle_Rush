@@ -83,6 +83,7 @@ export function quickNumbers(card) {
   const [claimNeutral, claimOwned] = get(/costs (\d+) Grain if neutral and (\d+) Grain if another king/, 'what a claim costs');
   const [fortCost, fort] = get(/Fortify one of your tiles for (\d+) Grain\. It defends at (\d+) more/, 'what Fortify does');
   if (!/Harvest for free, and your linked tiles pay twice/.test(card)) throw new Error('rules card no longer says Harvest pays twice');
+  const [pay] = get(/a castle, a farm or a village pays (\d+) Grain/, 'what a tile pays');
   const [attack] = get(/A claim attacks at (\d+)/, 'the attack');
   const [defOwned, defStrong, defFortBonus] = get(/An owned tile defends at (\d+), or (\d+) for forests and villages, plus (\d+) if fortified/, 'the defence');
   if (defFortBonus !== fort) throw new Error('rules card gives two different Fortify bonuses');
@@ -92,7 +93,7 @@ export function quickNumbers(card) {
   const [throne, throneFrom] = get(/Holding the Throne at the end of a round scores (\d+), from round (\d+) on/, 'what the Throne scores');
   if (perPoint !== 1) throw new Error('the picture guide assumes 1 Prestige per group of tiles');
   if (s3 !== rounds) throw new Error('the picture guide assumes the last score is on the last round');
-  return { rounds, claimNeutral, claimOwned, fortCost, fort, harvest: 2, attack, defNeutral: 0, defOwned, defStrong, defFort: defOwned + fort, tieRound, s1, s2, s3, tilesPer, village, throne, throneFrom };
+  return { rounds, claimNeutral, claimOwned, fortCost, fort, harvest: 2, harvestPay: pay * 2, attack, defNeutral: 0, defOwned, defStrong, defFort: defOwned + fort, tieRound, s1, s2, s3, tilesPer, village, throne, throneFrom };
 }
 
 /** The round track under "How you win": one cell a round, a star on the scoring rounds. */
