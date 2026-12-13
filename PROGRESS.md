@@ -51,3 +51,11 @@ Open: D22 needs the owner's yes. The bots rarely band together against the lord 
 - 2026-12-13 P1.13: Balance re-run on the final configs (tools/league/balance_final.mjs, 3360 mixed matches per config, report in docs/research/balance_final.md). As written the lord won 79 to 82% of invasions and no Gold put the Raider at 41%; fixed by D22 and D23
 - 2026-12-13 Gate 1 (balance): Gate 1 passed on both final configs (3360 mixed matches each): top strategy 37.9% and 39.1%, round-8 leader 44.4% and 51.3%, coronation 19.4% and 18.0%, seats 23.5 to 26.3%, 0 random draws, lord wins 33.0% and 32.3% of invasions
 - 2026-12-13 P2.1: packages/protocol: JSON Schemas for the observation (JSON and text), action, accepted and error bodies and the agent card, a small schema checker (no new dependency), and checkSubmit, which turns a body into the engine action or a coded error with the legal options. The agent JSON no longer carries engine indexes. Verified: 5 tests, 192 observations across both rulesets and every seat validate, every option id and its spelled form resolve to the same action, 13 refusal cases
+
+## Web version first (13 Dec 2026)
+
+On 13 Dec the owner asked for a web game to try first, published, with rule changes after. Built `apps/web` as a static
+page: the engine, house bots and view model run in the browser, you play one king against three bots (Expander, Raider,
+Diplomat, Betrayer or Throne rusher, drawn per match). Simple rules (`final-wave1`) or full rules (`final`).
+`npm run web` builds `apps/web/dist`. Published as a private claude.ai page (slug 952d06a5-b3be-4ab9-b876-4d3de0ae7793).
+Checks: 62 files, tsc clean, lint 0, 129 tests pass. Not seen in a real browser yet: tested with a fake DOM over full matches.
