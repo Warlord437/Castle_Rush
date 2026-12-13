@@ -100,7 +100,8 @@
   <h2 id="endtitle">The match is over</h2>
   <p id="endline" class="lede"></p>
   <table class="results"><thead><tr><th>Place</th><th>King</th><th>Prestige</th><th>Played as</th></tr></thead><tbody id="endrows"></tbody></table>
-  <div class="row end"><button class="btn sec" data-close>Look at the board</button><button class="btn pri" id="again">Play again</button></div>
+  <div class="row end wrap"><button class="btn sec" id="savejson" type="button">Download match data</button><button class="btn sec" data-close>Look at the board</button><button class="btn pri" id="again">Play again</button></div>
+  <div id="jsonbox" hidden><p class="fine">If the download did not start, copy the match data below.</p><textarea id="jsontext" readonly rows="6"></textarea></div>
 </dialog>
 
 <script type="module" src="app.js"></script>

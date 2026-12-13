@@ -577,6 +577,18 @@ $('#iconsbtn').addEventListener('click', () => { renderIcons(); openDlg('#icons'
 $('#recapnext').addEventListener('click', () => $('#recap').close());
 $('#recap').addEventListener('close', () => { if (game?.over && !$('#end').open) showEnd(); });
 $('#start').addEventListener('cancel', (e) => { if (!game) e.preventDefault(); });
+$('#savejson').addEventListener('click', () => {
+  if (!game) return;
+  const json = JSON.stringify(game.record());
+  try {
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `frontier-outpost-${game.seed}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  } catch { /* downloads can be blocked in a sandboxed page; the text box below is the fallback */ }
+  /** @type {HTMLTextAreaElement} */ ($('#jsontext')).value = json;
+  $('#jsonbox').hidden = false;
+});
 $('#again').addEventListener('click', () => { $('#end').close(); openStart(); });
 
 $('#key').innerHTML = [['castle', 'Castle'], ['farm', 'Farm'], ['mine', 'Mine'], ['royal-mine', 'Royal mine'], ['village', 'Village'], ['forest', 'Forest'], ['bridge', 'Bridge'], ['river', 'River'], ['throne', 'Throne'], ['fortify', 'Fortified'], ['bounty', 'Bounty'], ['lord', 'Foreign lord'], ['target', 'Lord attacks here']]

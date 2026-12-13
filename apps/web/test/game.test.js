@@ -78,3 +78,15 @@ test('a suggested move is always one of your legal options and never changes the
   }
   assert.deepEqual(g.result(), h.result());
 });
+
+test('a finished match exports as one JSON record that replays to the same result', () => {
+  const g = new LocalGame({ ruleset: 'final-wave1', seed: 21 });
+  while (!g.over) g.play({ act: 'harvest' });
+  const rec = JSON.parse(JSON.stringify(g.record()));
+  assert.equal(rec.format, 'frontier-outpost-match/v1');
+  assert.equal(rec.kings.filter((k) => k.player === 'human').length, 1);
+  assert.equal(rec.rounds.length, g.log.length);
+  const h = new LocalGame({ ruleset: rec.ruleset, seed: rec.seed });
+  for (const r of rec.rounds) h.play(r.revealed[h.me]);
+  assert.deepEqual(h.result(), rec.result);
+});

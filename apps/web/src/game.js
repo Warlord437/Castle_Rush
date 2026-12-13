@@ -71,6 +71,15 @@ export class LocalGame {
       ?? options.find((o) => o.action.act === a.act) ?? null;
   }
 
+  /** The whole match as one JSON-ready record: setup, every round's moves and results, and the final standings. */
+  record() {
+    return {
+      format: 'frontier-outpost-match/v1', ruleset: this.ruleset, seed: this.seed, rulesHash: this.view().rulesHash,
+      kings: NAMES.slice(0, 4).map((name, i) => ({ seat: i, name, player: i === this.me ? 'human' : `bot:${this.bots[i]}` })),
+      rounds: this.log, over: this.over, result: this.over ? this.result() : null,
+    };
+  }
+
   /** Final standings, best first. */
   result() {
     const s = this.state, place = rankOrder(s);
