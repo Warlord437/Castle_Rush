@@ -19,7 +19,7 @@ Tick a box only when its task meets the definition of done below and its tests a
 - [x] **P1.2** Lord claims a neutral Throne touching his land (rule: Invasion)
 - [x] **P1.3** Upkeep halved, rounded down, while the invasion lord holds land
 - [x] **P1.4** Initiative token: public, passes clockwise each round, settles rival ties on the Throne only; in the observation
-- [ ] **P1.5** First-study config: `wave1NoGold` (Fortify 1 Grain, raid takes up to 3 Grain, Gold ignored), one non-aggression pact at a time, joint claim restored
+- [x] **P1.5** First-study config: `wave1NoGold` (Fortify 1 Grain, raid takes up to 3 Grain, Gold ignored), one non-aggression pact at a time, joint claim restored
 - [ ] **P1.6** Confirm the already-landed fixes stay covered by tests: Palace Coup only at round 18, incursion lands next to a king and leaves when its Bridge is retaken, invalid moves and waylays private
 - [ ] **P1.7** Contest rules exactly as written: lord as a rival claimant, kings win ties from round 17 and under Comet, lord never wins ties, costs paid on failed claims, support validity
 - [ ] **P1.8** Chaos rounds 25 to 27 and the final tie rule as written

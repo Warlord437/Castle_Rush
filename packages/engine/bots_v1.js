@@ -11,7 +11,8 @@ export const BOT_OPTS_V1 = { wary: false };
 function ctx(o, mem) {
   const cfg = o.config, b = board(cfg), n = b.n, me = o.me, r = o.round, era = o.era;
   const owner = o.owner, nb = b.nb;
-  const my = o.players[me];
+  // First study (D20): no Gold, so Fortify is paid in Grain; bots read Grain where they would check Gold.
+  const my = cfg.wave1NoGold ? { ...o.players[me], gold: o.players[me].grain } : o.players[me];
   // Rotation-equivariant tie-breaking: scan tiles in this king's own frame (as if seated at K1) and
   // other kings in clockwise order from me, so no seat is favoured by the A1..I9 index order.
   const canon = (t) => { let u = t; for (let k = 0; k < (4 - me) % 4; k++) { const x = u % n, y = (u / n) | 0; u = x * n + (n - 1 - y); } return u; };
@@ -169,7 +170,7 @@ function reflexes(o, c, { acceptPacts = true, wedding = true } = {}) {
   }
   let act = null;
   if (o.revolt != null && o.revolt >= 0 && c.my.gold >= c.cfg.fortifyCost) act = { act: 'fortify', tile: o.revolt };
-  else if (o.bandits && c.my.gold >= c.cfg.fortifyCost + 1 && c.my.gold - c.cfg.banditsGold < 3) {
+  else if (o.bandits && !c.cfg.wave1NoGold && c.my.gold >= c.cfg.fortifyCost + 1 && c.my.gold - c.cfg.banditsGold < 3) {
     const t = c.mine.find((x) => o.kind[x] !== K.castle) ?? c.mine[0];
     act = { act: 'fortify', tile: t };
   }

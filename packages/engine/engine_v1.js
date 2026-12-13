@@ -421,6 +421,7 @@ export function beginRound(prev) {
       case 'refugees': for (const i of prestigeLeaders(s, (q) => q.prestige, Math.min)) { P[i].grain += cfg.refugeesGrain; P[i].gold += cfg.refugeesGold; } break;
       case 'comet': s.cometUntil = r + cfg.cometRounds - 1; break;
       case 'nobles':
+        if (cfg.wave1NoGold) break; // D20: with no Gold, the Nobles cost nothing and never take a tile
         for (const i of prestigeLeaders(s)) {
           const pay = Math.min(cfg.noblesGold, P[i].gold);
           P[i].gold -= pay;
@@ -442,6 +443,7 @@ export function beginRound(prev) {
     emit(e);
   }
   if (s.lord?.active) { s.lord.target = cfg.lordTarget === 'public' && lordActs(s, r) ? publicTarget(s, r) : -1; if (s.lord.target >= 0) emit({ type: 'lord_target', tile: s.lord.target, kind: s.lord.kind }); }
+  if (cfg.wave1NoGold) for (const q of P) q.gold = 0; // D20: Gold does not exist in the first study
   return s;
 }
 
@@ -481,7 +483,7 @@ export function normalize(raw, p, s) {
     }
     case 'fortify':
       if (s.owner[raw.tile] !== p) return { action: WAIT, error: 'fortify needs your tile' };
-      if (me.gold < cfg.fortifyCost) return { action: WAIT, error: 'not enough gold' };
+      if (cfg.wave1NoGold ? me.grain < cfg.fortifyCost : me.gold < cfg.fortifyCost) return { action: WAIT, error: cfg.wave1NoGold ? 'not enough grain' : 'not enough gold' };
       return { action: { act: 'fortify', tile: raw.tile } };
     case 'support':
       if (!Number.isInteger(raw.king) || raw.king === p || raw.king < 0 || raw.king > 3) return { action: WAIT, error: 'support needs another king' };
@@ -593,7 +595,7 @@ export function step(prevIn, actions = []) {
   for (let i = 0; i < 4; i++) {
     const a = eff[i];
     if (a.act === 'claim') { P[i].grain -= a.cost; if (a.mercs) P[i].mercUntil = 0; }
-    else if (a.act === 'fortify') P[i].gold -= cfg.fortifyCost;
+    else if (a.act === 'fortify') { if (cfg.wave1NoGold) P[i].grain -= cfg.fortifyCost; else P[i].gold -= cfg.fortifyCost; }
     else if (a.act === 'scheme') P[i].gold -= a.cost;
   }
 
@@ -739,7 +741,7 @@ export function step(prevIn, actions = []) {
     P[i].lastRaid = { round: r, target: a.king };
     if (s.festivalRound === r) { emit({ type: 'raid_failed', actor: i, target: a.king, reason: 'festival' }); continue; }
     if (onGuard.has(a.king)) { const pen = Math.min(cfg.raidFailPenalty, P[i].grain); P[i].grain -= pen; v.grain += pen; emit({ type: 'raid_failed', actor: i, target: a.king, reason: 'on guard' }); continue; }
-    const g = Math.min(cfg.raidGrain, v.grain), au = Math.min(cfg.raidGold, v.gold);
+    const g = Math.min(cfg.wave1NoGold ? cfg.raidGrainNoGold : cfg.raidGrain, v.grain), au = cfg.wave1NoGold ? 0 : Math.min(cfg.raidGold, v.gold);
     v.grain -= g; v.gold -= au; P[i].grain += g; P[i].gold += au;
     if (g + au > 0) { s.fights++; if (!s.firstFight) s.firstFight = r; }
     emit({ type: 'raid', actor: i, target: a.king, grain: g, gold: au });
@@ -794,7 +796,7 @@ export function step(prevIn, actions = []) {
   for (let t = 0; t < s.owner.length; t++) if (s.owner[t] < 0) s.iso[t] = 0;
 
   // 13. Caps.
-  for (const p of P) { p.grain = Math.min(p.grain, cfg.capGrain); p.gold = Math.min(p.gold, cfg.capGold); }
+  for (const p of P) { p.grain = Math.min(p.grain, cfg.capGrain); p.gold = cfg.wave1NoGold ? 0 : Math.min(p.gold, cfg.capGold); }
   if (scarce) for (const p of P) { p.grain = Math.min(p.grain, cfg.lordCapGrain); p.gold = Math.min(p.gold, cfg.lordCapGold); }
 
   // 14. Throne and coronation.

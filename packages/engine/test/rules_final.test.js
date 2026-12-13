@@ -145,3 +145,63 @@ test('P1.4 a king tied with the lord on a neutral Throne takes it; the lord neve
   const res = step(b, [{ act: 'claim', tile: THRONE }, {}, {}, { act: 'support', king: 0, tile: THRONE }]);
   assert.equal(res.state.owner[THRONE], 0);
 });
+
+// ---------- P1.5 first study: no Gold, one NAP at a time, joint claim ----------
+
+test('P1.5 no Gold: start, income and cards leave every Gold at 0; Nobles cannot cost a tile', () => {
+  const s = createMatch({ config: qw, seed: 3, schedule: { events: [
+    { round: 1, card: 'goldStrike', personal: true, target: 0 },
+    { round: 1, card: 'nobles', personal: false, target: -1 },
+    { round: 2, card: 'refugees', personal: false, target: -1 },
+  ], bounties: [] } });
+  assert.ok(s.players.every((p) => p.gold === 0));
+  const tiles0 = s.owner.filter((o) => o === 0).length;
+  let x = s;
+  for (let r = 1; r <= 3; r++) { x = beginRound(x); assert.ok(x.players.every((p) => p.gold === 0)); x = step(x, [{ act: 'harvest' }]).state; assert.ok(x.players.every((p) => p.gold === 0)); }
+  assert.equal(x.owner.filter((o) => o === 0).length >= tiles0, true);
+});
+
+test('P1.5 Fortify costs 1 Grain; with no Grain it is not allowed', () => {
+  const s = at(2, qw); s.players[0].grain = 1;
+  const res = go(s, [{ act: 'fortify', tile: T('C2') }]);
+  assert.ok(types(res).includes('fortify'));
+  assert.equal(res.state.fortUntil[T('C2')], 4);
+  const s2 = at(2, qw); s2.players[0].grain = 0;
+  const r2 = go(s2, [{ act: 'fortify', tile: T('C2') }]);
+  assert.ok(r2.events.some((e) => e.type === 'fizzled' && e.actor === 0 && /grain/.test(e.reason)));
+});
+
+test('P1.5 a raid takes up to 3 Grain and no Gold', () => {
+  const s = at(2, qw); s.owner[T('D2')] = 0; s.owner[T('E2')] = 1; s.owner[T('F2')] = 1; // D2 touches E2
+  s.players[1].grain = 5;
+  const res = go(s, [{ act: 'raid', king: 1 }]);
+  const e = res.events.find((x) => x.type === 'raid');
+  assert.equal(e.grain, 3); assert.equal(e.gold, 0);
+});
+
+test('P1.5 one non-aggression pact at a time, 4 rounds long', () => {
+  let s = at(2, qw);
+  s = go(s, [{ signal: { type: 'pact', king: 1, pact: 'NON_AGGRESSION' } }, {}, { signal: { type: 'pact', king: 1, pact: 'NON_AGGRESSION' } }]).state;
+  const offers = s.offers.filter((o) => o.to === 1).map((o) => o.id);
+  const res = go(s, [{}, { accept: offers }]);
+  const naps = res.state.pacts.filter((q) => q.type === 'NON_AGGRESSION');
+  assert.equal(naps.length, 1);
+  assert.equal(naps[0].end - naps[0].start + 1, 4);
+});
+
+test('P1.5 the joint claim is back: +1 when both play their parts, reneged when one does not', () => {
+  const setup = () => { const s = at(10, qw); s.owner[T('D2')] = 0; s.owner[T('E3')] = 1; s.owner[T('D3')] = 2; s.owner[T('E2')] = 3; return s; };
+  // D2 (king 0) and E2... target D3 (king 2, village defends 2): claimant 0, supporter 1 (E3 touches D3)
+  let s = setup();
+  s = go(s, [{ signal: { type: 'pact', king: 1, pact: 'JOINT_CLAIM', tile: T('D3'), claimant: 0 } }]).state;
+  const id = s.offers.find((o) => o.type === 'JOINT_CLAIM').id;
+  const both = go(s, [{ act: 'claim', tile: T('D3') }, { act: 'support', king: 0, tile: T('D3'), accept: [id] }]);
+  const c = both.events.find((e) => e.type === 'claim' && e.tile === T('D3'));
+  assert.equal(c.attack, 2 + 1 + 1); // base + supporter + joint claim
+  let s2 = setup();
+  s2 = go(s2, [{ signal: { type: 'pact', king: 1, pact: 'JOINT_CLAIM', tile: T('D3'), claimant: 0 } }]).state;
+  const id2 = s2.offers.find((o) => o.type === 'JOINT_CLAIM').id;
+  const half = go(s2, [{ act: 'claim', tile: T('D3') }, { act: 'wait', accept: [id2] }]);
+  assert.ok(half.events.some((e) => e.type === 'reneged' && e.actor === 1));
+  assert.equal(half.state.players[1].reneged, 1);
+});
