@@ -580,14 +580,14 @@ $('#start').addEventListener('cancel', (e) => { if (!game) e.preventDefault(); }
 $('#savejson').addEventListener('click', () => {
   if (!game) return;
   const json = JSON.stringify(game.record());
-  try {
-    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = `frontier-outpost-${game.seed}.json`; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-  } catch { /* downloads can be blocked in a sandboxed page; the text box below is the fallback */ }
   /** @type {HTMLTextAreaElement} */ ($('#jsontext')).value = json;
   $('#jsonbox').hidden = false;
+  // On claude.ai the page saves through the platform's downloads capability; anywhere else the text box is the way out.
+  const w = /** @type {any} */ (window);
+  const name = `frontier-outpost-${game.seed}.json`;
+  Promise.resolve(w.claude?.use ? w.claude.use('downloads') : null)
+    .then((dl) => (dl ? dl.save({ filename: name, data: json }) : null))
+    .catch(() => { /* declined or unavailable: the text box is still there */ });
 });
 $('#again').addEventListener('click', () => { $('#end').close(); openStart(); });
 
