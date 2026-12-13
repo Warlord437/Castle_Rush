@@ -378,3 +378,54 @@ test('P1.7 Flood closes the Bridges to every action (final), only to claims in o
   const dry = flooded(qf); dry.owner[T('F2')] = 1; dry.floodUntil = 0;
   assert.ok(go(dry, [{ act: 'raid', king: 1 }]).events.some((e) => e.type === 'raid' && e.actor === 0));
 });
+
+// ---------- P1.8 chaos rounds 25 to 27 and the final tie ----------
+
+/** Round 23 with Oak and Yew level on Prestige and everything else equal; Spruce and Rowan behind. */
+function endgame(config = qf, lead = [0, 1]) {
+  const s = at(23, config);
+  for (const p of s.players) { p.grain = 4; p.prestige = lead.includes(p.seat) ? 5 : 0; }
+  return s;
+}
+const playOut = (s, upTo, before = () => {}) => {
+  const ev = [];
+  while (!s.over && s.round < upTo) { const b = beginRound(s); before(b); const res = step(b, []); ev.push(...res.events); s = res.state; }
+  return { s, ev };
+};
+
+test('P1.8 a tie after round 24 goes to chaos rounds among the tied kings; no seeded lot ever decides', () => {
+  const { s, ev } = playOut(endgame(), 24);
+  assert.equal(s.over, false);
+  assert.deepEqual(ev.find((e) => e.type === 'chaos_round_next').tied, [0, 1]);
+  assert.ok(!ev.some((e) => e.level === 'coin'));
+});
+
+test('P1.8 in a chaos round a kingdom card is drawn, only tied kings gain Prestige, no era scoring, the lord does not attack', () => {
+  let { s } = playOut(endgame(), 24);
+  s.owner[THRONE] = 2; // Spruce is not tied: the Throne pays him nothing now
+  s.owner[T('E4')] = LORD; s.owner[T('D4')] = 0; s.lord = { kind: 'invasion', active: true, landed: 13, until: 24, target: -1 }; s.invaded = true;
+  const before = s.players.map((p) => p.prestige);
+  const b = beginRound(s);
+  assert.equal(b.round, 25);
+  assert.ok(b.roundEvents.some((e) => e.type === 'trouble' && !('target' in e && e.target >= 0)));
+  assert.equal(b.lord.target, -1);
+  const res = step(b, []);
+  assert.equal(res.state.players[2].prestige, before[2]);
+  assert.ok(!res.events.some((e) => e.actor === LORD && /claim/.test(e.type)));
+});
+
+test('P1.8 the first tied king to lead after a chaos round wins', () => {
+  const { s, ev } = playOut(endgame(), 27, (b) => { if (b.round === 25) b.owner[THRONE] = 1; });
+  assert.equal(s.over, true); assert.equal(s.winner, 1); assert.equal(s.tieBreak, 'chaos');
+  assert.ok(ev.some((e) => e.type === 'match_end' && e.round === 25));
+});
+
+test('P1.8 still tied after round 27: the foreign lord wins (final); the initiative variant picks the nearest tied king', () => {
+  const { s, ev } = playOut(endgame(), 30);
+  assert.equal(s.round, 27); assert.equal(s.winner, LORD); assert.equal(s.endReason, 'lord');
+  assert.ok(ev.some((e) => e.type === 'lord_wins' && e.how === 'chaos'));
+  const v = playOut(endgame({ ...qf, finalTie: 'initiative' }), 30).s;
+  assert.equal(v.round, 27); assert.ok([0, 1].includes(v.winner)); assert.equal(v.tieBreak, 'initiative');
+  const dist = (i) => (i - v.initiative + 4) % 4;
+  assert.equal(v.winner, dist(0) < dist(1) ? 0 : 1);
+});

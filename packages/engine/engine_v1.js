@@ -858,7 +858,14 @@ export function step(prevIn, actions = []) {
     } else {
       const res = rank(s, s.chaos ? s.chaos.tied : [0, 1, 2, 3], !!cfg.noLot);
       if (res.level === 'tied') {
-        if (r - cfg.rounds >= cfg.chaosRounds) {
+        if (r - cfg.rounds >= cfg.chaosRounds && cfg.finalTie === 'initiative' && cfg.initiative) {
+          // Variant (flag finalTie 'initiative'): still tied after the last chaos round, the tied king nearest the
+          // initiative token clockwise wins instead of the lord.
+          const dist = (i) => (i - s.initiative + 4) % 4;
+          s.over = true; s.endReason = 'rounds'; s.tieBreak = 'initiative';
+          s.winner = res.alive.reduce((m, i) => (dist(i) < dist(m) ? i : m));
+          emit({ type: 'match_end', actor: s.winner, level: 'initiative' });
+        } else if (r - cfg.rounds >= cfg.chaosRounds) {
           s.over = true; s.winner = LORD; s.endReason = 'lord'; s.tieBreak = 'chaos';
           emit({ type: 'lord_wins', how: 'chaos' });
         } else { s.chaos = { tied: res.alive }; emit({ type: 'chaos_round_next', tied: res.alive }); }
