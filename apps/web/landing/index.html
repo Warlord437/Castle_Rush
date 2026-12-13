@@ -87,6 +87,101 @@ h2 { font-size: clamp(28px, 4vw, 40px); margin: 0 0 12px; letter-spacing: -0.01e
 .now { background: var(--spruce); } .next { background: var(--yew); } .later { background: var(--line); }
 .final { text-align: center; }
 .final .btn.go { margin-top: 8px; }
+/* How to play: picture guide */
+.pills { list-style: none; padding: 0; margin: 0 0 36px; display: flex; flex-wrap: wrap; gap: 10px; }
+.pills li { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; color: var(--text2); }
+.pills b { color: var(--gold); font-size: 20px; margin-right: 4px; }
+.pills .i { fill: var(--gold); }
+h3.ig { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin: 40px 0 14px; }
+.loop { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px; counter-reset: l; }
+.loop li { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 12px 16px; text-align: center; display: grid; justify-items: center; gap: 2px; }
+.loop li::before { counter-increment: l; content: counter(l); position: absolute; top: 8px; left: 12px; font-weight: 800; color: var(--line); font-size: 22px; }
+.loop li:not(:last-child)::after { content: ""; position: absolute; right: -27px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%);
+  background: var(--gold); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 9h9l-3-3 1.5-1.5L17 10l-5.5 5.5L10 14l3-3H4z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 9h9l-3-3 1.5-1.5L17 10l-5.5 5.5L10 14l3-3H4z'/%3E%3C/svg%3E") center/contain no-repeat; }
+.loop i { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--raised); margin-bottom: 8px; }
+.loop i svg { width: 28px; height: 28px; fill: var(--gold); }
+.loop span { color: var(--text2); font-size: 14px; }
+.moves { display: grid; gap: 18px; grid-template-columns: repeat(3, 1fr); }
+.mv { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px 18px; }
+.mv h4 { margin: 10px 0 2px; font-size: 21px; display: flex; align-items: center; gap: 8px; }
+.mv h4 svg { width: 24px; height: 24px; fill: var(--gold); }
+.mv p { margin: 0 0 12px; color: var(--text2); }
+.dia { width: 100%; height: auto; display: block; background: var(--raised); border-radius: 12px; }
+.dia .t { stroke-width: 2.5; }
+.dia .own { fill: rgba(86,180,233,0.32); stroke: var(--oak); }
+.dia .tgt { fill: rgba(255,255,255,0.04); stroke: var(--text2); stroke-dasharray: 6 5; }
+.dia .ti { fill: var(--text); opacity: 0.85; }
+.dia .arr { stroke: var(--gold); stroke-width: 3; stroke-dasharray: 4 5; fill: none; }
+.dia .arrh { fill: var(--gold); }
+.dia .lab { fill: var(--gold); font: 700 13px system-ui, sans-serif; text-anchor: middle; }
+.dia .ok { fill: var(--spruce); } .dia .okc { fill: #fff; }
+.dia .shield { fill: none; stroke: var(--gold); stroke-width: 3; }
+.dia .bub { fill: var(--gold); } .dia .bubt { fill: #1b1508; font: 800 14px system-ui, sans-serif; text-anchor: middle; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; font-size: 14px; }
+.chips span { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; color: var(--text2); display: inline-flex; align-items: center; gap: 4px; }
+.chips .cost { background: var(--raised); color: var(--text); font-weight: 700; border-color: transparent; }
+.chips .cost svg { width: 18px; height: 18px; fill: var(--gold); }
+.chips .free { color: var(--spruce); }
+.clash { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: stretch; }
+.atk { background: var(--panel); border: 2px solid var(--gold); border-radius: 16px; display: grid; place-items: center; align-content: center; padding: 16px; gap: 2px; }
+.atk svg { width: 30px; height: 30px; fill: var(--gold); }
+.atk span { color: var(--text2); font-size: 14px; }
+.atk b { font-size: 48px; line-height: 1; color: var(--gold); }
+.vs { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.vs li { display: grid; grid-template-columns: 28px 1fr 44px 82px; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.vs b { font-size: 22px; text-align: center; }
+.vs em { font-style: normal; font-weight: 700; text-align: center; border-radius: 999px; padding: 3px 0; font-size: 14px; }
+.vs .take em { background: rgba(0,158,115,0.2); color: #4fd1a5; }
+.vs .hold em { background: rgba(204,121,167,0.18); color: #e7a3c8; }
+.sw { width: 24px; height: 24px; border-radius: 6px; border: 2px solid; }
+.sw.neutral { border-color: var(--text2); border-style: dashed; }
+.sw.owned { border-color: var(--yew); background: rgba(230,159,0,0.3); }
+.sw.strong { border-color: var(--yew); background: #2c4a2b; }
+.sw.fort { border-color: var(--gold); background: rgba(230,159,0,0.3); box-shadow: 0 0 0 3px rgba(242,193,78,0.35); }
+.fine { color: var(--text2); font-size: 14px; margin: 10px 0 0; }
+.track { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
+.track li { position: relative; aspect-ratio: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; display: grid; place-items: center; font-weight: 700; color: var(--text2); }
+.track li span { position: absolute; top: 4px; left: 7px; font-size: 12px; }
+.track li.throne { border-bottom: 3px solid rgba(242,193,78,0.55); }
+.track li.score { background: rgba(242,193,78,0.16); border-color: var(--gold); }
+.track li svg { width: 46%; height: 46%; fill: var(--gold); margin-top: 6px; }
+.track li em { position: absolute; bottom: -9px; right: -6px; font-style: normal; font-size: 12px; font-weight: 800; background: var(--gold); color: #1b1508; border-radius: 999px; padding: 1px 6px; }
+.legend { display: flex; gap: 18px; margin: 14px 0 18px; color: var(--text2); font-size: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lg { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--line); }
+.lg.score { background: rgba(242,193,78,0.3); border-color: var(--gold); } .lg.throne { border-bottom: 3px solid rgba(242,193,78,0.6); }
+.formula { display: flex; flex-wrap: wrap; gap: 10px; }
+.formula div { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+.formula svg { width: 22px; height: 22px; fill: var(--text2); }
+.formula svg.g { fill: var(--gold); }
+.formula b { font-size: 20px; } .formula em { font-style: normal; color: var(--gold); font-weight: 800; margin: 0 4px; }
+.formula span { color: var(--text2); font-size: 14px; }
+.exact { margin-top: 28px; color: var(--text2); font-size: 15px; }
+.exact summary { cursor: pointer; color: var(--gold); }
+.exact p { margin: 10px 0 0; }
+/* a little motion as each part scrolls in */
+.js .anim .tgt, .js .anim .ok, .js .anim .okc, .js .anim .pop, .js .anim .shield, .js .loop li, .js .track li { transition: all .5s ease; }
+.js .loop:not(.in) li { opacity: 0; transform: translateY(14px); }
+.js .loop li:nth-child(2) { transition-delay: .12s; } .js .loop li:nth-child(3) { transition-delay: .24s; } .js .loop li:nth-child(4) { transition-delay: .36s; }
+.js .moves:not(.in) .ok, .js .moves:not(.in) .okc, .js .moves:not(.in) .pop, .js .moves:not(.in) .shield { opacity: 0; }
+.js .moves:not(.in) .pop { transform: translateY(8px); }
+.js .moves.in .tgt { fill: rgba(86,180,233,0.32); stroke: var(--oak); stroke-dasharray: none; transition-delay: .9s; }
+.js .moves.in .ok, .js .moves.in .okc { transition-delay: 1.2s; }
+.js .moves.in .shield, .js .moves.in .pop { transition-delay: .7s; } .js .moves.in .pop.p2 { transition-delay: .9s; }
+.js .track:not(.in) li { opacity: 0; transform: scale(.8); }
+.js .track.in li { transition-delay: calc(var(--i) * 45ms); }
+@media (prefers-reduced-motion: reduce) { .js #how * { transition: none !important; } .js .anim:not(.in) * { opacity: 1 !important; transform: none !important; } }
+@media (max-width: 820px) {
+  .loop { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .loop li:not(:last-child)::after { display: none; }
+  .moves { grid-template-columns: 1fr; }
+  .clash { grid-template-columns: 1fr; }
+  .atk { grid-template-columns: auto auto auto; gap: 10px; }
+  .atk b { font-size: 36px; }
+  .vs li { grid-template-columns: 24px 1fr 30px 70px; gap: 8px; padding: 10px 12px; }
+  .track { grid-template-columns: repeat(6, 1fr); }
+}
 footer { border-top: 1px solid var(--line); color: var(--text2); font-size: 14px; }
 footer div { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 </style>
@@ -118,13 +213,82 @@ footer div { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; fl
 <main>
   <section id="how" class="reveal">
     <h2>How to play</h2>
-    <p class="sub">Every king picks one move in secret. Then all the moves are revealed and resolve at the same time. A first game takes about ten minutes, with a guide that walks you through it.</p>
-    <div class="grid steps">
-      <div class="card"><div class="badge"><svg><use href="#i-claim"/></svg></div><h3>Claim</h3><p><!--CLAIM--></p></div>
-      <div class="card"><div class="badge"><svg><use href="#i-fortify"/></svg></div><h3>Fortify</h3><p><!--FORTIFY--></p></div>
-      <div class="card"><div class="badge"><svg><use href="#i-harvest"/></svg></div><h3>Harvest</h3><p><!--HARVEST--></p></div>
+    <ul class="pills">
+      <li><b><!--N:rounds--></b> rounds</li>
+      <li><b>1</b> secret move a round</li>
+      <li>Most <svg class="i"><use href="#i-prestige"/></svg> Prestige wins</li>
+    </ul>
+
+    <h3 class="ig">Every round</h3>
+    <ol class="loop anim">
+      <li><i><svg><use href="#i-lock"/></svg></i><b>Pick a move</b><span>in secret</span></li>
+      <li><i><svg><use href="#i-exposed"/></svg></i><b>Reveal</b><span>all kings at once</span></li>
+      <li><i><svg><use href="#i-raid"/></svg></i><b>Clashes settle</b><span>higher attack wins</span></li>
+      <li><i><svg><use href="#i-grain"/></svg></i><b>Collect Grain</b><span>then pay upkeep</span></li>
+    </ol>
+
+    <h3 class="ig">Your three moves</h3>
+    <div class="moves anim">
+      <article class="mv">
+        <svg class="dia" viewBox="0 0 220 96" aria-hidden="true">
+          <rect class="t own" x="14" y="14" width="64" height="64" rx="9"/><use href="#i-castle" class="ti" x="30" y="30" width="32" height="32"/>
+          <path class="arr" d="M86 46 H128"/><path class="arrh" d="M124 39 L134 46 L124 53 Z"/>
+          <text class="lab" x="108" y="34">ATK <!--N:attack--></text>
+          <rect class="t tgt" x="142" y="14" width="64" height="64" rx="9"/><use href="#i-plains" class="ti" x="158" y="30" width="32" height="32"/>
+          <circle class="ok" cx="200" cy="18" r="11"/><use href="#i-check" class="okc" x="192" y="10" width="16" height="16"/>
+        </svg>
+        <h4><svg><use href="#i-claim"/></svg>Claim</h4>
+        <p>Grab a tile next to your land.</p>
+        <div class="chips"><span class="cost"><svg><use href="#i-grain"/></svg><!--N:claimNeutral--></span><span><!--N:claimOwned--> if a king owns it</span></div>
+      </article>
+      <article class="mv">
+        <svg class="dia" viewBox="0 0 220 96" aria-hidden="true">
+          <rect class="t own" x="78" y="14" width="64" height="64" rx="9"/><use href="#i-farm" class="ti" x="94" y="30" width="32" height="32"/>
+          <rect class="shield" x="72" y="8" width="76" height="76" rx="13"/>
+          <g class="pop"><rect class="bub" x="150" y="8" width="48" height="26" rx="13"/><text class="bubt" x="174" y="26">+<!--N:fort--></text></g>
+          <text class="lab" x="110" y="94">DEF <!--N:defOwned--> → <!--N:defFort--></text>
+        </svg>
+        <h4><svg><use href="#i-fortify"/></svg>Fortify</h4>
+        <p>Make one tile harder to take.</p>
+        <div class="chips"><span class="cost"><svg><use href="#i-grain"/></svg><!--N:fortCost--></span><span>lasts 2 rounds</span></div>
+      </article>
+      <article class="mv">
+        <svg class="dia" viewBox="0 0 220 96" aria-hidden="true">
+          <rect class="t own" x="40" y="22" width="64" height="64" rx="9"/><use href="#i-castle" class="ti" x="56" y="38" width="32" height="32"/>
+          <rect class="t own" x="116" y="22" width="64" height="64" rx="9"/><use href="#i-farm" class="ti" x="132" y="38" width="32" height="32"/>
+          <g class="pop"><rect class="bub" x="48" y="2" width="48" height="24" rx="12"/><text class="bubt" x="72" y="19">+2</text></g>
+          <g class="pop p2"><rect class="bub" x="124" y="2" width="48" height="24" rx="12"/><text class="bubt" x="148" y="19">+2</text></g>
+        </svg>
+        <h4><svg><use href="#i-harvest"/></svg>Harvest</h4>
+        <p>Your land pays double this round.</p>
+        <div class="chips"><span class="cost free">Free</span><span>×<!--N:harvest--> Grain</span></div>
+      </article>
     </div>
-    <p class="goal"><svg class="i" style="color:var(--gold)"><use href="#i-prestige"/></svg> <!--GOAL--></p>
+
+    <h3 class="ig">Who wins a clash</h3>
+    <div class="clash">
+      <div class="atk"><svg><use href="#i-claim"/></svg><span>Attack</span><b><!--N:attack--></b></div>
+      <ul class="vs">
+        <li class="take"><i class="sw neutral"></i><span>Empty tile</span><b><!--N:defNeutral--></b><em>Taken</em></li>
+        <li class="take"><i class="sw owned"></i><span>Owned tile</span><b><!--N:defOwned--></b><em>Taken</em></li>
+        <li class="hold"><i class="sw strong"></i><span>Owned forest or village</span><b><!--N:defStrong--></b><em>Holds</em></li>
+        <li class="hold"><i class="sw fort"></i><span>Fortified tile</span><b><!--N:defFort-->+</b><em>Holds</em></li>
+      </ul>
+    </div>
+    <p class="fine">Attack must beat defence. From round <!--N:tieRound-->, a tie takes it too. A castle never falls.</p>
+
+    <h3 class="ig">How you win</h3>
+    <ol class="track anim" aria-label="The <!--N:rounds--> rounds, with Prestige scored after rounds <!--N:s1-->, <!--N:s2--> and <!--N:s3-->"><!--TRACK--></ol>
+    <div class="legend"><span><i class="lg score"></i>Prestige scored</span><span><i class="lg throne"></i>Throne open</span></div>
+    <div class="formula">
+      <div><b><!--N:tilesPer--></b><svg><use href="#i-plains"/></svg><span>tiles</span><em>=</em><b>1</b><svg class="g"><use href="#i-prestige"/></svg></div>
+      <div><svg><use href="#i-village"/></svg><span>village</span><em>=</em><b>+<!--N:village--></b><svg class="g"><use href="#i-prestige"/></svg></div>
+      <div><svg><use href="#i-throne"/></svg><span>Throne, each round</span><em>=</em><b>+<!--N:throne--></b><svg class="g"><use href="#i-prestige"/></svg></div>
+    </div>
+
+    <details class="exact"><summary>Read the exact rules</summary>
+      <p><b>Claim.</b> <!--CLAIM--></p><p><b>Fortify.</b> <!--FORTIFY--></p><p><b>Harvest.</b> <!--HARVEST--></p><p><b>Winning.</b> <!--GOAL--></p>
+    </details>
   </section>
   <section id="why" class="reveal">
     <div class="split">
@@ -166,7 +330,7 @@ footer div { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; fl
   if (!('IntersectionObserver' in window)) return;
   document.documentElement.classList.add('js');
   var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.12 });
-  document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+  document.querySelectorAll('.reveal, .anim').forEach(function (el) { io.observe(el); });
 })();
 </script>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>

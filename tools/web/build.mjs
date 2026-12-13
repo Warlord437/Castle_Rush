@@ -76,6 +76,35 @@ export function quickRulesText(card) {
   return { claim: move('Claim'), fortify: move('Fortify'), harvest: move('Harvest'), goal };
 }
 
+/** The numbers the intro page's picture guide shows, read from the same Quick rules card (it throws if the wording moves). */
+export function quickNumbers(card) {
+  const get = (re, what) => { const m = card.match(re); if (!m) throw new Error(`rules card no longer says ${what}`); return m.slice(1).map(Number); };
+  const [rounds] = get(/for (\d+) rounds/, 'how many rounds');
+  const [claimNeutral, claimOwned] = get(/costs (\d+) Grain if neutral and (\d+) Grain if another king/, 'what a claim costs');
+  const [fortCost, fort] = get(/Fortify one of your tiles for (\d+) Grain\. It defends at (\d+) more/, 'what Fortify does');
+  if (!/Harvest for free, and your linked tiles pay twice/.test(card)) throw new Error('rules card no longer says Harvest pays twice');
+  const [attack] = get(/A claim attacks at (\d+)/, 'the attack');
+  const [defOwned, defStrong, defFortBonus] = get(/An owned tile defends at (\d+), or (\d+) for forests and villages, plus (\d+) if fortified/, 'the defence');
+  if (defFortBonus !== fort) throw new Error('rules card gives two different Fortify bonuses');
+  const [tieRound] = get(/From round (\d+) an attack equal to the defence also takes it/, 'when a tie takes');
+  const [s1, s2, s3] = get(/At the end of rounds (\d+), (\d+) and (\d+) you score/, 'when Prestige is scored');
+  const [perPoint, tilesPer, village] = get(/you score (\d+) for every (\d+) tiles you own.*?plus (\d+) for each village/, 'how Prestige is scored');
+  const [throne, throneFrom] = get(/Holding the Throne at the end of a round scores (\d+), from round (\d+) on/, 'what the Throne scores');
+  if (perPoint !== 1) throw new Error('the picture guide assumes 1 Prestige per group of tiles');
+  if (s3 !== rounds) throw new Error('the picture guide assumes the last score is on the last round');
+  return { rounds, claimNeutral, claimOwned, fortCost, fort, harvest: 2, attack, defNeutral: 0, defOwned, defStrong, defFort: defOwned + fort, tieRound, s1, s2, s3, tilesPer, village, throne, throneFrom };
+}
+
+/** The round track under "How you win": one cell a round, a star on the scoring rounds. */
+export function roundTrack(n) {
+  const cells = [];
+  for (let r = 1; r <= n.rounds; r++) {
+    const score = r === n.s1 || r === n.s2 || r === n.s3, last = r === n.s3, throne = r >= n.throneFrom;
+    cells.push(`<li class="${[score && 'score', last && 'last', throne && 'throne'].filter(Boolean).join(' ')}" style="--i:${r}"><span>${r}</span>${score ? `<svg><use href="#i-prestige"/></svg>${last ? '<em>×2</em>' : ''}` : ''}</li>`);
+  }
+  return cells.join('');
+}
+
 /** The board the intro page draws in 3D: a real Quick match (seed 42) after round 8, played by the Suggest move. */
 export async function landingMap() {
   const { LocalGame } = await import('../../apps/web/src/game.js');
@@ -96,7 +125,7 @@ export async function buildSite({ collect = collectUrl(), dir = resolve(out, 'si
   cpSync(resolve(land, 'vendor'), resolve(site, 'vendor'), { recursive: true });
   copyFileSync(resolve(root, 'docs/img/board.svg'), resolve(site, 'img/board.svg'));
   const { RULES } = await import('../../packages/protocol/src/rules.generated.js');
-  const r = quickRulesText(RULES.rulesets.quick.card);
+  const r = quickRulesText(RULES.rulesets.quick.card), num = quickNumbers(RULES.rulesets.quick.card);
   const sprite = readFileSync(resolve(root, 'assets/icons/sprite.svg'), 'utf8').replace(/<\?xml[^>]*>\s*/, '');
   const map = JSON.stringify(await landingMap());
   let html = readFileSync(resolve(land, 'index.html'), 'utf8');
@@ -104,6 +133,8 @@ export async function buildSite({ collect = collectUrl(), dir = resolve(out, 'si
     if (!html.includes(`<!--${k}-->`)) throw new Error(`landing page has no <!--${k}--> placeholder`);
     html = html.replace(`<!--${k}-->`, () => v);
   }
+  html = html.replace('<!--TRACK-->', () => roundTrack(num));
+  html = html.replace(/<!--N:(\w+)-->/g, (_, k) => { if (!(k in num)) throw new Error(`landing page asks for unknown number ${k}`); return String(num[k]); });
   writeFileSync(resolve(site, 'index.html'), html);
   writeFileSync(resolve(site, '.nojekyll'), '');
   return { dir: site, game };

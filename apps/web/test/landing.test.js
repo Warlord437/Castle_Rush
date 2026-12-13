@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import * as THREE from '../landing/vendor/three.module.min.js';
 import { buildKingdom, seeded } from '../landing/scene.js';
-import { buildSite, landingMap, quickRulesText } from '../../../tools/web/build.mjs';
+import { buildSite, landingMap, quickRulesText, quickNumbers, roundTrack } from '../../../tools/web/build.mjs';
 import { RULES } from '../../../packages/protocol/src/rules.generated.js';
 
 
@@ -51,4 +51,30 @@ test('the site has the intro page and the game, with the move texts taken from t
   assert.deepEqual([...hosts], ['github.com']);
   assert.ok(readFileSync(resolve(dir, 'landing.js'), 'utf8').includes("from './vendor/three.module.min.js'"));
   assert.ok(readFileSync(resolve(dir, 'play.html'), 'utf8').includes('id="homelink"'));
+});
+
+test('the picture guide takes its numbers from the rules card and stops the build if the wording moves', () => {
+  const card = RULES.rulesets.quick.card, n = quickNumbers(card);
+  assert.deepEqual([n.rounds, n.attack, n.claimNeutral, n.claimOwned, n.fortCost, n.fort, n.defOwned, n.defStrong, n.defFort], [12, 2, 1, 2, 1, 2, 1, 2, 3]);
+  assert.deepEqual([n.s1, n.s2, n.s3, n.tilesPer, n.village, n.throne, n.throneFrom, n.tieRound], [4, 8, 12, 2, 1, 2, 5, 9]);
+  assert.throws(() => quickNumbers(card.replace('A claim attacks at 2', 'A claim strikes at 2')), /the attack/);
+  const track = roundTrack(n);
+  assert.equal((track.match(/<li/g) ?? []).length, 12);
+  assert.equal((track.match(/class="score/g) ?? []).length, 3);
+  assert.equal((track.match(/×2/g) ?? []).length, 1);
+});
+
+test('the How to play section is pictures and short labels, with the exact rules folded away', async () => {
+  const dir = mkdtempSync(resolve(tmpdir(), 'fo-how-'));
+  await buildSite({ collect: '', dir });
+  const html = readFileSync(resolve(dir, 'index.html'), 'utf8');
+  const how = html.slice(html.indexOf('<section id="how"'), html.indexOf('<section id="why"'));
+  assert.ok(!/<!--/.test(how), 'every placeholder is filled');
+  for (const part of ['class="loop', 'class="moves', 'class="clash', 'class="track', 'class="formula', '<details class="exact">']) assert.ok(how.includes(part), part);
+  assert.equal((how.match(/<svg class="dia"/g) ?? []).length, 3);
+  const r = quickRulesText(RULES.rulesets.quick.card);
+  const folded = how.slice(how.indexOf('<details'));
+  assert.ok(folded.includes(r.claim.slice(0, 30)) && folded.includes(r.goal.slice(0, 30)), 'the exact rule sentences sit only in the folded part');
+  const visible = how.slice(0, how.indexOf('<details')).replace(/<[^>]+>/g, ' ');
+  assert.ok(!visible.includes(r.claim.slice(0, 30)), 'no long rules sentence in the picture part');
 });

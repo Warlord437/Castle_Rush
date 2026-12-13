@@ -676,9 +676,17 @@ function syncTour() {
   if (!box.hidden) {
     const el = s.el();
     if (el && typeof el.scrollIntoView === 'function' && tourShown !== tour.at) { tourShown = tour.at; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-    placeTour();
-    for (const ms of [120, 400, 800]) setTimeout(placeTour, ms);
+    followTour();
   }
+}
+/** Keep the spotlight on its target while the page scrolls to it. */
+function followTour() {
+  placeTour();
+  const raf = globalThis.requestAnimationFrame;
+  if (typeof raf !== 'function') { for (const ms of [120, 400, 800]) setTimeout(placeTour, ms); return; }
+  const until = Date.now() + 1200;
+  const step = () => { placeTour(); if (Date.now() < until) raf(step); };
+  raf(step);
 }
 let tourShown = -1;
 /** Cut a hole in the shade around the current target and set the note beside it. */
@@ -703,7 +711,7 @@ $('#tournext').addEventListener('click', () => { if (!tour) return; tour.at += 1
 $('#tourskip').addEventListener('click', endTour);
 $('#recap').addEventListener('close', syncTour);
 window.addEventListener?.('resize', placeTour);
-window.addEventListener?.('scroll', placeTour, { passive: true });
+document.addEventListener('scroll', placeTour, { passive: true, capture: true });
 
 // ---------- events ----------
 document.addEventListener('click', (e) => {
