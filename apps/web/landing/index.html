@@ -244,7 +244,7 @@ main, footer { position: relative; z-index: 1; }
 .road li { position: relative; text-align: center; padding: 0 6px; display: grid; justify-items: center; gap: 6px; }
 .road i { width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; gap: 0; background: var(--panel); border: 4px solid var(--line); position: relative; z-index: 1; }
 .road i svg { width: 34px; height: 34px; fill: var(--text2); }
-.road i svg.pair { width: 17px; }
+.road i svg.pair { width: 24px; height: 24px; }
 .road b { font-size: 15px; line-height: 1.3; }
 .road em { font-style: normal; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: var(--raised); color: var(--text2); }
 .road .done i { border-color: var(--spruce); } .road .done i svg { fill: #4fd1a5; } .road .done em { background: rgba(0,158,115,0.2); color: #4fd1a5; }
@@ -280,7 +280,8 @@ main, footer { position: relative; z-index: 1; }
   .road { grid-template-columns: 1fr; gap: 14px; }
   .road::before { left: 36px; right: auto; top: 10px; bottom: 10px; width: 6px; height: auto;
     background: linear-gradient(180deg, var(--spruce) 0 45%, var(--yew) 45% 55%, var(--line) 55%); }
-  .road li { grid-template-columns: 76px 1fr auto; text-align: left; align-items: center; gap: 14px; padding: 0; }
+  .road li { grid-template-columns: 76px 1fr auto; text-align: left; align-items: center; gap: 14px; padding: 0; justify-items: start; }
+  .road li em { justify-self: end; }
   .flow { grid-template-columns: 1fr; gap: 0; }
   .flow .gate { padding: 30px 0; min-width: 0; }
   .flow .gate::before, .flow .gate::after { left: 50%; right: auto; width: 4px; height: 24px; transform: translateX(-50%);
