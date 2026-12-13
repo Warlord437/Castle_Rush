@@ -26,7 +26,8 @@
     "sim": "node packages/engine/run_v1.js",
     "league": "node tools/league/cli.js",
     "replay": "node tools/dev/replay.mjs",
-    "test:determinism": "node --test packages/engine/test/determinism.test.js packages/engine/test/golden.test.js"
+    "test:determinism": "node --test packages/engine/test/determinism.test.js packages/engine/test/golden.test.js",
+    "rules": "node tools/rules/gen.mjs"
   },
   "devDependencies": {
     "typescript": "^6.0.2",

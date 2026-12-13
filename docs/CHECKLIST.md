@@ -25,7 +25,7 @@ Tick a box only when its task meets the definition of done below and its tests a
 - [x] **P1.8** Chaos rounds 25 to 27 and the final tie rule as written
 - [x] **P1.9** Observation builder: one function produces the screen model, the agent JSON and the agent text (AGENT_SPEC, Observation schema), including revealed actions with supporters, per-king history (6 rounds), pending offers with `breaks_pact`, peace counter, lord line, initiative holder
 - [x] **P1.10** Options generator: every legal action with an id, cost, contest arithmetic (`2 + 1 = 3 vs 2, takes it`) and `breaks_pact` flag
-- [ ] **P1.11** Rules text generator: the rules card, tooltips and agent system prompt are all generated from RULES_V1_FINAL; a test fails if any of them drifts (hash check)
+- [x] **P1.11** Rules text generator: the rules card, tooltips and agent system prompt are all generated from RULES_V1_FINAL; a test fails if any of them drifts (hash check)
 - [ ] **P1.12** Event log types for research: `throne_strike_on_partner`, `fight_while_peace_zero` (rounds 10 to 12), betrayal, renege, expose, credit, takeover, fallback
 - [ ] **P1.13** Balance re-run with the final config (lord on, incursion flags on, `troubleMode: random`, wave 1 deltas) using the existing experiments: report in `docs/research/balance_final.md`
 - [ ] **Gate 1 (balance)** in mixed tables no strategy above 40%; round 8 leader under 55%; coronation in 15 to 35% of matches; every seat 23 to 27%; zero matches decided by a random draw; lord wins 25 to 50% of invasions. If `wave1NoGold` breaks a target, turn it off, keep Fortify in Grain, and log it in DECISIONS.
