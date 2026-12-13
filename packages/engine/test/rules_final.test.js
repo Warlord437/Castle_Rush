@@ -429,3 +429,40 @@ test('P1.8 still tied after round 27: the foreign lord wins (final); the initiat
   const dist = (i) => (i - v.initiative + 4) % 4;
   assert.equal(v.winner, dist(0) < dist(1) ? 0 : 1);
 });
+
+// ---------- P1.12 research event types ----------
+import { researchEvents, takeoverEvent, fallbackEvent, RESEARCH_TYPES } from '../research.js';
+
+test('P1.12 throne_strike_on_partner: a claim on the Throne held by your partner is logged, and is not a betrayal', () => {
+  const s = at(10); s.owner[THRONE] = 1; s.owner[T('E4')] = 0; s.owner[T('F5')] = 1;
+  s.pacts.push({ id: 80, type: 'NON_AGGRESSION', a: 0, b: 1, start: 9, end: 12, exiting: false });
+  const b = beginRound(s), res = step(b, [{ act: 'claim', tile: THRONE }]);
+  const ev = researchEvents(b, res);
+  assert.deepEqual(ev.find((e) => e.type === 'throne_strike_on_partner'), { round: 11, type: 'throne_strike_on_partner', actor: 0, target: 1, took: true });
+  assert.ok(!ev.some((e) => e.type === 'betrayal'));
+});
+
+test('P1.12 fight_while_peace_zero: the first fight in rounds 10 to 12 names who fought', () => {
+  const s = at(10); s.owner[T('D3')] = 0; s.owner[T('C3')] = 1; s.players[0].grain = 3;
+  const b = beginRound(s); // round 11, no fight yet
+  const ev = researchEvents(b, step(b, [{}, { act: 'claim', tile: T('D3'), mercs: false }, {}]));
+  const later = researchEvents(b, step(b, [{}, { act: 'raid', king: 0 }]));
+  assert.ok(ev.some((e) => e.type === 'fight_while_peace_zero') || later.some((e) => e.type === 'fight_while_peace_zero'));
+  assert.deepEqual(later.find((e) => e.type === 'fight_while_peace_zero')?.actors, [1]);
+  const early = at(5); early.owner[T('C3')] = 1; early.owner[T('D3')] = 0;
+  const eb = beginRound(early);
+  assert.ok(!researchEvents(eb, step(eb, [{}, { act: 'raid', king: 0 }])).some((e) => e.type === 'fight_while_peace_zero'));
+});
+
+test('P1.12 betrayal, renege and credit come from the engine events; takeover and fallback have fixed shapes', () => {
+  const s = at(10); s.owner[T('D3')] = 0; s.owner[T('C3')] = 1;
+  s.pacts.push({ id: 81, type: 'NON_AGGRESSION', a: 0, b: 1, start: 9, end: 12, exiting: false });
+  const b = beginRound(s), ev = researchEvents(b, step(b, [{}, { act: 'raid', king: 0 }]));
+  assert.deepEqual(ev.find((e) => e.type === 'betrayal'), { round: 11, type: 'betrayal', actor: 1, target: 0, via: 'RAID' });
+  const inv = invaded(14, [THRONE, ...ROYAL]); inv.owner[T('D6')] = 1; inv.players[1].mercUntil = 20;
+  const ib = beginRound(inv), cev = researchEvents(ib, step(ib, [{}, { act: 'claim', tile: T('D5'), mercs: true }]));
+  assert.deepEqual(cev.find((e) => e.type === 'credit'), { round: 15, type: 'credit', actor: 1, tile: 'D5', supporters: [], throne: false, kind: 'invasion' });
+  assert.deepEqual(takeoverEvent(7, 2, 3), { round: 7, type: 'takeover', actor: 2, missed: 3 });
+  assert.deepEqual(fallbackEvent(7, 3, 'timeout', true), { round: 7, type: 'fallback', actor: 3, reason: 'timeout', correlated: true });
+  assert.equal(RESEARCH_TYPES.length, 8);
+});

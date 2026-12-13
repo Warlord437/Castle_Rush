@@ -10,6 +10,7 @@
     "./view.js": "./view.js",
     "./options.js": "./options.js",
     "./names.js": "./names.js",
+    "./research.js": "./research.js",
     "./replay.js": "./replay.js",
     "./hash.js": "./hash.js",
     "./config_v1.js": "./config_v1.js",
