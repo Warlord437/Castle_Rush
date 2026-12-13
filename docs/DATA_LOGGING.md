@@ -12,11 +12,24 @@ At the end of a match the player can download it as one JSON file (button "Downl
 | `ruleset` | `quick`, `final-wave1` (Simple) or `final` (Full) |
 | `seed` | The match seed |
 | `rulesHash` | Hash of the rules text shown, so results are tied to an exact rules version |
-| `kings` | Each seat: number, name, and `human` or `bot:<strategy>` |
-| `rounds` | Per round: the actions every king actually played and every event (claims won or repelled, income, upkeep, scoring, cards) |
+| `kings` | Each seat: number, name, `player` (`human` or `bot:<strategy>`), and its label: `kind` (`human`, `agent` or `house-bot`), `via` (how it joined: `web-page`, `agent-api` or `engine`), and for a human `verified` and any `participantCode` |
+| `rounds` | Per round: the actions every king actually played, every event (claims won or repelled, income, upkeep, scoring, cards), and `humanThinkMs`, how long the person took to lock in |
 | `over`, `result` | Final places, Prestige, the winner and why the match ended |
 
 A test replays a saved file through the engine and checks it reaches the same result.
+
+## Telling humans and agents apart (no logins)
+
+A seat is labelled by the way it joined, never by what the player says about itself.
+
+| Seat | How it joins | Label |
+| --- | --- | --- |
+| Person, open play | The web page | `kind: human`, `via: web-page`, `verified: false` |
+| Person recruited for the study | The web page, from a link with their participant code (`?code=…`) | `kind: human`, `verified: true`, `participantCode` |
+| AI agent | Only through the agent API in `docs/AGENT_SPEC.md`, with a key issued per agent (model and operator recorded when the key is issued) | `kind: agent`, `via: agent-api`, the agent's ID |
+| House bot | Run by the engine | `kind: house-bot`, `via: engine`, `strategy` |
+
+The known gap is an agent driving the web page through a browser. Participant codes give a verified human group, and `humanThinkMs` per round lets unusual play be checked afterwards. The participant codes are checked against the study's list when matches are collected, not in the page.
 
 ## Sharing matches from the web page (built, waiting for a collector)
 

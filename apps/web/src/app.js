@@ -240,8 +240,14 @@ $('#startform').addEventListener('submit', (e) => {
   newGame(rs);
   if (!store.get(`fo-help-seen-${rs}`)) { store.set(`fo-help-seen-${rs}`, '1'); openHelp(0); }
 });
+/** A participant code from the study link (?code=…), if any. */
+function participantCode() {
+  try { return new URLSearchParams(/** @type {any} */ (globalThis).location?.search ?? '').get('code') ?? undefined; } catch { return undefined; }
+}
+let roundShownAt = 0;
 function newGame(rs) {
-  game = new LocalGame({ ruleset: rs, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 });
+  game = new LocalGame({ ruleset: rs, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, participantCode: participantCode() });
+  roundShownAt = Date.now();
   ui = fresh(); rounds = []; changed = new Set(); shared = false;
   const line = $('#sharestatus');
   if (line) line.hidden = true;
@@ -564,7 +570,8 @@ function endRound() {
   const meB = v.kings.find((k) => k.you);
   const was = { grain: meB.grain, gold: meB.gold ?? 0, prestige: meB.prestige, tiles: meB.tiles, move: summary(v) };
   const before = new Map(v.board.tiles.map((t) => [t.tile, t.owner]));
-  game.play(draftAction(v));
+  game.play(draftAction(v), { thinkMs: Date.now() - roundShownAt });
+  roundShownAt = Date.now();
   shareMatch();
   const nv = game.view();
   changed = new Set(nv.board.tiles.filter((t) => before.get(t.tile) !== t.owner).map((t) => t.tile));

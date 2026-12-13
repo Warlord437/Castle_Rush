@@ -19,8 +19,10 @@ export const RULESETS = {
 export const HOUSE = ['expander', 'raider', 'diplomat', 'betrayer', 'throneRusher'];
 
 export class LocalGame {
-  /** @param {{ ruleset?: keyof typeof RULESETS | string, seed?: number, seat?: number, bots?: string[] }} [o] */
+  /** @param {{ ruleset?: keyof typeof RULESETS | string, seed?: number, seat?: number, bots?: string[], participantCode?: string }} [o] */
   constructor(o = {}) {
+    // A study participant's code (from the link they were given). Not a login: it only marks the seat as a recruited person.
+    this.participantCode = /^[A-Za-z0-9-]{4,32}$/.test(o.participantCode ?? '') ? o.participantCode : null;
     this.ruleset = o.ruleset && CONFIGS[o.ruleset] ? o.ruleset : 'quick';
     this.config = CONFIGS[this.ruleset];
     this.seed = (o.seed ?? 1) >>> 0;
@@ -30,7 +32,7 @@ export class LocalGame {
     this.bots = [0, 1, 2, 3].map((i) => (i === this.me ? null : o.bots?.[i] ?? pool.pop() ?? 'expander'));
     this.mems = [0, 1, 2, 3].map(() => ({}));
     this.rngs = [0, 1, 2, 3].map((i) => new Rng((this.seed * 131 + i * 7 + 1) >>> 0));
-    /** @type {{ round: number, revealed: any[], events: any[] }[]} */
+    /** @type {{ round: number, revealed: any[], events: any[], humanThinkMs?: number }[]} */
     this.log = [];
     this.revealed = [];
     this.state = beginRound(createMatch({ config: this.config, seed: this.seed }));
@@ -48,14 +50,16 @@ export class LocalGame {
   /**
    * Resolve the round with your action. Bots decide from the same observation they would get anywhere.
    * @param {any} action engine action: { act, tile?, king?, ... , signal?, accept?, wedding? }
+   * @param {{ thinkMs?: number }} [meta] how long the person took to lock in, measured by the page
    */
-  play(action) {
+  play(action, meta = {}) {
     if (this.over) return null;
     const s = this.state;
     const acts = [0, 1, 2, 3].map((i) => (i === this.me ? action ?? { act: 'wait' } : botForMode(this.bots[i], this.config)(observe(s, i), this.mems[i], this.rngs[i])));
     const res = step(s, acts);
     this.revealed = res.effective;
-    this.log.push({ round: s.round, revealed: res.effective, events: res.events });
+    const t = Number(meta.thinkMs);
+    this.log.push({ round: s.round, revealed: res.effective, events: res.events, ...(Number.isFinite(t) && t >= 0 ? { humanThinkMs: Math.min(Math.round(t), 86400000) } : {}) });
     this.state = res.state.over ? res.state : beginRound(res.state);
     return res;
   }
@@ -78,7 +82,11 @@ export class LocalGame {
   record() {
     return {
       format: 'frontier-outpost-match/v1', ruleset: this.ruleset, seed: this.seed, rulesHash: this.view().rulesHash,
-      kings: NAMES.slice(0, 4).map((name, i) => ({ seat: i, name, player: i === this.me ? 'human' : `bot:${this.bots[i]}` })),
+      // Each seat is labelled by how it joined, never by what it says about itself: the web page gives a human seat,
+      // the engine runs the house bots, and (with the agent server) the agent API gives an agent seat.
+      kings: NAMES.slice(0, 4).map((name, i) => (i === this.me
+        ? { seat: i, name, player: 'human', kind: 'human', via: 'web-page', verified: !!this.participantCode, ...(this.participantCode ? { participantCode: this.participantCode } : {}) }
+        : { seat: i, name, player: `bot:${this.bots[i]}`, kind: 'house-bot', via: 'engine', strategy: this.bots[i] })),
       rounds: this.log, over: this.over, result: this.over ? this.result() : null,
     };
   }

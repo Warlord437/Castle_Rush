@@ -85,8 +85,26 @@ test('a finished match exports as one JSON record that replays to the same resul
   const rec = JSON.parse(JSON.stringify(g.record()));
   assert.equal(rec.format, 'frontier-outpost-match/v1');
   assert.equal(rec.kings.filter((k) => k.player === 'human').length, 1);
+  assert.deepEqual(rec.kings.map((k) => k.kind).sort(), ['house-bot', 'house-bot', 'house-bot', 'human']);
+  const me = rec.kings.find((k) => k.kind === 'human');
+  assert.equal(me.via, 'web-page');
+  assert.equal(me.verified, false, 'open play is an unverified human');
+  assert.ok(rec.kings.filter((k) => k.kind === 'house-bot').every((k) => k.via === 'engine' && k.strategy));
   assert.equal(rec.rounds.length, g.log.length);
   const h = new LocalGame({ ruleset: rec.ruleset, seed: rec.seed });
   for (const r of rec.rounds) h.play(r.revealed[h.me]);
   assert.deepEqual(h.result(), rec.result);
+});
+
+test('a study link marks the human seat as verified, and the page records thinking time', () => {
+  const g = new LocalGame({ ruleset: 'quick', seed: 3, participantCode: 'STUDY-0042' });
+  g.play({ act: 'harvest' }, { thinkMs: 5321.4 });
+  g.play({ act: 'harvest' });
+  const rec = g.record();
+  const me = rec.kings.find((k) => k.kind === 'human');
+  assert.equal(me.verified, true);
+  assert.equal(me.participantCode, 'STUDY-0042');
+  assert.equal(rec.rounds[0].humanThinkMs, 5321);
+  assert.equal('humanThinkMs' in rec.rounds[1], false);
+  for (const bad of ['', 'x', 'a b c d', '<script>', 'A'.repeat(40)]) assert.equal(new LocalGame({ participantCode: bad }).participantCode, null);
 });
