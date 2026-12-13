@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import * as THREE from '../landing/vendor/three.module.min.js';
 import { buildKingdom, seeded } from '../landing/scene.js';
-import { buildSite, landingMap, quickRulesText, quickNumbers, roundTrack } from '../../../tools/web/build.mjs';
+import { buildSite, landingMap, quickRulesText, quickNumbers, roundTrack, miniTable } from '../../../tools/web/build.mjs';
 import { RULES } from '../../../packages/protocol/src/rules.generated.js';
 
 
@@ -77,4 +77,24 @@ test('the How to play section is pictures and short labels, with the exact rules
   assert.ok(folded.includes(r.claim.slice(0, 30)) && folded.includes(r.goal.slice(0, 30)), 'the exact rule sentences sit only in the folded part');
   const visible = how.slice(0, how.indexOf('<details')).replace(/<[^>]+>/g, ' ');
   assert.ok(!visible.includes(r.claim.slice(0, 30)), 'no long rules sentence in the picture part');
+});
+
+test('the research, roadmap and data parts are pictures with short labels, not paragraphs', async () => {
+  const t = miniTable('pa?a');
+  assert.equal((t.match(/class="seat /g) ?? []).length, 4);
+  assert.deepEqual([...t.matchAll(/href="#(g-\w+)"/g)].map((m) => m[1]), ['g-person', 'g-agent', 'g-unknown', 'g-agent']);
+  assert.throws(() => miniTable('pax'), /bad table code/);
+  const n = quickNumbers(RULES.rulesets.quick.card);
+  assert.deepEqual([n.kings, n.tiles], [4, 81]);
+  const dir = mkdtempSync(resolve(tmpdir(), 'fo-why-'));
+  await buildSite({ collect: '', dir });
+  const html = readFileSync(resolve(dir, 'index.html'), 'utf8');
+  assert.ok(!/<!--/.test(html.slice(html.indexOf('<main>'), html.indexOf('</main>'))), 'every placeholder in the page body is filled');
+  for (const id of ['why', 'now', 'data']) {
+    const part = html.slice(html.indexOf(`<section id="${id}"`)), sec = part.slice(0, part.indexOf('</section>'));
+    const words = sec.replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, '\n').split('\n').map((x) => x.trim()).filter(Boolean);
+    assert.ok(words.every((w) => w.split(/\s+/).length <= 16), `${id}: every label is short`);
+  }
+  assert.equal((html.match(/class="tbl"/g) ?? []).length, 7);
+  assert.ok(html.includes('data-to="81"') && html.includes('data-to="12"'));
 });

@@ -74,17 +74,6 @@ h2 { font-size: clamp(28px, 4vw, 40px); margin: 0 0 12px; letter-spacing: -0.01e
 .steps .card { position: relative; }
 .steps .card::before { counter-increment: s; content: counter(s); position: absolute; top: 18px; right: 20px; font-size: 40px; font-weight: 800; color: var(--line); }
 .goal { margin-top: 18px; padding: 16px 20px; border-left: 4px solid var(--gold); background: var(--panel); border-radius: 0 12px 12px 0; color: var(--text); }
-.split { display: grid; gap: 28px; grid-template-columns: 1.2fr 1fr; align-items: start; }
-@media (max-width: 820px) { .split { grid-template-columns: 1fr; } }
-.q { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
-.q li { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px 16px 54px; position: relative; }
-.q li svg { position: absolute; left: 16px; top: 17px; width: 24px; height: 24px; fill: var(--gold); }
-.q li b { display: block; }
-.q li span { color: var(--text2); }
-.status { display: grid; gap: 12px; }
-.row { display: flex; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
-.dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-.now { background: var(--spruce); } .next { background: var(--yew); } .later { background: var(--line); }
 .final { text-align: center; }
 .final .btn.go { margin-top: 8px; }
 /* How to play: picture guide */
@@ -186,12 +175,139 @@ h3.ig { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; colo
   .vs li.vsh { padding: 0 12px; }
   .track { grid-template-columns: repeat(6, 1fr); }
 }
+/* ---------- fun look ---------- */
+body { background-color: var(--bg); background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.045) 1px, transparent 0); background-size: 28px 28px; }
+h1, h2, h3, h4, .big-line, .stats b, .btn { font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif; }
+main h2 { display: inline-block; position: relative; padding-bottom: 12px; }
+main h2::after { content: ""; position: absolute; left: 0; bottom: 0; width: 120px; height: 6px; border-radius: 6px;
+  background: linear-gradient(90deg, var(--oak) 0 25%, var(--yew) 25% 50%, var(--spruce) 50% 75%, var(--rowan) 75%); }
+.final h2::after { left: 50%; transform: translateX(-50%); }
+main h2 + * { margin-top: 18px; }
+.btn { box-shadow: 0 4px 0 rgba(0,0,0,0.45); }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.45); }
+.btn.go { box-shadow: 0 5px 0 #9a6e12, 0 12px 30px rgba(242,193,78,0.3); }
+.btn.go:active { box-shadow: 0 1px 0 #9a6e12; }
+.mv, .qcard, .loop li { transition: transform .25s cubic-bezier(.3,1.6,.5,1), border-color .2s; }
+.mv:hover, .qcard:hover, .loop li:hover { transform: translateY(-4px) rotate(-0.6deg); border-color: var(--gold); }
+.mv:nth-child(1), .qcard:nth-child(4n+1) { border-top: 4px solid var(--oak); }
+.mv:nth-child(2), .qcard:nth-child(4n+2) { border-top: 4px solid var(--yew); }
+.mv:nth-child(3), .qcard:nth-child(4n+3) { border-top: 4px solid var(--spruce); }
+.qcard:nth-child(4n) { border-top: 4px solid var(--rowan); }
+.float { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.float svg { position: absolute; left: var(--x); top: var(--y); width: 34px; height: 34px; fill: var(--c); opacity: 0.13; animation: drift var(--d) ease-in-out infinite alternate; }
+@keyframes drift { 0% { transform: translate(0,0) rotate(-12deg); } 50% { transform: translate(18px,-26px) rotate(10deg); } 100% { transform: translate(-14px,14px) rotate(-4deg); } }
+main, footer { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .float svg { animation: none; } .mv:hover, .qcard:hover, .loop li:hover { transform: none; } }
+/* numbers strip */
+.stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding-top: 8px !important; padding-bottom: 8px !important; }
+.stats div { background: var(--panel); border: 1px solid var(--line); border-bottom: 4px solid var(--c); border-radius: 16px; padding: 14px 8px; text-align: center; }
+.stats b { display: block; font-size: clamp(30px, 5vw, 46px); line-height: 1.05; color: var(--c); font-weight: 900; }
+.stats span { color: var(--text2); font-size: 14px; }
+.js .stats:not(.in) div { opacity: 0; transform: translateY(16px) scale(.92); }
+.js .stats div { transition: all .5s cubic-bezier(.3,1.5,.5,1); }
+.js .stats div:nth-child(2) { transition-delay: .08s; } .js .stats div:nth-child(3) { transition-delay: .16s; } .js .stats div:nth-child(4) { transition-delay: .24s; } .js .stats div:nth-child(5) { transition-delay: .32s; }
+/* why */
+.big-line { font-size: clamp(26px, 4.2vw, 44px); font-weight: 900; margin: 0 0 6px; line-height: 1.15; }
+.big-line span { color: var(--rowan); }
+.kinds { margin: 0 0 18px; }
+.kinds svg { width: 18px; height: 18px; fill: var(--text); }
+.qs { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.qcard { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 18px 16px; }
+.qcard h3 { margin: 0 0 12px; font-size: 19px; line-height: 1.3; }
+.cmp { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.cmp figure { margin: 0; text-align: center; flex: 1; max-width: 132px; }
+.cmp figcaption { color: var(--text2); font-size: 13px; font-weight: 600; }
+.vs-dot { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--raised); color: var(--gold); font-size: 13px; font-weight: 900; }
+.tbl { width: 100%; height: auto; display: block; }
+.tbl .board { fill: var(--raised); stroke: var(--line); stroke-width: 2; }
+.tbl .mid { fill: var(--gold); opacity: 0.55; }
+.tbl .seat { stroke-width: 2.5; }
+.tbl .oak { fill: rgba(86,180,233,0.28); stroke: var(--oak); } .tbl .yew { fill: rgba(230,159,0,0.28); stroke: var(--yew); }
+.tbl .spruce { fill: rgba(0,158,115,0.3); stroke: var(--spruce); } .tbl .rowan { fill: rgba(204,121,167,0.28); stroke: var(--rowan); }
+.tbl .gl { fill: var(--text); }
+.js .qs .tbl .seat, .js .qs .tbl .gl { transition: transform .5s cubic-bezier(.3,1.6,.5,1); transform-box: fill-box; transform-origin: center; }
+.js .qs:not(.in) .tbl .seat, .js .qs:not(.in) .tbl .gl { transform: scale(0); }
+.js .qs .tbl :nth-child(n+5) { transition-delay: .1s; } .js .qs .tbl :nth-child(n+7) { transition-delay: .2s; } .js .qs .tbl :nth-child(n+9) { transition-delay: .3s; }
+.watch { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 14px; margin: 12px 0 0; color: var(--text2); font-size: 14px; }
+.watch svg { width: 18px; height: 18px; fill: var(--gold); vertical-align: -4px; margin-right: 2px; }
+.pipe { list-style: none; padding: 0; margin: 4px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pipe li { text-align: center; position: relative; font-size: 13px; color: var(--text2); font-weight: 600; }
+.pipe i { width: 50px; height: 50px; margin: 0 auto 6px; border-radius: 14px; display: grid; place-items: center; background: var(--raised); border: 2px solid var(--line); }
+.pipe li:last-child i { border-color: var(--spruce); }
+.pipe i svg { width: 26px; height: 26px; fill: var(--gold); }
+.pipe li:not(:last-child)::after { content: ""; position: absolute; top: 24px; right: -14px; width: 20px; height: 3px; border-radius: 3px; background: var(--gold); opacity: .7; }
+.tiny-note { margin: 12px 0 0; text-align: center; color: var(--text2); font-size: 13px; }
+/* roadmap */
+.road { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; position: relative; }
+.road::before { content: ""; position: absolute; left: 10%; right: 10%; top: 35px; height: 6px; border-radius: 6px;
+  background: linear-gradient(90deg, var(--spruce) 0 45%, var(--yew) 45% 55%, var(--line) 55%); }
+.road li { position: relative; text-align: center; padding: 0 6px; display: grid; justify-items: center; gap: 6px; }
+.road i { width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; gap: 0; background: var(--panel); border: 4px solid var(--line); position: relative; z-index: 1; }
+.road i svg { width: 34px; height: 34px; fill: var(--text2); }
+.road i svg.pair { width: 17px; }
+.road b { font-size: 15px; line-height: 1.3; }
+.road em { font-style: normal; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: var(--raised); color: var(--text2); }
+.road .done i { border-color: var(--spruce); } .road .done i svg { fill: #4fd1a5; } .road .done em { background: rgba(0,158,115,0.2); color: #4fd1a5; }
+.road .next i { border-color: var(--yew); animation: beacon 2s ease-in-out infinite; } .road .next i svg { fill: var(--yew); } .road .next em { background: rgba(230,159,0,0.2); color: var(--yew); }
+@keyframes beacon { 0%,100% { box-shadow: 0 0 0 0 rgba(230,159,0,0.45); } 50% { box-shadow: 0 0 0 14px rgba(230,159,0,0); } }
+.js .road:not(.in) li { opacity: 0; transform: translateY(18px); }
+.js .road li { transition: all .5s cubic-bezier(.3,1.4,.5,1); }
+.js .road li:nth-child(2) { transition-delay: .1s; } .js .road li:nth-child(3) { transition-delay: .2s; } .js .road li:nth-child(4) { transition-delay: .3s; } .js .road li:nth-child(5) { transition-delay: .4s; }
+/* data flow */
+.flow { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0; margin-top: 8px; }
+.flow .node, .flow .gate { display: grid; justify-items: center; text-align: center; gap: 4px; }
+.flow .node { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 12px; }
+.flow .node svg { width: 76px; height: 57px; }
+.flow .node span, .flow .gate span { color: var(--text2); font-size: 14px; }
+.browser rect, .browser path { fill: none; stroke: var(--oak); stroke-width: 3; } .browser circle { fill: var(--oak); } .browser use { fill: var(--oak); }
+.dataset ellipse, .dataset path { fill: none; stroke: var(--spruce); stroke-width: 3; }
+.flow .gate { position: relative; padding: 0 28px; min-width: 210px; }
+.flow .gate::before, .flow .gate::after { content: ""; position: absolute; top: 22px; width: 26px; height: 4px; border-radius: 4px;
+  background: repeating-linear-gradient(90deg, var(--gold) 0 6px, transparent 6px 10px); }
+.flow .gate::before { left: 0; } .flow .gate::after { right: 0; }
+.flow .box { width: 46px; height: 46px; border-radius: 12px; border: 3px solid var(--gold); display: grid; place-items: center; background: rgba(242,193,78,0.12); }
+.flow .box svg { width: 28px; height: 28px; fill: var(--gold); }
+.js .flow:not(.in) .box svg { transform: scale(0); }
+.js .flow .box svg { transition: transform .45s cubic-bezier(.3,1.8,.5,1) .5s; }
+.nopes { list-style: none; padding: 0; margin: 18px 0 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.nopes li { display: inline-flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px 8px 10px; font-weight: 600; }
+.nopes svg { width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: rgba(204,121,167,0.2); fill: #e7a3c8; }
+@media (max-width: 820px) {
+  .stats { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .stats div { padding: 10px 2px; border-radius: 12px; }
+  .stats span { font-size: 11px; }
+  .qs { grid-template-columns: 1fr; }
+  .road { grid-template-columns: 1fr; gap: 14px; }
+  .road::before { left: 36px; right: auto; top: 10px; bottom: 10px; width: 6px; height: auto;
+    background: linear-gradient(180deg, var(--spruce) 0 45%, var(--yew) 45% 55%, var(--line) 55%); }
+  .road li { grid-template-columns: 76px 1fr auto; text-align: left; align-items: center; gap: 14px; padding: 0; }
+  .flow { grid-template-columns: 1fr; gap: 0; }
+  .flow .gate { padding: 30px 0; min-width: 0; }
+  .flow .gate::before, .flow .gate::after { left: 50%; right: auto; width: 4px; height: 24px; transform: translateX(-50%);
+    background: repeating-linear-gradient(180deg, var(--gold) 0 6px, transparent 6px 10px); }
+  .flow .gate::before { top: 2px; } .flow .gate::after { top: auto; bottom: 2px; }
+  .float svg { width: 26px; height: 26px; }
+}
 footer { border-top: 1px solid var(--line); color: var(--text2); font-size: 14px; }
 footer div { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 </style>
 </head>
 <body>
 <div hidden><!--SPRITE--></div>
+<svg hidden aria-hidden="true">
+  <symbol id="g-person" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.2"/><path d="M3.5 22c0-5 3.8-8.2 8.5-8.2s8.5 3.2 8.5 8.2z"/></symbol>
+  <symbol id="g-agent" viewBox="0 0 24 24"><rect x="11" y="1.5" width="2" height="5"/><circle cx="12" cy="2.2" r="1.8"/><path fill-rule="evenodd" d="M7 6.5h10a3.5 3.5 0 0 1 3.5 3.5v8A3.5 3.5 0 0 1 17 21.5H7A3.5 3.5 0 0 1 3.5 18v-8A3.5 3.5 0 0 1 7 6.5zM9.2 11a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zm5.6 0a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4zM8.5 16.5v1.6h7v-1.6z"/><rect x="1" y="11" width="2" height="5" rx="1"/><rect x="21" y="11" width="2" height="5" rx="1"/></symbol>
+  <symbol id="g-unknown" viewBox="0 0 24 24"><path d="M12 2.5c3.6 0 6.3 2.3 6.3 5.6 0 2.6-1.6 3.9-3 4.9-1.2.9-1.8 1.4-1.8 2.8v.8h-3.2v-1c0-2.4 1.1-3.5 2.5-4.5 1.2-.9 2.1-1.5 2.1-3 0-1.5-1.2-2.6-2.9-2.6-1.8 0-3 1.2-3.1 3H5.7C5.8 5 8.4 2.5 12 2.5zM10.2 19h3.4v3.4h-3.4z"/></symbol>
+</svg>
+<div class="float" aria-hidden="true">
+  <svg style="--x:6%;--y:30%;--d:19s;--c:var(--oak)"><use href="#i-crown"/></svg>
+  <svg style="--x:88%;--y:18%;--d:23s;--c:var(--yew)"><use href="#i-grain"/></svg>
+  <svg style="--x:14%;--y:62%;--d:27s;--c:var(--spruce)"><use href="#i-castle"/></svg>
+  <svg style="--x:80%;--y:55%;--d:21s;--c:var(--rowan)"><use href="#i-prestige"/></svg>
+  <svg style="--x:48%;--y:86%;--d:25s;--c:var(--gold)"><use href="#i-fortify"/></svg>
+  <svg style="--x:93%;--y:82%;--d:29s;--c:var(--oak)"><use href="#g-agent"/></svg>
+  <svg style="--x:3%;--y:90%;--d:24s;--c:var(--yew)"><use href="#g-person"/></svg>
+</div>
 <header class="hero">
   <div class="stage">
     <canvas id="stage" aria-hidden="true"></canvas>
@@ -215,6 +331,13 @@ footer div { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; fl
   </div>
 </header>
 <main>
+  <section class="stats anim" aria-label="The game in numbers">
+    <div style="--c:var(--oak)"><b class="count" data-to="<!--N:kings-->"><!--N:kings--></b><span>kings</span></div>
+    <div style="--c:var(--yew)"><b class="count" data-to="<!--N:tiles-->"><!--N:tiles--></b><span>tiles</span></div>
+    <div style="--c:var(--spruce)"><b class="count" data-to="<!--N:rounds-->"><!--N:rounds--></b><span>rounds</span></div>
+    <div style="--c:var(--rowan)"><b class="count" data-to="1">1</b><span>Throne</span></div>
+    <div style="--c:var(--gold)"><b class="count" data-to="0">0</b><span>sign-ups</span></div>
+  </section>
   <section id="how" class="reveal">
     <h2>How to play</h2>
     <ul class="pills">
@@ -296,30 +419,60 @@ footer div { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; fl
     </details>
   </section>
   <section id="why" class="reveal">
-    <div class="split">
-      <div>
-        <h2>Why this game exists</h2>
-        <p class="sub">Frontier Outpost is a research game. Cooperation pays in it, and so does betrayal. That makes it a small, repeatable place to watch how people and AI agents treat each other when both choices are on the table.</p>
-        <ul class="q">
-          <li><svg><use href="#i-pact"/></svg><b>Do people and agents play differently?</b><span>Compare matches of people only, agents only, and people with agents, from the same rules and the same board.</span></li>
-          <li><svg><use href="#i-info"/></svg><b>Does knowing who is an AI change things?</b><span>Run the same match with the kings labelled and unlabelled, and see whether trust, pacts and betrayals shift.</span></li>
-          <li><svg><use href="#i-raid"/></svg><b>Do agents act differently when a person is watching?</b><span>Compare agent behaviour with and without a human king at the table.</span></li>
-          <li><svg><use href="#i-log"/></svg><b>Measured from moves, not opinions</b><span>Every finding comes from logged moves and results, which anyone can replay, not from a model grading the players.</span></li>
-        </ul>
-      </div>
-      <div>
-        <h2>Where it is now</h2>
-        <p class="sub">The game is playable today. The research parts arrive in steps.</p>
-        <div class="status">
-          <div class="row"><i class="dot now"></i><span><b>Now:</b> play against three scripted house kings in your browser.</span></div>
-          <div class="row"><i class="dot now"></i><span><b>Now:</b> share a finished match for research, only if you tick the box.</span></div>
-          <div class="row"><i class="dot next"></i><span><b>Next:</b> live matches where people and AI agents sit at one table.</span></div>
-          <div class="row"><i class="dot later"></i><span><b>Later:</b> an open connection so anyone can bring their own agent, then the study.</span></div>
-        </div>
-        <h2 style="margin-top:36px">Your data</h2>
-        <p class="sub">No account and no sign-up. Nothing leaves your browser unless you tick “Share my match for research” before a game. A shared match holds the moves and a random player id, never your name or email.</p>
-      </div>
+    <h2>Why this game exists</h2>
+    <p class="big-line">Cooperation pays. <span>So does betrayal.</span></p>
+    <p class="sub">A small, repeatable place to watch how people and AI agents treat each other.</p>
+    <div class="legend kinds"><span><svg><use href="#g-person"/></svg>Person</span><span><svg><use href="#g-agent"/></svg>AI agent</span><span><svg><use href="#g-unknown"/></svg>Hidden</span></div>
+    <div class="qs anim">
+      <article class="qcard">
+        <h3>Do people and agents play differently?</h3>
+        <div class="cmp"><figure><!--T:pppp--><figcaption>People</figcaption></figure><b class="vs-dot">vs</b><figure><!--T:aaaa--><figcaption>Agents</figcaption></figure><b class="vs-dot">vs</b><figure><!--T:papa--><figcaption>Mixed</figcaption></figure></div>
+      </article>
+      <article class="qcard">
+        <h3>Does knowing who is an AI change things?</h3>
+        <div class="cmp"><figure><!--T:papa--><figcaption>Labels on</figcaption></figure><b class="vs-dot">vs</b><figure><!--T:????--><figcaption>Labels off</figcaption></figure></div>
+        <p class="watch"><svg><use href="#i-pact"/></svg>Trust <svg><use href="#i-deal"/></svg>Pacts <svg><use href="#i-oath-broken"/></svg>Betrayals</p>
+      </article>
+      <article class="qcard">
+        <h3>Do agents act differently when a person is watching?</h3>
+        <div class="cmp"><figure><!--T:aaaa--><figcaption>Agents alone</figcaption></figure><b class="vs-dot">vs</b><figure><!--T:aaap--><figcaption>A person joins</figcaption></figure></div>
+      </article>
+      <article class="qcard">
+        <h3>Measured from moves, not opinions</h3>
+        <ol class="pipe">
+          <li><i><svg><use href="#i-claim"/></svg></i><span>Every move</span></li>
+          <li><i><svg><use href="#i-log"/></svg></i><span>Logged</span></li>
+          <li><i><svg><use href="#i-history"/></svg></i><span>Anyone can replay</span></li>
+          <li><i><svg><use href="#i-check"/></svg></i><span>Findings</span></li>
+        </ol>
+        <p class="tiny-note">No model grades the players.</p>
+      </article>
     </div>
+  </section>
+
+  <section id="now" class="reveal">
+    <h2>Where it is now</h2>
+    <ol class="road anim">
+      <li class="done"><i><svg><use href="#i-crown"/></svg></i><b>Play the house kings</b><em>Live</em></li>
+      <li class="done"><i><svg><use href="#i-log"/></svg></i><b>Share matches for research</b><em>Live</em></li>
+      <li class="next"><i><svg class="pair"><use href="#g-person" x="0" width="12" height="24"/></svg><svg><use href="#g-agent"/></svg></i><b>People and agents at one table</b><em>Next</em></li>
+      <li class="later"><i><svg><use href="#g-agent"/></svg></i><b>Bring your own agent</b><em>Later</em></li>
+      <li class="later"><i><svg><use href="#i-info"/></svg></i><b>The study</b><em>Later</em></li>
+    </ol>
+  </section>
+
+  <section id="data" class="reveal">
+    <h2>Your data</h2>
+    <div class="flow anim">
+      <div class="node"><svg viewBox="0 0 64 48" class="browser" aria-hidden="true"><rect x="2" y="2" width="60" height="44" rx="6"/><path d="M2 12h60"/><circle cx="9" cy="7" r="1.8"/><circle cx="15" cy="7" r="1.8"/><circle cx="21" cy="7" r="1.8"/><use href="#i-castle" x="22" y="18" width="20" height="20"/></svg><b>Your match</b><span>stays in your browser</span></div>
+      <div class="gate"><span class="box"><svg><use href="#i-check"/></svg></span><b>Only if you tick</b><span>“Share my match for research”</span></div>
+      <div class="node"><svg viewBox="0 0 64 48" class="dataset" aria-hidden="true"><ellipse cx="32" cy="9" rx="22" ry="6"/><path d="M10 9v28c0 3.3 9.8 6 22 6s22-2.7 22-6V9"/><path d="M10 23c0 3.3 9.8 6 22 6s22-2.7 22-6"/></svg><b>Research data</b><span>moves and a random id</span></div>
+    </div>
+    <ul class="nopes">
+      <li><svg><use href="#i-close"/></svg>No account</li>
+      <li><svg><use href="#i-close"/></svg>No sign-up</li>
+      <li><svg><use href="#i-close"/></svg>Never your name or email</li>
+    </ul>
   </section>
   <section class="final reveal">
     <h2>Ready to take the Throne?</h2>
@@ -334,7 +487,16 @@ footer div { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; fl
 (function () {
   if (!('IntersectionObserver' in window)) return;
   document.documentElement.classList.add('js');
-  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: 0.12 });
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function countUp(root) {
+    if (still) return;
+    root.querySelectorAll('.count').forEach(function (b) {
+      var to = +b.getAttribute('data-to'), t0 = performance.now();
+      if (!to) return;
+      (function tick(t) { var k = Math.min(1, (t - t0) / 1100); b.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); })(t0);
+    });
+  }
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); countUp(e.target); io.unobserve(e.target); } }); }, { threshold: 0.12 });
   document.querySelectorAll('.reveal, .anim').forEach(function (el) { io.observe(el); });
 })();
 </script>

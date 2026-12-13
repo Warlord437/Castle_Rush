@@ -80,6 +80,9 @@ export function quickRulesText(card) {
 export function quickNumbers(card) {
   const get = (re, what) => { const m = card.match(re); if (!m) throw new Error(`rules card no longer says ${what}`); return m.slice(1).map(Number); };
   const [rounds] = get(/for (\d+) rounds/, 'how many rounds');
+  const [size, size2] = get(/The board is (\d+) by (\d+)/, 'the board size');
+  const words = { Two: 2, Three: 3, Four: 4, Five: 5, Six: 6 }, kw = card.match(/(\w+) kings share one kingdom/)?.[1];
+  if (!kw || !(kw in words)) throw new Error('rules card no longer says how many kings');
   const [claimNeutral, claimOwned] = get(/costs (\d+) Grain if neutral and (\d+) Grain if another king/, 'what a claim costs');
   const [fortCost, fort] = get(/Fortify one of your tiles for (\d+) Grain\. It defends at (\d+) more/, 'what Fortify does');
   if (!/Harvest for free, and your linked tiles pay twice/.test(card)) throw new Error('rules card no longer says Harvest pays twice');
@@ -93,7 +96,20 @@ export function quickNumbers(card) {
   const [throne, throneFrom] = get(/Holding the Throne at the end of a round scores (\d+), from round (\d+) on/, 'what the Throne scores');
   if (perPoint !== 1) throw new Error('the picture guide assumes 1 Prestige per group of tiles');
   if (s3 !== rounds) throw new Error('the picture guide assumes the last score is on the last round');
-  return { rounds, claimNeutral, claimOwned, fortCost, fort, harvest: 2, harvestPay: pay * 2, attack, defNeutral: 0, defOwned, defStrong, defFort: defOwned + fort, tieRound, s1, s2, s3, tilesPer, village, throne, throneFrom };
+  return { rounds, kings: words[kw], tiles: size * size2, claimNeutral, claimOwned, fortCost, fort, harvest: 2, harvestPay: pay * 2, attack, defNeutral: 0, defOwned, defStrong, defFort: defOwned + fort, tieRound, s1, s2, s3, tilesPer, village, throne, throneFrom };
+}
+
+/**
+ * A small round table seen from above, four seats, each a person (p), an agent (a) or unknown (?),
+ * for the research pictures. `code` is four of those letters, read clockwise from the top.
+ */
+export function miniTable(code) {
+  if (!/^[pa?]{4}$/.test(code)) throw new Error(`bad table code ${code}`);
+  const at = [[60, 16], [104, 60], [60, 104], [16, 60]], seat = ['oak', 'yew', 'spruce', 'rowan'];
+  const glyph = { p: 'g-person', a: 'g-agent', '?': 'g-unknown' };
+  const seats = [...code].map((c, i) => { const [x, y] = at[i];
+    return `<circle class="seat ${seat[i]}" cx="${x}" cy="${y}" r="15"/><use href="#${glyph[c]}" class="gl" x="${x - 10}" y="${y - 10}" width="20" height="20"/>`; }).join('');
+  return `<svg class="tbl" viewBox="0 0 120 120" aria-hidden="true"><circle class="board" cx="60" cy="60" r="30"/><use href="#i-crown" class="mid" x="50" y="50" width="20" height="20"/>${seats}</svg>`;
 }
 
 /** The round track under "How you win": one cell a round, a star on the scoring rounds. */
@@ -135,6 +151,7 @@ export async function buildSite({ collect = collectUrl(), dir = resolve(out, 'si
     html = html.replace(`<!--${k}-->`, () => v);
   }
   html = html.replace('<!--TRACK-->', () => roundTrack(num));
+  html = html.replace(/<!--T:([pa?]{4})-->/g, (_, c) => miniTable(c));
   html = html.replace(/<!--N:(\w+)-->/g, (_, k) => { if (!(k in num)) throw new Error(`landing page asks for unknown number ${k}`); return String(num[k]); });
   writeFileSync(resolve(site, 'index.html'), html);
   writeFileSync(resolve(site, '.nojekyll'), '');
