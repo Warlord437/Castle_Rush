@@ -256,3 +256,5 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .guide b { display: block; }
 .guide span { font-size: 13px; color: var(--text2); }
 .guide span b { color: var(--text); font-size: 14px; }
+a.btn { color: inherit; text-decoration: none; }
+#homelink[hidden] { display: none; }

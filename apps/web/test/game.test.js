@@ -55,7 +55,7 @@ test('signals and answers reach the engine: a pact offer to a bot is public next
 test('the build is one self-contained page: styles, icons and every script inline, no outside imports', () => {
   execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe' });
   const dist = resolve(root, 'apps/web/dist');
-  assert.deepEqual(readdirSync(dist), ['index.html']);
+  assert.deepEqual(readdirSync(dist).sort(), ['index.html', 'site']);
   const html = readFileSync(resolve(dist, 'index.html'), 'utf8');
   assert.ok(html.includes('<symbol id="i-castle"'), 'sprite inlined');
   assert.ok(!/<script[^>]+src=/.test(html) && !/<link[^>]+stylesheet[^>]+href="(?!https:\/\/fonts)/.test(html), 'no local script or style files');

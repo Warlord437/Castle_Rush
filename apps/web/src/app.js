@@ -201,6 +201,8 @@ function fresh() {
 }
 
 // ---------- start ----------
+// Served beside the intro page (as play.html on the site), the header links back to it; as a lone file it does not.
+{ const home = document.getElementById('homelink'); if (home && /\/play\.html$/.test(globalThis.location?.pathname ?? "")) home.hidden = false; }
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 const collector = makeCollector({ url: COLLECT_URL, store, send: typeof fetch === 'function' ? browserSend : null, now: () => Date.now(), rand: Math.random });
 let share = false, shared = false;

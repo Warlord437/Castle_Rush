@@ -1,7 +1,7 @@
 // Build the web client into ONE self-contained page, apps/web/dist/index.html: styles, icon sprite, engine, bots,
 // rules text and the client script all inline. No bundler dependency: each ES module is wrapped in a function scope
 // and its imports become lookups in a module table, in dependency order. One file loads anywhere a page can load.
-import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -39,8 +39,9 @@ export function collectUrl(raw = process.env.FO_COLLECT_URL ?? '') {
 }
 
 export function build({ collect = collectUrl() } = {}) {
-  rmSync(out, { recursive: true, force: true });
+  // Only the game file is replaced, so a site folder built beside it stays put.
   mkdirSync(out, { recursive: true });
+  rmSync(resolve(out, 'index.html'), { force: true });
   let js = MODULES.map(([key, file]) => wrap(readFileSync(resolve(root, file), 'utf8'), key)).join('\n');
   if (!js.includes("/*FO_COLLECT_URL*/''")) throw new Error('collector placeholder missing from app.js');
   js = js.replace("/*FO_COLLECT_URL*/''", () => JSON.stringify(collect));
@@ -56,7 +57,61 @@ export function build({ collect = collectUrl() } = {}) {
   return { file: resolve(out, 'index.html'), bytes: Buffer.byteLength(html), collect };
 }
 
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** The Quick rules' Actions paragraph cut into one text per move, plus the goal, so the intro page quotes the one rules file. */
+export function quickRulesText(card) {
+  const paras = card.split(/\n\n+/);
+  const para = (lead) => { const p = paras.find((x) => x.startsWith(lead)); if (!p) throw new Error(`rules card has no "${lead}" paragraph`); return p.slice(lead.length).trim(); };
+  const sentences = para('Actions.').split(/(?<=\.)\s+/);
+  const move = (word) => {
+    const i = sentences.findIndex((x) => x.startsWith(word));
+    if (i < 0) throw new Error(`rules card says nothing about ${word}`);
+    const out = [sentences[i]];
+    for (let j = i + 1; j < sentences.length && !/^(Claim|Fortify|Harvest|Wait)\b/.test(sentences[j]); j++) out.push(sentences[j]);
+    return out.join(' ');
+  };
+  const goal = para('Players and goal.').split(/(?<=\.)\s+/).find((x) => /Prestige/.test(x));
+  if (!goal) throw new Error('rules card does not say how to win');
+  return { claim: move('Claim'), fortify: move('Fortify'), harvest: move('Harvest'), goal };
+}
+
+/** The board the intro page draws in 3D: a real Quick match (seed 42) after round 8, played by the Suggest move. */
+export async function landingMap() {
+  const { LocalGame } = await import('../../apps/web/src/game.js');
+  const g = new LocalGame({ ruleset: 'quick', seed: 42 });
+  while (!g.over && g.state.round <= 8) { const v = g.view(); const o = g.suggest(v.options); g.play(o?.action ?? { act: 'harvest' }); }
+  const v = g.view(), seats = v.kings.map((k) => k.name);
+  return { n: v.board.size, tiles: v.board.tiles.map((t) => ({ t: t.terrain, o: t.owner == null ? null : seats.indexOf(t.owner), f: !!t.fortifiedTo })) };
+}
+
+/** The whole Pages site in apps/web/dist/site: the intro page (index.html), the game (play.html) and the 3D files. */
+export async function buildSite({ collect = collectUrl(), dir = resolve(out, 'site') } = {}) {
+  const game = build({ collect });
+  const site = dir, land = resolve(root, 'apps/web/landing');
+  rmSync(site, { recursive: true, force: true });
+  mkdirSync(resolve(site, 'vendor'), { recursive: true });
+  mkdirSync(resolve(site, 'img'), { recursive: true });
+  copyFileSync(game.file, resolve(site, 'play.html'));
+  for (const f of ['landing.js', 'scene.js']) copyFileSync(resolve(land, f), resolve(site, f));
+  for (const f of ['three.module.min.js', 'three.LICENSE']) copyFileSync(resolve(land, 'vendor', f), resolve(site, 'vendor', f));
+  copyFileSync(resolve(root, 'docs/img/board.svg'), resolve(site, 'img/board.svg'));
+  const { RULES } = await import('../../packages/protocol/src/rules.generated.js');
+  const r = quickRulesText(RULES.rulesets.quick.card);
+  const sprite = readFileSync(resolve(root, 'assets/icons/sprite.svg'), 'utf8').replace(/<\?xml[^>]*>\s*/, '');
+  const map = JSON.stringify(await landingMap());
+  let html = readFileSync(resolve(land, 'index.html'), 'utf8');
+  for (const [k, v] of Object.entries({ SPRITE: sprite, CLAIM: esc(r.claim), FORTIFY: esc(r.fortify), HARVEST: esc(r.harvest), GOAL: esc(r.goal), MAP: map })) {
+    if (!html.includes(`<!--${k}-->`)) throw new Error(`landing page has no <!--${k}--> placeholder`);
+    html = html.replace(`<!--${k}-->`, () => v);
+  }
+  writeFileSync(resolve(site, 'index.html'), html);
+  writeFileSync(resolve(site, '.nojekyll'), '');
+  return { dir: site, game };
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const r = build();
+  const { dir, game: r } = await buildSite();
   console.log(`built ${r.file}: ${(r.bytes / 1024).toFixed(0)} KB, one file${r.collect ? ', sends shared matches to the collector' : ', sends nothing'}`);
+  console.log(`built the site in ${dir}: intro page index.html, game play.html`);
 }

@@ -21,10 +21,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Build the single-file game
+      - name: Build the site (intro page and game)
         env:
           FO_COLLECT_URL: ${{ vars.FO_COLLECT_URL }}
-        run: FO_COLLECT_URL="${FO_COLLECT_URL:-$(cat apps/web/collector-url.txt)}" node tools/web/build.mjs && mkdir -p _site && cp apps/web/dist/index.html _site/index.html && touch _site/.nojekyll
+        run: FO_COLLECT_URL="${FO_COLLECT_URL:-$(cat apps/web/collector-url.txt)}" node tools/web/build.mjs && cp -r apps/web/dist/site _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -13,5 +13,5 @@
     "lib": ["es2023", "dom"]
   },
   "include": ["packages/**/*.js", "apps/**/*.js", "tools/**/*.js", "tools/**/*.mjs", "test/**/*.js"],
-  "exclude": ["**/node_modules/**", "packages/engine/results*/**"]
+  "exclude": ["**/node_modules/**", "**/vendor/**", "packages/engine/results*/**"]
 }

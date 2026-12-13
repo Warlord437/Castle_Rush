@@ -4,7 +4,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const ROOTS = ['packages', 'apps', 'tools', 'test'];
-const SKIP = new Set(['node_modules', 'results', 'results_v1', 'results_lord', 'dist', 'test-results']);
+const SKIP = new Set(['node_modules', 'vendor', 'results', 'results_v1', 'results_lord', 'dist', 'test-results']);
 
 /** @param {string} root @returns {string[]} */
 export function jsFiles(root = process.cwd()) {
