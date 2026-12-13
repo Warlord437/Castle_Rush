@@ -415,9 +415,9 @@ export function bordersOf(s, a, bq, { flood = false } = {}) {
 
 export const adjacentToOwn = (s, t, p) => board(s.config).nb[t].some((x) => s.owner[x] === p);
 export const activePacts = (s, a, b2) => s.pacts.filter((q) => (q.a === a && q.b === b2) || (q.a === b2 && q.b === a));
-const inNap = (s, a, b2) => s.pacts.some((q) => q.type === 'NON_AGGRESSION' && ((q.a === a && q.b === b2) || (q.a === b2 && q.b === a)));
+export const inNap = (s, a, b2) => s.pacts.some((q) => q.type === 'NON_AGGRESSION' && ((q.a === a && q.b === b2) || (q.a === b2 && q.b === a)));
 const hasNap = (s, a) => s.pacts.some((q) => q.type === 'NON_AGGRESSION' && (q.a === a || q.b === a));
-const partners = (s, a, b2) => s.pacts.some((q) => q.type !== 'JOINT_CLAIM' && ((q.a === a && q.b === b2) || (q.a === b2 && q.b === a)));
+export const partners = (s, a, b2) => s.pacts.some((q) => q.type !== 'JOINT_CLAIM' && ((q.a === a && q.b === b2) || (q.a === b2 && q.b === a)));
 export const defenceTerrain = (cfg, k) => cfg.terrainDefence[KIND_NAME[k]] ?? 1;
 
 export function prestigeLeaders(s, key = (p) => p.prestige, pick = Math.max) {

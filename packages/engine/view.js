@@ -5,8 +5,10 @@
 import {
   LORD, board, label, eraOf, observe, income, upkeepDue, lordTileCount, visibleEvents, lordScarcity,
 } from './engine_v1.js';
+import { NAMES } from './names.js';
+import { optionsFor, optionLines } from './options.js';
 
-export const NAMES = ['Oak', 'Yew', 'Spruce', 'Rowan'];
+export { NAMES };
 const TERRAIN = ['plain', 'castle', 'farm', 'mine', 'village', 'forest', 'bridge', 'throne', 'river'];
 const STANCE = { '-1': 'Hostile', 0: 'Neutral', 1: 'Ally' };
 const PACT = { TRUCE: 'truce', NON_AGGRESSION: 'non-aggression', JOINT_CLAIM: 'joint claim', WEDDING: 'royal wedding' };
@@ -115,7 +117,7 @@ export function buildView(s, me, ctx = {}) {
     offersToYou: o.offersToMe.map(offerOut),
     yourOffers: s.offers.filter((q) => q.from === me && q.round === r - 1).map(offerOut),
     lastRound, history,
-    options: ctx.options ?? [],
+    options: ctx.options ?? optionsFor(s, me, { names }).map(({ action, ...o }) => ({ ...o, action })),
   };
 }
 
@@ -243,8 +245,10 @@ export function toText(view) {
   const y = v.you;
   L.push(`YOU income +${y.income.grain} Grain${gold ? ` +${y.income.gold} Gold` : ''} (harvest +${y.harvest.grain}${gold ? `/+${y.harvest.gold}` : ''}) | upkeep ${y.upkeep} | caps ${y.caps.grain}${gold ? `/${y.caps.gold}` : ''}${y.mercenaries ? ' | mercenary token' : ''}${y.revolt ? ` | REVOLT: fortify ${y.revolt} or lose it` : ''}${y.bandits && gold ? ' | BANDITS: fortify to keep your Gold' : ''}${y.notes ? ` | your notes: "${y.notes}"` : ''}`);
   if (v.options.length) {
+    const { lines, omitted } = optionLines(v.options);
     L.push('OPTIONS');
-    for (const op of v.options) L.push(` ${op.id} ${op.text}`);
+    for (const op of lines) L.push(` ${op.id} ${op.text}`);
+    if (omitted) L.push(` ${omitted}`);
   }
   return L.join('\n');
 }
