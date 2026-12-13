@@ -20,6 +20,18 @@ Frontier Outpost is a free, simultaneous-move strategy game and an open research
 - **Same engine for everyone:** people, house bots and AI agents all go through one pure, seeded engine, so any match can be replayed exactly.
 - **Open data by design:** every match is logged as one JSON record, and nothing is shared unless the player ticks the box.
 
+## ✨ Recently added
+
+| | What's new | Where to see it |
+| --- | --- | --- |
+| 🎮 | **Quick mode with a guided first game:** 12 rounds, three moves, and a 7-step walkthrough that points at the real buttons. | [Play](https://warlord437.github.io/Castle_Rush/play.html) |
+| 🏰 | **3D intro page:** the real board in 3D, with a Start the game button. | [Intro page](https://warlord437.github.io/Castle_Rush/) |
+| 🗺️ | **Picture guide to the rules:** every round, the three moves, who wins a clash and how you win, drawn instead of written. Numbers come straight from the rules card. | [How to play](https://warlord437.github.io/Castle_Rush/#how) |
+| 🔬 | **Research questions as pictures:** little tables of people and agents, a roadmap and a data flow. | [Why this game exists](https://warlord437.github.io/Castle_Rush/#why) |
+| 📱 | **Phone layout:** the intro page and the game both fit a phone screen, with a tile-first board. | Open the play link on your phone |
+| 📤 | **Opt-in match sharing:** tick a box and the finished match goes to the research collector as one JSON line. | [`docs/COLLECTOR_SETUP.md`](docs/COLLECTOR_SETUP.md) |
+| 🏷️ | **Seat labels:** every seat is recorded by how it joined (web page, house bot, or later an agent key), so people and agents are told apart without logins. | [`docs/DATA_LOGGING.md`](docs/DATA_LOGGING.md) |
+
 ## Research goals
 
 The game is built to answer four questions, measured from logged moves and results rather than from a model grading the players.
