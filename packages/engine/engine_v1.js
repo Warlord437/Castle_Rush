@@ -169,6 +169,8 @@ export function createMatch({ config = KINGDOM_V1, seed = 1, seats = ['K1', 'K2'
     lord: null, invaded: false, incursion: planIncursion(cfg, seed, b), hostileActs: 0, firstHostile: 0, fights: 0, firstFight: 0, chaos: null, credited: [],
     rngLord: streamRng(seed, 22).s, rngChaos: streamRng(seed, 23).s,
     winner: -1, endReason: null, tieBreak: null, snapshots: {}, lastEvents: [], roundEvents: [],
+    // Final rules: a public initiative token (seat that holds it this round); first holder seeded (DECISIONS D18).
+    ...(cfg.initiative ? { initiative: -1, initiativeStart: streamRng(seed, 24).int(4) } : {}),
   };
 }
 
@@ -395,6 +397,7 @@ export function beginRound(prev) {
   s.roundEvents = [];
   const emit = (e) => s.roundEvents.push({ round: r, ...e });
   s.pending = { revolt: null, bandits: null, wedding: null };
+  if (cfg.initiative) s.initiative = (s.initiativeStart + r - 1) % 4; // passes clockwise; the lord never holds it
   lordLanding(s, r, emit);
   // bounty wave
   for (const w of s.schedule.bounties) if (w.round === r) for (const t of w.tiles) s.bounties.push({ tile: t, type: w.type, amount: w.amount, until: r + cfg.bountyRounds - 1 });
@@ -658,8 +661,17 @@ export function step(prevIn, actions = []) {
     let def = 0;
     if (o === LORD) def = lordTileDefence(prev, t); // terrain and fortify never help him
     else if (o >= 0) def = Math.max(0, defenceTerrain(cfg, s.kind[t]) + (s.fortUntil[t] >= r ? cfg.fortifyBonus : 0) + supports(o, t) - (sabotaged.has(t) ? 1 : 0));
-    if (att.length > 1 && att[1].a === att[0].a) { for (const x of att) emit({ type: 'standoff', actor: x.i, tile: t, target: o, attack: x.a, defence: def }); continue; }
-    const top = att[0];
+    let top = att[0], rivals = att.slice(1);
+    if (att.length > 1 && att[1].a === att[0].a) {
+      // Final rules: on the Throne the tied king nearest the initiative token (clockwise) contests alone.
+      const tied = att.filter((x) => x.a === att[0].a && x.i !== LORD);
+      if (cfg.initiative && t === b.throne && tied.length) {
+        const dist = (i) => (i - prev.initiative + 4) % 4;
+        top = tied.reduce((m, x) => (dist(x.i) < dist(m.i) ? x : m));
+        rivals = att.filter((x) => x !== top);
+        emit({ type: 'initiative_tiebreak', actor: top.i, tile: t, holder: prev.initiative, tied: att.filter((x) => x.a === top.a).map((x) => x.i) });
+      } else { for (const x of att) emit({ type: 'standoff', actor: x.i, tile: t, target: o, attack: x.a, defence: def }); continue; }
+    }
     if (top.a > def || (o >= 0 && top.a === def && tiesToAttacker && (top.i !== LORD || cfg.lordTies))) {
       captures.push({ t, i: top.i, from: o });
       emit({ type: 'claim', actor: top.i, tile: t, target: o, attack: top.a, defence: def });
@@ -672,7 +684,7 @@ export function step(prevIn, actions = []) {
         }
         emit({ type: 'lord_tile_taken', actor: top.i, tile: t, supporters: sup, throne: t === b.throne, paid, kind: prev.lord.kind });
       }
-      for (const x of att.slice(1)) emit({ type: 'claim_failed', actor: x.i, tile: t, target: o, attack: x.a, defence: def });
+      for (const x of rivals) emit({ type: 'claim_failed', actor: x.i, tile: t, target: o, attack: x.a, defence: def });
     } else for (const x of att) emit({ type: 'claim_failed', actor: x.i, tile: t, target: o, attack: x.a, defence: def });
   }
   const courts = new Map();
@@ -912,7 +924,7 @@ export function observe(s, me) {
     revolt: s.pending.revolt?.target === me ? s.pending.revolt.tile : null,
     bandits: s.pending.bandits === me,
     bounties: s.bounties.map((q) => ({ ...q })),
-    crownHolder: s.crownHolder, crownCount: s.crownCount,
+    crownHolder: s.crownHolder, crownCount: s.crownCount, initiative: s.initiative ?? null,
     comet: s.cometUntil >= s.round, flood: s.floodUntil >= s.round, festival: s.festivalRound === s.round,
     lord: s.lord?.active ? { kind: s.lord.kind, landed: s.lord.landed, until: s.lord.until, attack: lordAttackNow(s), scarcity: s.lord.kind === 'invasion',
       target: s.lord.target ?? -1, ties: !!cfg.lordTies, tileDefence: s.lord.kind === 'incursion' ? cfg.incursionDefence : cfg.lordTileDefence, throneDefence: cfg.lordThroneDefence } : null,

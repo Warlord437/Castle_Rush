@@ -98,3 +98,50 @@ test('P1.3 upkeep is back to full from the round after he loses his last tile', 
   const peace = own(at(15)); peace.owner[T('E2')] = 0; peace.players[0].grain = 12;
   assert.equal(go(s2, []).state.players[0].grain, go(peace, []).state.players[0].grain);
 });
+
+// ---------- P1.4 initiative token ----------
+
+const withHolder = (s, seat) => { s.initiativeStart = ((seat - s.round) % 4 + 8) % 4; return s; }; // holder in round s.round + 1
+
+test('P1.4 the token is public, passes clockwise every round, and its first holder is seeded per match', () => {
+  let s = at(0);
+  const holders = [];
+  for (let r = 1; r <= 6; r++) { s = beginRound(s); holders.push(observe(s, 2).initiative); s = step(s, []).state; }
+  for (let k = 1; k < 6; k++) assert.equal(holders[k], (holders[k - 1] + 1) % 4);
+  const firsts = new Set();
+  for (let seed = 1; seed <= 40; seed++) firsts.add(beginRound(createMatch({ config: qf, seed })).initiative);
+  assert.equal(firsts.size, 4);
+  assert.equal(createMatch({ config: { ...qf, initiative: false }, seed: 1 }).initiative, undefined);
+});
+
+test('P1.4 rival kings tied on the Throne: the one nearest the token, clockwise, takes it', () => {
+  const s = withHolder(at(9), 2);
+  s.owner[T('D5')] = 0; s.owner[T('F5')] = 3; s.owner[T('E4')] = 1;
+  const res = go(s, [{ act: 'claim', tile: THRONE }, { act: 'claim', tile: THRONE }, {}, { act: 'claim', tile: THRONE }]);
+  assert.equal(res.state.owner[THRONE], 3); // order from Spruce (2): 2, 3, 0, 1
+  assert.equal(res.events.filter((e) => e.type === 'claim_failed' && e.tile === THRONE).length, 2);
+  const s2 = withHolder(at(9), 1); s2.owner[T('D5')] = 0; s2.owner[T('F5')] = 3; s2.owner[T('E4')] = 1;
+  assert.equal(go(s2, [{ act: 'claim', tile: THRONE }, { act: 'claim', tile: THRONE }, {}, { act: 'claim', tile: THRONE }]).state.owner[THRONE], 1);
+});
+
+test('P1.4 the token settles Throne ties only: other tiles still bounce, and older configs bounce on the Throne', () => {
+  const s = withHolder(at(9), 0);
+  s.owner[T('C4')] = 0; s.owner[T('E4')] = 1; // both touch the neutral plain D4
+  const res = go(s, [{ act: 'claim', tile: T('D4') }, { act: 'claim', tile: T('D4') }]);
+  assert.equal(res.state.owner[T('D4')], -1);
+  assert.ok(types(res).includes('standoff'));
+  const old = at(9, { ...qf, initiative: false }); old.owner[T('D5')] = 0; old.owner[T('F5')] = 3;
+  assert.equal(go(old, [{ act: 'claim', tile: THRONE }, {}, {}, { act: 'claim', tile: THRONE }]).state.owner[THRONE], -1);
+});
+
+test('P1.4 a king tied with the lord on a neutral Throne takes it; the lord never holds the token', () => {
+  const s = withHolder(invaded(14, ['E4', 'F5', 'E6'].map(T)), 2);
+  s.owner[T('D5')] = 0; s.players[0].mercUntil = 0;
+  // he attacks at 3; king 0 attacks at 2 + 1 from his non-aggression partner (partners support from anywhere) = 3
+  s.pacts.push({ id: 99, type: 'NON_AGGRESSION', a: 0, b: 3, start: 10, end: 30, exiting: false });
+  const b = beginRound(s);
+  assert.equal(b.lord.target, THRONE);
+  assert.ok(b.initiative >= 0 && b.initiative < 4);
+  const res = step(b, [{ act: 'claim', tile: THRONE }, {}, {}, { act: 'support', king: 0, tile: THRONE }]);
+  assert.equal(res.state.owner[THRONE], 0);
+});
