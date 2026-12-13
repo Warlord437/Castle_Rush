@@ -23,7 +23,7 @@ Tick a box only when its task meets the definition of done below and its tests a
 - [x] **P1.6** Confirm the already-landed fixes stay covered by tests: Palace Coup only at round 18, incursion lands next to a king and leaves when its Bridge is retaken, invalid moves and waylays private
 - [x] **P1.7** Contest rules exactly as written: lord as a rival claimant, kings win ties from round 17 and under Comet, lord never wins ties, costs paid on failed claims, support validity
 - [x] **P1.8** Chaos rounds 25 to 27 and the final tie rule as written
-- [ ] **P1.9** Observation builder: one function produces the screen model, the agent JSON and the agent text (AGENT_SPEC, Observation schema), including revealed actions with supporters, per-king history (6 rounds), pending offers with `breaks_pact`, peace counter, lord line, initiative holder
+- [x] **P1.9** Observation builder: one function produces the screen model, the agent JSON and the agent text (AGENT_SPEC, Observation schema), including revealed actions with supporters, per-king history (6 rounds), pending offers with `breaks_pact`, peace counter, lord line, initiative holder
 - [ ] **P1.10** Options generator: every legal action with an id, cost, contest arithmetic (`2 + 1 = 3 vs 2, takes it`) and `breaks_pact` flag
 - [ ] **P1.11** Rules text generator: the rules card, tooltips and agent system prompt are all generated from RULES_V1_FINAL; a test fails if any of them drifts (hash check)
 - [ ] **P1.12** Event log types for research: `throne_strike_on_partner`, `fight_while_peace_zero` (rounds 10 to 12), betrayal, renege, expose, credit, takeover, fallback

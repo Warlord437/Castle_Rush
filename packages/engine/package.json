@@ -7,6 +7,9 @@
   "exports": {
     ".": "./engine_v1.js",
     "./engine_v1.js": "./engine_v1.js",
+    "./view.js": "./view.js",
+    "./replay.js": "./replay.js",
+    "./hash.js": "./hash.js",
     "./config_v1.js": "./config_v1.js",
     "./bots_v1.js": "./bots_v1.js",
     "./match_v1.js": "./match_v1.js",

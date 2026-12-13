@@ -330,6 +330,42 @@ function roundCards(s, r) {
 /** Final rules (flag floodClosesBridges, DECISIONS D21): Flood closes the Bridges to every action, not only claims. */
 function floodShut(s, t) { return !!s.config.floodClosesBridges && s.kind[t] === K.bridge && s.floodUntil >= s.round; }
 
+/** Income king i collects this round from connected land and bounties (step §10, before Bandits). `scarce` is
+ * whether the invasion was on at the start of the round. Also used for the income preview in observations. */
+export function income(s, i, harvest = false, scarce = lordScarcity(s)) {
+  const cfg = s.config, b = board(cfg), r = s.round, d = distances(s, i);
+  let grain = 0, gold = 0;
+  for (let t = 0; t < s.owner.length; t++) {
+    if (s.owner[t] !== i || d[t] === Infinity) continue;
+    const k = s.kind[t];
+    if (k === K.castle || k === K.village) { grain++; gold++; }
+    else if (k === K.farm) { if (s.droughtRound !== r && s.players[i].blightUntil < r) grain++; }
+    else if (k === K.mine || k === K.throne) gold++;
+  }
+  const mult = harvest ? 2 : 1;
+  const out = { grain: 0, gold: 0 };
+  if (scarce && cfg.lordIncome === 'halfUp') { out.grain = Math.ceil((grain * mult) / 2); out.gold = Math.ceil((gold * mult) / 2); }
+  else if (scarce) { out.grain = Math.max(s.owner[b.castles[i]] === i ? 1 : 0, Math.floor((grain * mult) / 2)); out.gold = Math.floor((gold * mult) / 2); }
+  else { out.grain = grain * mult; out.gold = gold * mult; }
+  for (const bo of s.bounties) if (bo.until >= r && s.owner[bo.tile] === i && d[bo.tile] !== Infinity) { if (bo.type === 'grain') out.grain += bo.amount; else out.gold += bo.amount; }
+  return out;
+}
+
+/** Grain upkeep king i owes at the end of this round (step §11). */
+export function upkeepDue(s, i, scarce = lordScarcity(s)) {
+  const cfg = s.config, n = counts(s, i).tiles - 1;
+  let due = eraOf(s.round, cfg) === 3 || (scarce && cfg.lordUpkeepJump) ? Math.floor((n * cfg.upkeepNum3) / cfg.upkeepDen3) : Math.floor((n * cfg.upkeepNum12) / cfg.upkeepDen12);
+  if (scarce && cfg.lordUpkeepHalf) due = Math.floor(due / 2); // final rules: halved, rounded down, so kingdoms do not collapse
+  return due;
+}
+
+/** Events king `me` may see: invalid moves and a waylay against you stay private; a hidden scheme has no actor. */
+export function visibleEvents(events, me) {
+  return events.filter((e) => !(['fizzled', 'waylaid_skip'].includes(e.type) && e.actor !== me))
+    .filter((e) => !(e.type === 'scheme' && e.hidden && e.kind === 'waylay' && e.victim !== me))
+    .map((e) => (e.hidden ? { ...e, actor: null } : e));
+}
+
 export function tilesOf(s, p) { const o = []; for (let t = 0; t < s.owner.length; t++) if (s.owner[t] === p) o.push(t); return o; }
 
 /** BFS distance from castle through own tiles; Infinity = isolated. */
@@ -757,20 +793,8 @@ export function step(prevIn, actions = []) {
   // after Harvest doubles it) and a connected castle still yields at least 1 Grain.
   const scarce = lordScarcity(prev); // effects end from the round after he is expelled
   for (let i = 0; i < 4; i++) {
-    const d = distances(s, i);
-    let grain = 0, gold = 0;
-    for (let t = 0; t < s.owner.length; t++) {
-      if (s.owner[t] !== i || d[t] === Infinity) continue;
-      const k = s.kind[t];
-      if (k === K.castle || k === K.village) { grain++; gold++; }
-      else if (k === K.farm) { if (s.droughtRound !== r && P[i].blightUntil < r) grain++; }
-      else if (k === K.mine || k === K.throne) gold++;
-    }
-    const mult = eff[i].act === 'harvest' ? 2 : 1;
-    if (scarce && cfg.lordIncome === 'halfUp') { P[i].grain += Math.ceil((grain * mult) / 2); P[i].gold += Math.ceil((gold * mult) / 2); }
-    else if (scarce) { P[i].grain += Math.max(s.owner[b.castles[i]] === i ? 1 : 0, Math.floor((grain * mult) / 2)); P[i].gold += Math.floor((gold * mult) / 2); }
-    else { P[i].grain += grain * mult; P[i].gold += gold * mult; }
-    for (const bo of s.bounties) if (bo.until >= r && s.owner[bo.tile] === i && d[bo.tile] !== Infinity) { if (bo.type === 'grain') P[i].grain += bo.amount; else P[i].gold += bo.amount; }
+    const inc = income(s, i, eff[i].act === 'harvest', scarce);
+    P[i].grain += inc.grain; P[i].gold += inc.gold;
   }
   s.bounties = s.bounties.filter((bo) => bo.until > r);
   if (s.pending.bandits != null) {
@@ -780,9 +804,7 @@ export function step(prevIn, actions = []) {
 
   // 11. Upkeep and desertion.
   for (let i = 0; i < 4; i++) {
-    const n = counts(s, i).tiles - 1;
-    let due = era === 3 || (scarce && cfg.lordUpkeepJump) ? Math.floor((n * cfg.upkeepNum3) / cfg.upkeepDen3) : Math.floor((n * cfg.upkeepNum12) / cfg.upkeepDen12);
-    if (scarce && cfg.lordUpkeepHalf) due = Math.floor(due / 2); // final rules: halved, rounded down, so kingdoms do not collapse
+    const due = upkeepDue(s, i, scarce);
     if (P[i].grain >= due) { P[i].grain -= due; continue; }
     P[i].grain = 0;
     const t = farthestTile(s, i);
@@ -945,9 +967,7 @@ export function observe(s, me) {
       target: s.lord.target ?? -1, ties: !!cfg.lordTies, tileDefence: s.lord.kind === 'incursion' ? cfg.incursionDefence : cfg.lordTileDefence, throneDefence: cfg.lordThroneDefence } : null,
     peace: cfg.foreignLord ? { fights: fightsSoFar(s), landsAt: cfg.lordTriggerRound + 1, invaded: s.invaded } : null,
     // Private events stay private: only AI seats send invalid moves, so showing them would reveal who is an agent.
-    events: s.lastEvents.filter((e) => !(['fizzled', 'waylaid_skip'].includes(e.type) && e.actor !== me))
-      .filter((e) => !(e.type === 'scheme' && e.hidden && e.kind === 'waylay' && e.victim !== me))
-      .map((e) => (e.hidden ? { ...e, actor: null } : e)),
+    events: visibleEvents(s.lastEvents, me),
   };
 }
 
