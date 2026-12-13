@@ -101,7 +101,7 @@ test('a study link marks the human seat as verified, and the page records thinki
   g.play({ act: 'harvest' }, { thinkMs: 5321.4 });
   g.play({ act: 'harvest' });
   const rec = g.record();
-  const me = rec.kings.find((k) => k.kind === 'human');
+  const me = /** @type {any} */ (rec.kings.find((k) => k.kind === 'human'));
   assert.equal(me.verified, true);
   assert.equal(me.participantCode, 'STUDY-0042');
   assert.equal(rec.rounds[0].humanThinkMs, 5321);
