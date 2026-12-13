@@ -66,7 +66,8 @@
     <p class="lede">Four kings share one kingdom. You rule one and three computer kings rule the rest. Take land, defend it, and end with the most Prestige. New here? Pick Quick and keep the guide on.</p>
     <fieldset id="rulesets" class="pick"></fieldset>
     <label class="guide"><input type="checkbox" id="guided"> <span><b>Guide me through the match</b> A coach tells you what to do each round and why.</span></label>
-    <p class="fine">Everything runs in this page. Nothing you do is sent anywhere.</p>
+    <label class="guide" id="sharewrap" hidden><input type="checkbox" id="share"> <span><b>Share my match for research</b> When the match ends, its moves and result go to the Frontier Outpost study. No name, email or device details are sent, only a random ID kept in this browser so your matches can be grouped.</span></label>
+    <p class="fine" id="privacy">Everything runs in this page. Nothing you do is sent anywhere.</p>
     <div class="row end"><button class="btn pri" id="go" value="go">Start the match</button></div>
   </form>
 </dialog>
@@ -102,6 +103,7 @@
   <h2 id="endtitle">The match is over</h2>
   <p id="endline" class="lede"></p>
   <table class="results"><thead><tr><th>Place</th><th>King</th><th>Prestige</th><th>Played as</th></tr></thead><tbody id="endrows"></tbody></table>
+  <p class="fine" id="sharestatus" hidden></p>
   <div class="row end wrap"><button class="btn sec" id="savejson" type="button">Download match data</button><button class="btn sec" data-close>Look at the board</button><button class="btn pri" id="again">Play again</button></div>
   <div id="jsonbox" hidden><p class="fine">The match data is below too, if you want to copy it.</p><textarea id="jsontext" readonly rows="6"></textarea></div>
 </dialog>

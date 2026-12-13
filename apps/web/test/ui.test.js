@@ -114,3 +114,38 @@ test('Quick mode plays through the page, and the guide plays a whole match', () 
   assert.ok($('end').open && rounds === 12, `guided match ends after 12 rounds (${rounds})`);
   assert.ok($('errbar').hidden);
 });
+
+test('with a collector set, a match is shared only when the player ticks Share', () => {
+  execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe', env: { ...process.env, FO_COLLECT_URL: 'https://example.org/collect' } });
+  const html = readFileSync(resolve(root, 'apps/web/dist/index.html'), 'utf8');
+  execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe', env: { ...process.env, FO_COLLECT_URL: '' } });
+  for (const tick of [false, true]) {
+    const doc = makeDocument(html.replace(/<script>[\s\S]*?<\/script>/, ''));
+    const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } };
+    doc.parentNode = win;
+    const store = { 'fo-help-seen-quick': '1' }, posts = [];
+    const fetch = (url, o) => { posts.push([url, o]); return Promise.resolve({}); };
+    const g = { document: doc, window: win, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, Math, Date, fetch };
+    new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
+    const $ = (id) => doc.getElementById(id);
+    assert.ok(!$('sharewrap').hidden, 'the Share box shows when a collector is set');
+    assert.equal($('share').checked, false, 'Share starts unticked');
+    $('share').checked = tick;
+    fire($('startform'), 'submit');
+    for (let i = 0; i < 40 && !$('end').open; i++) {
+      if ($('recap').open) { fire($('recapnext'), 'click'); continue; }
+      fire($('endround'), 'click');
+    }
+    assert.ok(game_over($), 'the match ends');
+    assert.equal(posts.length, tick ? 1 : 0, `ticked ${tick}: ${posts.length} sends`);
+    if (tick) {
+      const [url, o] = posts[0], env = JSON.parse(o.body);
+      assert.equal(url, 'https://example.org/collect');
+      assert.equal(env.format, 'frontier-outpost-upload/v1');
+      assert.equal(env.match.format, 'frontier-outpost-match/v1');
+      assert.equal(env.match.rounds.length, 12);
+      assert.equal(store['fo-share'], '1', 'the choice is remembered');
+    }
+  }
+});
+function game_over($) { return $('end').open || $('recap').open || /over/i.test($('round').textContent); }

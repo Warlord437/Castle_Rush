@@ -18,6 +18,16 @@ At the end of a match the player can download it as one JSON file (button "Downl
 
 A test replays a saved file through the engine and checks it reaches the same result.
 
+## Sharing matches from the web page (built, waiting for a collector)
+
+The page can send each finished match to one collection point, before any login exists.
+
+- **Consent first.** When a collector is set, the start screen shows a "Share my match for research" box. It starts unticked, and the choice is remembered in that browser. Without a tick, nothing leaves the page.
+- **What is sent.** One envelope per match, format `frontier-outpost-upload/v1`: a random match ID, a random player ID kept in that browser (so one person's matches can be grouped without knowing who they are), the time sent, and the full match record above. No name, email, IP-derived data or device details are added by the page.
+- **Nothing is lost.** The envelope goes into an outbox in the browser first. If the send fails (offline, collector down), it stays there and is sent the next time the page loads. The outbox holds at most 50 matches. The collector should ignore a match ID it already has.
+- **Where it goes.** The build reads the collector address from `FO_COLLECT_URL` (a GitHub Actions variable for the Pages build). It is empty today, so the published page sends nothing and the Share box is hidden. The candidate collectors are a Supabase (Postgres) table or a Google Sheet with an Apps Script; the choice is open.
+- **Code:** `apps/web/src/collect.js`, tested in `apps/web/test/collect.test.js` and `apps/web/test/ui.test.js`.
+
 ## Next: collected centrally (needs a server)
 
 When the game runs on a server, every match is logged without the player doing anything (`docs/AGENT_SPEC.md`, "Logging and replay"; `apps/server`):

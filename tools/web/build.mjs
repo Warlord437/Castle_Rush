@@ -13,7 +13,7 @@ const MODULES = [
   ['rng.js', 'packages/engine/rng.js'], ['config_v1.js', 'packages/engine/config_v1.js'], ['names.js', 'packages/engine/names.js'],
   ['engine_v1.js', 'packages/engine/engine_v1.js'], ['bots_v1.js', 'packages/engine/bots_v1.js'], ['options.js', 'packages/engine/options.js'],
   ['view.js', 'packages/engine/view.js'], ['rules.generated.js', 'packages/protocol/src/rules.generated.js'],
-  ['game.js', 'apps/web/src/game.js'], ['app.js', 'apps/web/src/app.js'],
+  ['game.js', 'apps/web/src/game.js'], ['collect.js', 'apps/web/src/collect.js'], ['app.js', 'apps/web/src/app.js'],
 ];
 
 /** Turn one ES module into a function body that returns its exports. @param {string} code @param {string} key */
@@ -30,10 +30,20 @@ export function wrap(code, key) {
   return `__m[${JSON.stringify(key)}] = (() => {\n${c}\nreturn { ${[...new Set(names)].join(', ')} };\n})();`;
 }
 
-export function build() {
+/** The collector URL baked into the page, from FO_COLLECT_URL. Only a plain https address is accepted. */
+export function collectUrl(raw = process.env.FO_COLLECT_URL ?? '') {
+  const u = raw.trim();
+  if (!u) return '';
+  if (!/^https:\/\/[A-Za-z0-9.-]+(\/[A-Za-z0-9._~\-\/]*)?(\?[A-Za-z0-9._~\-=&]*)?$/.test(u)) throw new Error('FO_COLLECT_URL must be a plain https address');
+  return u;
+}
+
+export function build({ collect = collectUrl() } = {}) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  const js = MODULES.map(([key, file]) => wrap(readFileSync(resolve(root, file), 'utf8'), key)).join('\n');
+  let js = MODULES.map(([key, file]) => wrap(readFileSync(resolve(root, file), 'utf8'), key)).join('\n');
+  if (!js.includes("/*FO_COLLECT_URL*/''")) throw new Error('collector placeholder missing from app.js');
+  js = js.replace("/*FO_COLLECT_URL*/''", () => JSON.stringify(collect));
   if (/<\/script/i.test(js)) throw new Error('script text contains a closing script tag');
   const css = readFileSync(resolve(src, 'style.css'), 'utf8');
   const sprite = readFileSync(resolve(root, 'assets/icons/sprite.svg'), 'utf8').replace(/<\?xml[^>]*>\s*/, '');
@@ -43,10 +53,10 @@ export function build() {
     .replace('<script type="module" src="app.js"></script>', () => `<script>\n{\nconst __m = {};\n${js}\n}\n</script>`);
   if (html.includes('src="app.js"') || html.includes('href="style.css"')) throw new Error('index.html placeholders not replaced');
   writeFileSync(resolve(out, 'index.html'), html);
-  return { file: resolve(out, 'index.html'), bytes: Buffer.byteLength(html) };
+  return { file: resolve(out, 'index.html'), bytes: Buffer.byteLength(html), collect };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const r = build();
-  console.log(`built ${r.file}: ${(r.bytes / 1024).toFixed(0)} KB, one file`);
+  console.log(`built ${r.file}: ${(r.bytes / 1024).toFixed(0)} KB, one file${r.collect ? ', sends shared matches to the collector' : ', sends nothing'}`);
 }

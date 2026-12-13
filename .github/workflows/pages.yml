@@ -22,6 +22,8 @@ jobs:
         with:
           node-version: 24
       - name: Build the single-file game
+        env:
+          FO_COLLECT_URL: ${{ vars.FO_COLLECT_URL }}
         run: node tools/web/build.mjs && mkdir -p _site && cp apps/web/dist/index.html _site/index.html && touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

@@ -1,5 +1,10 @@
 // Frontier Outpost web client: renders the view model from game.js and turns clicks into one engine action a round.
 import { LocalGame, RULESETS, NAMES } from './game.js';
+import { makeCollector, browserSend } from './collect.js';
+
+// Where finished matches are sent when the player agrees. The build fills this in from FO_COLLECT_URL; empty means
+// the page sends nothing anywhere.
+const COLLECT_URL = /*FO_COLLECT_URL*/'';
 
 const $ = (s) => document.querySelector(s);
 /** Open a dialog unless it is already open (showModal on an open dialog throws). */
@@ -197,12 +202,30 @@ function fresh() {
 
 // ---------- start ----------
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
+const collector = makeCollector({ url: COLLECT_URL, store, send: typeof fetch === 'function' ? browserSend : null, now: () => Date.now(), rand: Math.random });
+let share = false, shared = false;
+/** Send a finished match once, if the player agreed. */
+function shareMatch() {
+  if (!collector.enabled || !share || shared || !game?.over) return;
+  shared = true;
+  collector.queue(game.record());
+  const line = $('#sharestatus');
+  if (line) { line.hidden = false; line.textContent = 'Sending this match to the study…'; }
+  collector.flush().then(() => {
+    if (line) line.textContent = collector.pending() ? 'This match is saved in this browser and will be sent the next time the page can reach the study.' : 'This match was sent to the study. Thank you.';
+  }, () => {});
+}
 
 function openStart() {
   const cur = store.get('fo-ruleset') ?? 'quick';
   $('#rulesets').innerHTML = '<legend class="sub">Rules</legend>' + Object.entries(RULESETS).map(([k, r]) =>
     `<label><input type="radio" name="rs" value="${k}" ${k === cur ? 'checked' : ''}><b>${esc(r.label)}</b><span>${esc(r.note)}</span></label>`).join('');
   /** @type {HTMLInputElement} */ ($('#guided')).checked = store.get('fo-guided') !== '0';
+  $('#sharewrap').hidden = !collector.enabled;
+  /** @type {HTMLInputElement} */ ($('#share')).checked = collector.enabled && store.get('fo-share') === '1';
+  $('#privacy').textContent = collector.enabled
+    ? 'The game runs in this page. If you tick Share, the finished match is sent to the study; otherwise nothing leaves this page.'
+    : 'Everything runs in this page. Nothing you do is sent anywhere.';
   openDlg('#start');
 }
 $('#startform').addEventListener('submit', (e) => {
@@ -210,6 +233,8 @@ $('#startform').addEventListener('submit', (e) => {
   const rs = /** @type {HTMLInputElement} */ (document.querySelector('input[name=rs]:checked'))?.value ?? 'quick';
   guided = /** @type {HTMLInputElement} */ ($('#guided')).checked;
   store.set('fo-guided', guided ? '1' : '0');
+  share = collector.enabled && /** @type {HTMLInputElement} */ ($('#share')).checked;
+  if (collector.enabled) store.set('fo-share', share ? '1' : '0');
   store.set('fo-ruleset', rs);
   $('#start').close();
   newGame(rs);
@@ -217,7 +242,9 @@ $('#startform').addEventListener('submit', (e) => {
 });
 function newGame(rs) {
   game = new LocalGame({ ruleset: rs, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 });
-  ui = fresh(); rounds = []; changed = new Set();
+  ui = fresh(); rounds = []; changed = new Set(); shared = false;
+  const line = $('#sharestatus');
+  if (line) line.hidden = true;
   render();
 }
 
@@ -538,6 +565,7 @@ function endRound() {
   const was = { grain: meB.grain, gold: meB.gold ?? 0, prestige: meB.prestige, tiles: meB.tiles, move: summary(v) };
   const before = new Map(v.board.tiles.map((t) => [t.tile, t.owner]));
   game.play(draftAction(v));
+  shareMatch();
   const nv = game.view();
   changed = new Set(nv.board.tiles.filter((t) => before.get(t.tile) !== t.owner).map((t) => t.tile));
   rounds.push({ round: v.round, lines: nv.lastRound });
@@ -706,3 +734,4 @@ $('#key').innerHTML = [['castle', 'Castle'], ['farm', 'Farm'], ['mine', 'Mine'],
 $('#keymore').addEventListener('click', () => { renderIcons(); openDlg('#icons'); });
 
 openStart();
+if (collector.enabled && collector.pending()) collector.flush().catch(() => {});
