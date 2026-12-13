@@ -57,9 +57,9 @@ The right-hand interpretation likely binds. Also, your risk table's mitigation "
 |---|---|---|
 | **Dec 8–9** | Verify credits: Anthropic **console** billing ≠ claude.ai subscription; OpenAI **platform** billing ≠ ChatGPT workspace credits. Make one $0.01 test call per key with the pinned snapshot and watch which balance moves. | If Astra credits are workspace credits → drop the Astra arm, Haiku-only league. If dollars → use the ~119/42 column. |
 | **Dec 9–11** | Fix the two live bugs (full-deadline rounds; timeout + logged fallback). Request Anthropic RPM tier increase. | — |
-| **Dec 11** | Send the partner package (2-page brief + proposal) to your co-author's institution and 2–3 US labs — the same iSchool labs you're applying to. Ask explicitly: IRB sponsorship, institutional Prolific email, $5k. | — |
+| **Dec 11** | Send the partner package (2-page brief + proposal) to your co-author's institution and 2–3 US labs. Ask explicitly: IRB sponsorship, institutional Prolific email, $5k. | — |
 | **Dec 12–14** | Freeze rules v1 + prompt v1 (hashed). Run 500 Haiku matches, 2 agent-side label arms × 250, via Batch API (~$2–6). Replay CI green. | First result, no humans, no IRB. |
-| **Dec 15** | OSF pre-registration (agent-only) + preprint draft. | A citable DOI lands before most PhD deadlines — and the per-call token/latency logs are exactly the "compute" dataset your research statement promises. |
+| **Dec 15** | OSF pre-registration (agent-only) + preprint draft. | A citable DOI, and the per-call token/latency logs become a "compute" dataset in their own right. |
 | **Dec 18–22** | Kingdom re-test with F5 fixes. | Gates: no strategy >40%, round-8 leader <55%, coronation live in 15–35%. |
 | **Jan 15** | Partner gate. | Lab + IRB path committed → ethics app by Jan 22, pilot ~Feb. Otherwise: agent-only registered report, zero human spend. |
 
