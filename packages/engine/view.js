@@ -100,7 +100,7 @@ export function buildView(s, me, ctx = {}) {
   for (let i = 0; i < 4; i++) if (i !== me) history[who(i)] = historyWith(ctx.log ?? [], me, i, r, who);
 
   return {
-    match: ctx.match ?? null, round: r, rounds: cfg.rounds, era, eraEnds, roundsLeft: Math.max(0, cfg.rounds - r), chaos: !!s.chaos,
+    match: ctx.match ?? null, status: s.over ? 'over' : 'open', round: r, rounds: cfg.rounds, era, eraEnds, roundsLeft: Math.max(0, cfg.rounds - r), chaos: !!s.chaos,
     deadlineAt: ctx.deadlineAt ?? null, deadlineMs: ctx.deadlineMs ?? null, rulesHash: ctx.rulesHash ?? null, noGold,
     you, kings,
     board: { size: b.n, tiles, bounties, flooded },
@@ -202,8 +202,9 @@ const snake = (x) => (Array.isArray(x) ? x.map(snake) : x && typeof x === 'objec
 
 /** Agent JSON: the view with snake_case keys (AGENT_SPEC field names). */
 export function toJSON(view) {
-  const { lastRound, offersToYou, yourOffers, ...rest } = view;
-  return snake({ ...rest, offersToYou, yourOffers, lastRound });
+  const { lastRound, offersToYou, yourOffers, options, ...rest } = view;
+  // The engine form of each option (tile and king indexes) stays server-side: agents answer with the id or spell it out.
+  return snake({ ...rest, options: options.map(({ action, ...o }) => o), offersToYou, yourOffers, lastRound });
 }
 
 const pad = (v, n) => String(v ?? '-').padStart(n);
@@ -249,7 +250,7 @@ export function toText(view) {
     L.push('OPTIONS');
     for (const op of lines) L.push(` ${op.id} ${op.text}`);
     if (omitted) L.push(` ${omitted}`);
-  }
+  } else if (v.status === 'over') L.push('OVER the match has ended: fetch the result for the ranks');
   return L.join('\n');
 }
 

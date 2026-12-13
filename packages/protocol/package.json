@@ -6,6 +6,9 @@
   "exports": {
     ".": "./src/index.js",
     "./rules.js": "./src/rules.js",
-    "./prompt_format.js": "./src/prompt_format.js"
+    "./prompt_format.js": "./src/prompt_format.js",
+    "./schemas.js": "./src/schemas.js",
+    "./validate.js": "./src/validate.js",
+    "./submit.js": "./src/submit.js"
   }
 }
