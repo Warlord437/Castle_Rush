@@ -13,7 +13,7 @@ Only you can read either. The web app address is public in the page, so anyone c
 2. In the Sheet, open **Extensions > Apps Script**. Delete what is there, paste the whole of `tools/collector/Code.gs`, and save.
 3. Pick **setup** in the function list and press **Run**. Google asks you to allow the script to use your Drive and Sheets. Because it is your own unpublished script, Google shows "Google hasn't verified this app": choose **Advanced**, then **Go to (project name)**, then **Allow**.
 4. Press **Deploy > New deployment**. Choose the type **Web app**. Set **Execute as: Me** and **Who has access: Anyone**. Press **Deploy** and copy the **Web app URL** (it ends in `/exec`).
-5. Turn it on for the game: in the Castle_Rush repo on GitHub open **Settings > Secrets and variables > Actions > Variables > New repository variable**, name it `FO_COLLECT_URL` and paste the URL. Then rerun the **pages** workflow (Actions > pages > Run workflow).
+5. Turn it on for the game: put the URL in `apps/web/collector-url.txt` and push (the Pages build reads it). A repository variable named `FO_COLLECT_URL` overrides the file. The address is not a secret: it is in the published page anyway.
 
 The page then shows the "Share my match for research" box, and shared matches start arriving.
 
