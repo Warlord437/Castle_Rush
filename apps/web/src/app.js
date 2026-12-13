@@ -685,7 +685,17 @@ $('#savejson').addEventListener('click', () => {
   // On claude.ai the page saves through the platform's downloads capability; anywhere else the text box is the way out.
   const w = /** @type {any} */ (window);
   const name = `frontier-outpost-${game.seed}.json`;
-  Promise.resolve(w.claude?.use ? w.claude.use('downloads') : null)
+  if (!w.claude?.use) {
+    // A plain web page (GitHub Pages or a local file): an ordinary browser download.
+    try {
+      const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch { /* the text box is still there */ }
+    return;
+  }
+  Promise.resolve(w.claude.use('downloads'))
     .then((dl) => (dl ? dl.save({ filename: name, data: json }) : null))
     .catch(() => { /* declined or unavailable: the text box is still there */ });
 });
