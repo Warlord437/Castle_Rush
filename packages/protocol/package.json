@@ -9,6 +9,7 @@
     "./prompt_format.js": "./src/prompt_format.js",
     "./schemas.js": "./src/schemas.js",
     "./validate.js": "./src/validate.js",
-    "./submit.js": "./src/submit.js"
+    "./submit.js": "./src/submit.js",
+    "./quiz.js": "./src/quiz.js"
   }
 }

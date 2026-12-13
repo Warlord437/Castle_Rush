@@ -84,8 +84,8 @@ function helpPages() {
       </ul>
       <p>Your panel on the right shows what you have, what comes in and what goes out at the end of this round. A yellow line is a warning.</p>`],
     ['A round', `<ol class="steps">
-        <li><b>Pick one action</b> in the panel on the right, like Claim or Harvest. Not sure? Press <b>Suggest a move</b>.</li>
-        <li><b>Pick where</b>. Tiles with a white dot on the map are allowed for that action. Click one, or choose from the list under the actions.</li>
+        <li><b>Tap a tile</b> on the map. Right under the map you see every move you can make there, with its price. Tap one to choose it.</li>
+        <li><b>Or start from an action</b> in the Action panel, like Harvest or Raid, which need no tile. Not sure? Press <b>Suggest a move</b>.</li>
         <li><b>Add a signal if you like</b>: set a stance toward a king, or offer a pact. Answer any offers made to you.</li>
         <li><b>Press End round</b>. All four kings move at the same time. You then see what everyone did and how your Grain, Gold, Prestige and land changed.</li>
       </ol>
