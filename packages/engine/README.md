@@ -1,5 +1,7 @@
 # Frontier Outpost: Kingdom. Balance simulator
 
+> Moved here from `reference/sim-kingdom/` in P0.2 with every file unchanged. Paths below that say `sim-kingdom/` now mean `packages/engine/`; run the tests with `npm test` from the repo root.
+
 A zero-dependency Node 22 (ES modules) simulator for the Kingdom ruleset. The engine is pure and
 deterministic like `src/engine/engine.js`: `step(state, actions)` returns a new state plus events,
 and the same seed and trouble schedule always replay the same match. It reuses `src/engine/rng.js`.

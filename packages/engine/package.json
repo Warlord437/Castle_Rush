@@ -2,5 +2,17 @@
   "name": "@frontier/engine",
   "version": "0.2.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "description": "Pure, seeded Kingdom rules engine, scripted bots and balance experiments (moved from reference/sim-kingdom unchanged)",
+  "exports": {
+    ".": "./engine_v1.js",
+    "./engine_v1.js": "./engine_v1.js",
+    "./config_v1.js": "./config_v1.js",
+    "./bots_v1.js": "./bots_v1.js",
+    "./match_v1.js": "./match_v1.js",
+    "./rng.js": "./rng.js",
+    "./experiments.js": "./experiments.js",
+    "./engine.js": "./engine.js",
+    "./config.js": "./config.js"
+  }
 }
