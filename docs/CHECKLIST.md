@@ -15,7 +15,7 @@ Tick a box only when its task meets the definition of done below and its tests a
 
 ## Phase 1: Final rules engine (5 days)
 
-- [ ] **P1.1** Read RULES_V1_FINAL top to bottom and write `packages/engine/RULES_MAP.md`: every rule sentence mapped to the function and test that implement it
+- [x] **P1.1** Read RULES_V1_FINAL top to bottom and write `packages/engine/RULES_MAP.md`: every rule sentence mapped to the function and test that implement it
 - [ ] **P1.2** Lord claims a neutral Throne touching his land (rule: Invasion)
 - [ ] **P1.3** Upkeep halved, rounded down, while the invasion lord holds land
 - [ ] **P1.4** Initiative token: public, passes clockwise each round, settles rival ties on the Throne only; in the observation
