@@ -1,0 +1,52 @@
+// @ts-nocheck
+// Plays whole matches through the built page with a small fake DOM: start, the walkthrough, the icon guide,
+// random clicks, Suggest a move, End round and the round results, to the final results. Any thrown error fails.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { makeDocument, fire } from './fakedom.js';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+
+function playPage(html, seed, ruleset) {
+  let r = seed * 99991;
+  const rand = () => ((r = (r * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const doc = makeDocument(html.replace(/<script>[\s\S]*?<\/script>/, ''));
+  const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } };
+  doc.parentNode = win;
+  const store = {};
+  const g = { document: doc, window: win, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, Math: Object.create(Math, { random: { value: rand } }), Date: { now: () => 1700000000000 + seed } };
+  new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
+  const $ = (id) => doc.getElementById(id);
+  assert.ok($('start').open, 'start dialog opens');
+  for (const i of doc.querySelectorAll('input[name=rs]')) { if (i.attrs.value === ruleset) i.attrs.checked = ''; else delete i.attrs.checked; }
+  fire($('startform'), 'submit');
+  assert.ok($('help').open, 'walkthrough opens on the first game');
+  for (let n = 0; $('help').open && n < 20; n++) fire($('helpnext'), 'click');
+  assert.ok(!$('help').open, 'walkthrough can be finished');
+  fire($('iconsbtn'), 'click');
+  assert.ok($('icons').open && $('iconlist').querySelectorAll('li').length > 30, 'icon guide lists the icons');
+  $('icons').close();
+  let ended = 0;
+  for (let clicks = 0; !$('end').open && clicks < 6000; clicks++) {
+    if ($('recap').open) { assert.match($('recapbody').textContent, /You chose/); fire($('recapnext'), 'click'); continue; }
+    for (const id of ['icons', 'rules', 'log', 'help']) if ($(id).open) $(id).close();
+    const x = rand();
+    if (x < 0.15) { fire($('suggest'), 'click'); continue; }
+    if (x < 0.3) { fire($('endround'), 'click'); ended++; continue; }
+    const pool = doc.querySelector('main').querySelectorAll('button').filter((b) => !b.disabled && b.id !== 'endround');
+    if (pool.length) fire(pool[Math.floor(rand() * pool.length)], 'click');
+  }
+  assert.ok($('end').open, 'match reaches the final results');
+  assert.ok($('errbar').hidden, 'no error shown');
+  return ended;
+}
+
+test('whole matches play through the page in both rulesets', () => {
+  execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe' });
+  const html = readFileSync(resolve(root, 'apps/web/dist/index.html'), 'utf8');
+  for (const [seed, rs] of [[1, 'final-wave1'], [2, 'final'], [3, 'final-wave1']]) assert.ok(playPage(html, seed, rs) >= 24);
+});

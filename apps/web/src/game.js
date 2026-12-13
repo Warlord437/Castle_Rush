@@ -57,6 +57,20 @@ export class LocalGame {
     return res;
   }
 
+  /**
+   * A suggested move for your seat: what the Expander house bot would do in your place, matched to one of your options.
+   * Uses its own memory and random stream so asking never changes the match. Returns the option or null (wait).
+   * @param {any[]} options the view's options
+   */
+  suggest(options) {
+    if (this.over) return null;
+    /** @type {any} */
+    const a = BOTS_V1.expander(observe(this.state, this.me), {}, new Rng((this.seed * 977 + this.state.round * 31 + 5) >>> 0));
+    if (!a || a.act === 'wait') return null;
+    return options.find((o) => o.action.act === a.act && (o.action.tile ?? null) === (a.tile ?? null) && (o.action.king ?? null) === (a.king ?? null))
+      ?? options.find((o) => o.action.act === a.act) ?? null;
+  }
+
   /** Final standings, best first. */
   result() {
     const s = this.state, place = rankOrder(s);

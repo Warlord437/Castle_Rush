@@ -19,11 +19,14 @@
   <div id="throne" class="chip"></div>
   <div id="peace" class="chip"></div>
   <div class="topbtns">
+    <button id="helpbtn" class="btn sec" type="button" aria-label="How to play"><svg class="i"><use href="#i-info"/></svg><span>How to play</span></button>
+    <button id="iconsbtn" class="btn sec" type="button" aria-label="Icon guide"><svg class="i"><use href="#i-castle"/></svg><span>Icons</span></button>
     <button id="logbtn" class="btn sec" type="button" aria-label="Log"><svg class="i"><use href="#i-log"/></svg><span>Log</span></button>
     <button id="rulesbtn" class="btn sec" type="button" aria-label="Rules"><svg class="i"><use href="#i-rules"/></svg><span>Rules</span></button>
     <button id="newbtn" class="btn sec" type="button" aria-label="New game"><svg class="i"><use href="#i-menu"/></svg><span>New game</span></button>
   </div>
 </header>
+<div id="errbar" class="errbar" role="alert" hidden></div>
 <div id="banner" class="banner" role="status"></div>
 
 <main class="game">
@@ -47,7 +50,7 @@
   <section class="panel" aria-label="Your turn">
     <div id="you" class="block you"></div>
     <div id="offers" class="block offers"></div>
-    <div class="head"><h2>Action</h2><span class="note">One a round</span></div>
+    <div class="head"><h2>Action</h2><span class="note">One a round</span><button id="suggest" class="btn sm" type="button">Suggest a move</button></div>
     <div id="acts" class="acts"></div>
     <div id="opts" class="opts"></div>
     <div class="head"><h2>Signal</h2><span class="note">Optional, one a round</span></div>
@@ -64,6 +67,23 @@
     <p class="fine">Everything runs in this page. Nothing you do is sent anywhere.</p>
     <div class="row end"><button class="btn pri" id="go" value="go">Start the match</button></div>
   </form>
+</dialog>
+
+<dialog id="help" class="sheet wide">
+  <div class="sheethead"><h2 id="helphead">How to play</h2><button class="btn icon" data-close aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
+  <div id="helpbody" class="helpbody"></div>
+  <div class="row between"><span id="helpdots" class="dots" aria-hidden="true"></span><span class="row"><button class="btn sec" id="helpprev" type="button">Back</button><button class="btn pri" id="helpnext" type="button">Next</button></span></div>
+</dialog>
+
+<dialog id="icons" class="sheet wide">
+  <div class="sheethead"><h2>What the icons mean</h2><button class="btn icon" data-close aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
+  <div id="iconlist" class="iconlist"></div>
+</dialog>
+
+<dialog id="recap" class="sheet wide">
+  <div class="sheethead"><h2 id="recaphead">Round results</h2><button class="btn icon" data-close aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></div>
+  <div id="recapbody" class="recap"></div>
+  <div class="row end"><button class="btn pri" id="recapnext" type="button">Next round</button></div>
 </dialog>
 
 <dialog id="rules" class="sheet wide">

@@ -1,24 +1,52 @@
-// Build the static web client into apps/web/dist: the page, its script, the engine modules it imports, the
-// generated rules text and the icon sprite inlined. No bundler and no dependency: imports are rewritten to ./engine/.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from 'node:fs';
+// Build the web client into ONE self-contained page, apps/web/dist/index.html: styles, icon sprite, engine, bots,
+// rules text and the client script all inline. No bundler dependency: each ES module is wrapped in a function scope
+// and its imports become lookups in a module table, in dependency order. One file loads anywhere a page can load.
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const src = resolve(root, 'apps/web/src'), out = resolve(root, 'apps/web/dist');
-rmSync(out, { recursive: true, force: true });
-mkdirSync(resolve(out, 'engine'), { recursive: true });
 
-const ENGINE = ['engine_v1.js', 'bots_v1.js', 'config_v1.js', 'rng.js', 'view.js', 'options.js', 'names.js'];
-for (const f of ENGINE) copyFileSync(resolve(root, 'packages/engine', f), resolve(out, 'engine', f));
-copyFileSync(resolve(root, 'packages/protocol/src/rules.generated.js'), resolve(out, 'engine/rules.generated.js'));
+// [module key, file]; keys are what the rewritten imports name (the import path's file name).
+const MODULES = [
+  ['rng.js', 'packages/engine/rng.js'], ['config_v1.js', 'packages/engine/config_v1.js'], ['names.js', 'packages/engine/names.js'],
+  ['engine_v1.js', 'packages/engine/engine_v1.js'], ['bots_v1.js', 'packages/engine/bots_v1.js'], ['options.js', 'packages/engine/options.js'],
+  ['view.js', 'packages/engine/view.js'], ['rules.generated.js', 'packages/protocol/src/rules.generated.js'],
+  ['game.js', 'apps/web/src/game.js'], ['app.js', 'apps/web/src/app.js'],
+];
 
-const game = readFileSync(resolve(src, 'game.js'), 'utf8')
-  .replaceAll('../../../packages/engine/', './engine/').replaceAll('../../../packages/protocol/src/', './engine/');
-if (/\.\.\//.test(game)) throw new Error('game.js still imports outside the dist folder');
-writeFileSync(resolve(out, 'game.js'), game);
-copyFileSync(resolve(src, 'app.js'), resolve(out, 'app.js'));
-copyFileSync(resolve(src, 'style.css'), resolve(out, 'style.css'));
-const sprite = readFileSync(resolve(root, 'assets/icons/sprite.svg'), 'utf8').replace(/<\?xml[^>]*>\s*/, '');
-writeFileSync(resolve(out, 'index.html'), readFileSync(resolve(src, 'index.html'), 'utf8').replace('<!--SPRITE-->', sprite));
-console.log(`built ${out}: ${ENGINE.length + 5} files`);
+/** Turn one ES module into a function body that returns its exports. @param {string} code @param {string} key */
+export function wrap(code, key) {
+  const names = [];
+  let c = code.replace(/^import\s*\{([\s\S]*?)\}\s*from\s*['"]([^'"]+)['"];?/gm, (_, list, path) => {
+    const dep = path.split('/').pop();
+    return `const {${list.replace(/\s+/g, ' ').trim()}} = __m[${JSON.stringify(dep)}];`;
+  });
+  if (/^import\b/m.test(c)) throw new Error(`${key}: unsupported import form`);
+  c = c.replace(/^export\s*\{([^}]*)\};?/gm, (_, list) => { names.push(...list.split(',').map((x) => x.trim()).filter(Boolean)); return ''; });
+  c = c.replace(/^export\s+(async\s+function|function|const|let|class)\s+([A-Za-z_$][\w$]*)/gm, (_, kind, name) => { names.push(name); return `${kind} ${name}`; });
+  if (/^export\b/m.test(c)) throw new Error(`${key}: unsupported export form`);
+  return `__m[${JSON.stringify(key)}] = (() => {\n${c}\nreturn { ${[...new Set(names)].join(', ')} };\n})();`;
+}
+
+export function build() {
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  const js = MODULES.map(([key, file]) => wrap(readFileSync(resolve(root, file), 'utf8'), key)).join('\n');
+  if (/<\/script/i.test(js)) throw new Error('script text contains a closing script tag');
+  const css = readFileSync(resolve(src, 'style.css'), 'utf8');
+  const sprite = readFileSync(resolve(root, 'assets/icons/sprite.svg'), 'utf8').replace(/<\?xml[^>]*>\s*/, '');
+  const html = readFileSync(resolve(src, 'index.html'), 'utf8')
+    .replace('<link rel="stylesheet" href="style.css">', () => `<style>\n${css}\n</style>`)
+    .replace('<!--SPRITE-->', () => sprite)
+    .replace('<script type="module" src="app.js"></script>', () => `<script>\n{\nconst __m = {};\n${js}\n}\n</script>`);
+  if (html.includes('src="app.js"') || html.includes('href="style.css"')) throw new Error('index.html placeholders not replaced');
+  writeFileSync(resolve(out, 'index.html'), html);
+  return { file: resolve(out, 'index.html'), bytes: Buffer.byteLength(html) };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const r = build();
+  console.log(`built ${r.file}: ${(r.bytes / 1024).toFixed(0)} KB, one file`);
+}

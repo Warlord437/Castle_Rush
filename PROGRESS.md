@@ -59,3 +59,9 @@ page: the engine, house bots and view model run in the browser, you play one kin
 Diplomat, Betrayer or Throne rusher, drawn per match). Simple rules (`final-wave1`) or full rules (`final`).
 `npm run web` builds `apps/web/dist`. Published as a private claude.ai page (slug 952d06a5-b3be-4ab9-b876-4d3de0ae7793).
 Checks: 62 files, tsc clean, lint 0, 129 tests pass. Not seen in a real browser yet: tested with a fake DOM over full matches.
+
+### Playable beta (13 Dec 2026)
+- The page is now one self-contained file (`npm run web` builds `apps/web/dist/index.html`): styles, icons and all scripts inline, so it loads anywhere a page can.
+- Added a 7-page How to play walkthrough (shown on the first game), an icon guide, plain text for every action, step hints, a results screen after every round, Suggest a move (what the Expander bot would do in your seat) and an on-screen error bar.
+- `apps/web/test/ui.test.js` plays whole matches through the page with a small fake DOM. Following Suggest every round won 4 of 6 test matches.
+- Seen while testing: in Simple rules most kings sit at the 8 Gold cap, because Fortify costs Grain there. Worth a look when tuning.

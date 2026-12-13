@@ -52,20 +52,29 @@ test('signals and answers reach the engine: a pact offer to a bot is public next
   assert.equal(g.state.players[0].stance[2], -1);
 });
 
-test('the built page imports only its own files and inlines the icon sprite', () => {
+test('the build is one self-contained page: styles, icons and every script inline, no outside imports', () => {
   execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe' });
   const dist = resolve(root, 'apps/web/dist');
-  const files = [...readdirSync(dist).filter((f) => f.endsWith('.js')), ...readdirSync(resolve(dist, 'engine')).map((f) => `engine/${f}`)];
-  for (const f of files) {
-    const src = readFileSync(resolve(dist, f), 'utf8');
-    for (const m of src.matchAll(/^import[^'"]*['"]([^'"]+)['"]/gm)) {
-      assert.ok(m[1].startsWith('./'), `${f} imports ${m[1]}`);
-      const target = resolve(dirname(resolve(dist, f)), m[1]);
-      assert.ok(target.startsWith(dist), `${f} reaches outside dist`);
-      readFileSync(target);
-    }
-  }
+  assert.deepEqual(readdirSync(dist), ['index.html']);
   const html = readFileSync(resolve(dist, 'index.html'), 'utf8');
-  assert.ok(html.includes('<symbol id="i-throne"'));
-  assert.ok(!html.includes('<!--SPRITE-->'));
+  assert.ok(html.includes('<symbol id="i-castle"'), 'sprite inlined');
+  assert.ok(!/<script[^>]+src=/.test(html) && !/<link[^>]+stylesheet[^>]+href="(?!https:\/\/fonts)/.test(html), 'no local script or style files');
+  const js = html.match(/<script>\n([\s\S]*?)\n<\/script>/)?.[1] ?? '';
+  assert.ok(js.length > 10000, 'script inlined');
+  assert.ok(!/^\s*(import|export)\b/m.test(js), 'no module syntax left');
+  assert.doesNotThrow(() => new Function(js), 'inline script parses');
+  for (const id of ['help', 'icons', 'recap', 'suggest', 'errbar']) assert.ok(html.includes(`id="${id}"`), `page has #${id}`);
+});
+
+test('a suggested move is always one of your legal options and never changes the match', () => {
+  const g = new LocalGame({ ruleset: 'final-wave1', seed: 11 });
+  const h = new LocalGame({ ruleset: 'final-wave1', seed: 11 });
+  while (!g.over) {
+    const v = g.view();
+    const o = g.suggest(v.options);
+    if (o) assert.ok(v.options.some((x) => x.id === o.id));
+    g.play(o ? o.action : { act: 'wait' });
+    h.play(o ? o.action : { act: 'wait' });
+  }
+  assert.deepEqual(g.result(), h.result());
 });

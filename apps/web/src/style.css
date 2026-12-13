@@ -166,3 +166,51 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .results th { text-align: left; font-size: 12px; color: var(--text2); font-weight: 600; padding: 6px 4px; border-bottom: 1px solid var(--line); }
 .results td { padding: 8px 4px; border-bottom: 1px solid var(--line); }
 .results tr.me td { font-weight: 700; }
+
+/* beta: help, icon guide, round results, error bar */
+.errbar { padding: 10px 16px; background: #5a1d1d; color: #fff; font-weight: 600; font-size: 14px; }
+.btn.sm { min-height: 32px; padding: 0 10px; font-size: 12px; margin-left: auto; }
+.head { display: flex; align-items: center; gap: 8px; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--text); text-decoration: underline; cursor: pointer; font-size: 12px; }
+.opts .what { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 4px; padding: 8px 10px; border-radius: 10px; background: var(--sel); font-size: 13px; color: var(--text2); }
+.opts .what b { color: var(--text); }
+.opts .what .i { flex: none; width: 20px; height: 20px; color: var(--text); margin-top: 1px; }
+.opts .hint.sug { color: var(--text); font-weight: 600; }
+.row.between { justify-content: space-between; align-items: center; margin-top: 14px; }
+.dots { display: flex; gap: 6px; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.dots i.on { background: var(--text); }
+.helpbody { min-height: 280px; font-size: 14px; color: var(--text2); }
+.helpbody p { margin: 0 0 10px; }
+.helpbody .big, .recap .big { font-size: 16px; color: var(--text); }
+.helpbody b { color: var(--text); }
+.iconrows { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 10px; }
+.iconrows li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; }
+.iconrows .i { width: 26px; height: 26px; color: var(--text); }
+.iconrows span { display: block; font-size: 13px; color: var(--text2); }
+.steps { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 8px; }
+.terrain { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 13px; }
+.terrain th { text-align: left; font-size: 12px; color: var(--text3); font-weight: 600; padding: 4px; border-bottom: 1px solid var(--line); }
+.terrain td { padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.terrain td:first-child { width: 30px; }
+.terrain .i { width: 24px; height: 24px; color: var(--text); }
+.terrain td span { display: block; font-size: 12px; color: var(--text3); }
+.iconlist { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px 18px; }
+.iconlist h3 { font-size: 13px; color: var(--text); margin: 0 0 6px; }
+.iconlist ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.iconlist li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 13px; }
+.iconlist .ib { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: var(--raised); color: var(--text); }
+.iconlist .ib .i { width: 22px; height: 22px; }
+.iconlist span { display: block; font-size: 12px; color: var(--text2); }
+.recap { font-size: 14px; color: var(--text2); }
+.recap h3 { font-size: 13px; color: var(--text); margin: 14px 0 4px; }
+.recap ul { margin: 0; padding-left: 18px; }
+.recap ul.mine { color: var(--text); font-weight: 600; margin-bottom: 10px; }
+.recap ul.all { font-size: 13px; max-height: 200px; overflow-y: auto; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.stats div { background: var(--raised); border-radius: 10px; padding: 8px 10px; display: grid; grid-template-columns: 22px 1fr; gap: 0 6px; align-items: center; }
+.stats .i { width: 20px; height: 20px; color: var(--text); grid-row: span 2; }
+.stats span { font-size: 12px; color: var(--text2); }
+.stats strong { font-size: 18px; color: var(--text); grid-column: 2; }
+.stats b { grid-column: 2; font-size: 12px; }
+.stats b.up { color: #7FD6A8; } .stats b.down { color: #F28B82; } .stats b.same { color: var(--text3); font-weight: 400; }

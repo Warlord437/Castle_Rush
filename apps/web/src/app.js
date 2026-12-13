@@ -2,6 +2,16 @@
 import { LocalGame, RULESETS, NAMES } from './game.js';
 
 const $ = (s) => document.querySelector(s);
+/** Open a dialog unless it is already open (showModal on an open dialog throws). */
+const openDlg = (sel) => { const d = $(sel); if (d && !d.open) d.showModal(); };
+function showError(msg) {
+  const el = document.getElementById('errbar');
+  if (!el) return;
+  el.hidden = false;
+  el.textContent = `Something went wrong: ${msg}. Start a new game or reload the page. If it keeps happening, tell Claude what you clicked.`;
+}
+window.addEventListener('error', (e) => showError(e.message || 'unknown error'));
+window.addEventListener('unhandledrejection', (e) => showError(String(e.reason?.message ?? e.reason)));
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const icon = (id, cls = 'i') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
@@ -19,6 +29,110 @@ const ACTS = [
 ];
 const COL = 'ABCDEFGHI';
 
+// ---------- plain-language help ----------
+const fortPrice = () => `1 ${game?.config.fortifyInGrain ? 'Grain' : 'Gold'}`;
+/** What each action does, in one or two sentences. */
+function actHelp(t) {
+  return {
+    claim: 'Take a tile next to your land. It costs 1 Grain if nobody owns it, 2 Grain if another king does, and nothing if the foreign lord does, and you pay even if you fail. You take it if your attack (2, plus 1 for each king supporting you) is higher than its defence.',
+    fortify: `Costs ${fortPrice()}. One of your tiles defends at 2 more this round and next, and you are on guard, so raids on you fail this round.`,
+    support: 'Free. Add 1 to another king\'s attack or defence on one tile. You need land touching that tile, or a non-aggression pact with that king.',
+    harvest: 'Free. Your linked tiles pay twice at the end of this round. Good when you are short of Grain.',
+    raid: 'Free. Take up to 2 Grain and 1 Gold from a king whose land touches yours. If that king fortified this round you get nothing and hand over 1 Grain. You cannot raid the same king two rounds running. A raid that takes something counts as a fight.',
+    court: 'Bid 3 to 8 Gold for a neutral village next to your land. The highest single bid wins and pays; losers pay nothing.',
+    scheme: 'Pay Gold to sabotage an enemy tile (defence down 1), stir up a village, or waylay a king so their next action is lost. Schemes can be exposed.',
+    wait: 'Do nothing this round. You still collect income and pay upkeep.',
+  }[t] ?? '';
+}
+
+const TERRAIN_ROWS = [
+  ['castle', 'Castle', '1 Grain + 1 Gold', 'Can never be taken', 'Where you start. Your land must link back to it to pay.'],
+  ['farm', 'Farm', '1 Grain', '1', 'Your main food.'],
+  ['mine', 'Mine', '1 Gold', '1', ''],
+  ['royal-mine', 'Royal mine', '1 Gold', '1', 'E4, F5, E6, D5. The only way onto the Throne.'],
+  ['village', 'Village', '1 Grain + 1 Gold', '2', 'Also worth 1 extra Prestige at each scoring.'],
+  ['forest', 'Forest', 'Nothing', '2', 'Hard to take, good as a wall.'],
+  ['plains', 'Plains (blank tile)', 'Nothing', '1', 'Cheap ground to link your land.'],
+  ['bridge', 'Bridge', 'Nothing', '1', 'The only way across the river.'],
+  ['river', 'River', '', '', 'Cannot be owned or crossed.'],
+  ['throne', 'Throne', '1 Gold', '0', 'E5. Closed in rounds 1 to 8. From round 9, 2 Prestige a round to whoever holds it.'],
+];
+
+function helpPages() {
+  const c = game?.config;
+  const simple = !c || !c.courtEnabled;
+  const nap = c ? (c.napLength === 'era' ? 'until the end of the era' : `${c.napLength} rounds`) : '4 rounds';
+  const row = ([ic, name, pays, def, note]) => `<tr><td>${icon(ic)}</td><td><b>${name}</b>${note ? `<span>${note}</span>` : ''}</td><td>${pays}</td><td>${def}</td></tr>`;
+  const actList = ['claim', 'fortify', 'support', 'harvest', 'raid', ...(simple ? [] : ['court', 'scheme']), 'wait']
+    .map((t) => `<li>${icon(t)}<div><b>${cap(t)}</b><span>${esc(actHelp(t))}</span></div></li>`).join('');
+  return [
+    ['The goal', `<p class="big">You are one of four kings sharing a small kingdom for 24 rounds. The other three are computer kings, each with its own style. You find out who played how at the end.</p>
+      <ul class="iconrows">
+        <li>${icon('prestige')}<div><b>Most Prestige wins</b><span>Prestige comes from owning land at rounds 8, 16 and 24, from villages, and from holding the Throne.</span></div></li>
+        <li>${icon('crown')}<div><b>Or be crowned</b><span>Hold the Throne at the end of 3 rounds in a row from round 17 and you win on the spot.</span></div></li>
+        <li>${icon('lord')}<div><b>Watch the foreign lord</b><span>If no king fights anyone by the end of round 12, a foreign lord invades. If the lord holds the Throne at the end, everyone does worse.</span></div></li>
+      </ul>
+      <p>Your king is marked <b>(you)</b> in the Kings list on the left, and your colour is on every tile you own.</p>`],
+    ['The map', `<p>The board is 9 by 9. Tiles touch only up, down, left and right. You start with your castle and 2 farms. Each tile shows its terrain icon; a tile you own is tinted in your colour with your mark.</p>
+      <table class="terrain"><thead><tr><th></th><th>Tile</th><th>Pays each round</th><th>Defends at</th></tr></thead><tbody>${TERRAIN_ROWS.map(row).join('')}</tbody></table>
+      <p class="fine">Hover or tap any tile to see what it is, who owns it and how strongly it defends.</p>`],
+    ['Grain and Gold', `<ul class="iconrows">
+        <li>${icon('grain')}<div><b>Grain</b><span>Pays for claims${c?.fortifyInGrain ? ' and fortifying' : ''} and for upkeep. You can hold at most 12.</span></div></li>
+        <li>${icon('gold')}<div><b>Gold</b><span>${c?.fortifyInGrain ? 'Raiders and bandits take it, and some cards cost it.' : 'Pays for fortifying, Court and Scheme.'} You can hold at most 8.</span></div></li>
+        <li>${icon('upkeep')}<div><b>Upkeep</b><span>At the end of each round you pay Grain equal to half your tiles (not counting the castle), rounded down. From round 17 it is two thirds. If you cannot pay, your farthest tile is lost.</span></div></li>
+        <li>${icon('cut-off')}<div><b>Stay linked</b><span>A tile pays only if it links to your castle through your own tiles. A tile cut off for a second round turns neutral.</span></div></li>
+      </ul>
+      <p>Your panel on the right shows what you have, what comes in and what goes out at the end of this round. A yellow line is a warning.</p>`],
+    ['A round', `<ol class="steps">
+        <li><b>Pick one action</b> in the panel on the right, like Claim or Harvest. Not sure? Press <b>Suggest a move</b>.</li>
+        <li><b>Pick where</b>. Tiles with a white dot on the map are allowed for that action. Click one, or choose from the list under the actions.</li>
+        <li><b>Add a signal if you like</b>: set a stance toward a king, or offer a pact. Answer any offers made to you.</li>
+        <li><b>Press End round</b>. All four kings move at the same time. You then see what everyone did and how your Grain, Gold, Prestige and land changed.</li>
+      </ol>
+      <p>Tiles that changed hands flash on the map. The Log button lists every round so far.</p>`],
+    ['Actions', `<ul class="iconrows">${actList}</ul>`],
+    ['Fights and pacts', `<ul class="iconrows">
+        <li>${icon('claim')}<div><b>How a claim is decided</b><span>Attack is 2, plus 1 for each supporter. Defence is the tile's number from the map page, plus 2 if fortified, plus 1 for each supporter. Higher attack takes it. If two kings claim the same tile with equal attack, nobody gets it. From round 17, an attack equal to the defence also wins.</span></div></li>
+        <li>${icon('pact')}<div><b>Non-aggression pact</b><span>Offer one as your signal. The other king can accept next round. It lasts ${nap}. Partners can support each other from anywhere. A pact that lasts 4 rounds is worth 1 Prestige at the next scoring.</span></div></li>
+        <li>${icon('oath-broken')}<div><b>Betrayal</b><span>Claiming a partner's tile or raiding a partner breaks the pact at once, and every king sees it on your record.</span></div></li>
+        <li>${icon('stance-hostile')}<div><b>Stances</b><span>Ally, Neutral or Hostile toward one king. It only tells them how you feel; it costs nothing.</span></div></li>
+      </ul>`],
+    ['Events and the foreign lord', `<ul class="iconrows">
+        <li>${icon('card')}<div><b>Cards</b><span>At rounds 3, 9, 15 and 21 a card hits one king (a gift like Gold Strike, or trouble like Granary Fire). At rounds 6, 12 and 18 a card hits the whole kingdom. The banner at the top tells you.</span></div></li>
+        <li>${icon('peace')}<div><b>Peace count</b><span>The chip at the top counts fights. A fight is a raid that took something, or taking a tile another king owned.</span></div></li>
+        <li>${icon('lord')}<div><b>The invasion</b><span>With no fights by the end of round 12, the foreign lord lands in round 13 and takes the Throne and Royal Mines. Each round he attacks one tile next to his land; the dashed ring shows which. Everyone's income is halved while he holds land.</span></div></li>
+        <li>${icon('prestige')}<div><b>Driving him out</b><span>Taking a tile from him is free and gives 2 Prestige (4 for the Throne).</span></div></li>
+      </ul>
+      <p class="big">That's everything you need. Press Done and play your first round. The Rules button has the full text, and Icons explains every symbol.</p>`],
+  ];
+}
+
+const ICON_GROUPS = [
+  ['Map', [['castle', 'Castle', 'Your start. Can never be taken.'], ['farm', 'Farm', 'Pays 1 Grain.'], ['mine', 'Mine', 'Pays 1 Gold.'], ['royal-mine', 'Royal mine', 'Pays 1 Gold. Leads to the Throne.'], ['village', 'Village', 'Pays 1 Grain and 1 Gold, defends at 2, +1 Prestige.'], ['forest', 'Forest', 'Pays nothing, defends at 2.'], ['plains', 'Plains', 'Shown as a blank tile. Pays nothing.'], ['bridge', 'Bridge', 'Crosses the river.'], ['river', 'River', 'Cannot be owned or crossed.'], ['throne', 'Throne', 'E5. 2 Prestige a round from round 9.']]],
+  ['Kings', [['seat-oak', 'Oak', 'Blue circle.', '#56B4E9'], ['seat-yew', 'Yew', 'Orange triangle.', '#E69F00'], ['seat-spruce', 'Spruce', 'Green square.', '#009E73'], ['seat-rowan', 'Rowan', 'Pink diamond.', '#CC79A7'], ['lord', 'Foreign lord', 'Striped tiles are his land.']]],
+  ['Marks on tiles', [['fortify', 'Fortified', 'Defends at 2 more until the round shown on the tile card.'], ['cut-off', 'Cut off', 'Not linked to its castle. Pays nothing; lost if still cut off next round.'], ['target', 'Under attack', 'The foreign lord attacks this tile this round.'], ['bounty', 'Bounty', 'Pays extra Gold each round to whoever owns it.']]],
+  ['You', [['grain', 'Grain', 'Food. Pays for claims and upkeep.'], ['gold', 'Gold', 'Treasure. Max 8.'], ['prestige', 'Prestige', 'Victory points.'], ['upkeep', 'Upkeep', 'Grain you pay at round end.'], ['mercenary', 'Mercenaries', 'A card token that adds 2 to one claim.'], ['warning', 'Warning', 'Something will cost you at round end.']]],
+  ['Actions', [['claim', 'Claim', 'Take a tile next to your land.'], ['fortify', 'Fortify', 'Defend a tile and guard against raids.'], ['support', 'Support', 'Help another king on one tile.'], ['harvest', 'Harvest', 'Double income this round.'], ['raid', 'Raid', 'Steal Grain and Gold from a neighbour.'], ['court', 'Court', 'Full rules only: bid Gold for a village.'], ['scheme', 'Scheme', 'Full rules only: sabotage or waylay.'], ['wait', 'Wait', 'Do nothing.']]],
+  ['Signals and records', [['stance-ally', 'Ally', 'A friendly stance.'], ['stance-neutral', 'Neutral', 'No feeling either way.'], ['stance-hostile', 'Hostile', 'An unfriendly stance. Toward a partner, it ends the pact.'], ['pact', 'Pact', 'A non-aggression pact between two kings.'], ['oath-broken', 'Broken oath', 'This king betrayed a partner.'], ['reneged', 'Reneged', 'This king backed out of a joint claim.'], ['exposed', 'Exposed', 'This king was caught scheming.']]],
+  ['Top bar', [['crown', 'Crown count', 'Rounds in a row the Throne has been held from round 17. Three wins the game.'], ['peace', 'Fights', 'Fights so far. None by round 12 brings the invasion.'], ['initiative', 'Initiative', 'Breaks ties on the Throne. Passes each round.'], ['card', 'Card', 'An event this round.'], ['comet', 'Comet', 'Attackers win ties.'], ['flood', 'Flood', 'Bridges closed.']]],
+];
+function renderIcons() {
+  $('#iconlist').innerHTML = ICON_GROUPS.map(([g, items]) => `<section><h3>${g}</h3><ul>${items.map(([i, n, d, col]) => `<li><span class="ib"${col ? ` style="color:${col}"` : ''}>${icon(i)}</span><div><b>${esc(n)}</b><span>${esc(d)}</span></div></li>`).join('')}</ul></section>`).join('');
+}
+
+let helpAt = 0;
+function renderHelp() {
+  const pages = helpPages();
+  helpAt = Math.max(0, Math.min(pages.length - 1, helpAt));
+  const [title, body] = pages[helpAt];
+  $('#helphead').textContent = `How to play · ${helpAt + 1} of ${pages.length}: ${title}`;
+  $('#helpbody').innerHTML = body;
+  $('#helpdots').innerHTML = pages.map((_, i) => `<i class="${i === helpAt ? 'on' : ''}"></i>`).join('');
+  /** @type {HTMLButtonElement} */ ($('#helpprev')).disabled = helpAt === 0;
+  $('#helpnext').textContent = helpAt === pages.length - 1 ? 'Done' : 'Next';
+}
+function openHelp(at = 0) { helpAt = at; renderHelp(); openDlg('#help'); }
+
 let game = null;
 let ui = fresh();
 let rounds = []; // [{ round, lines }] for the match log
@@ -26,7 +140,7 @@ let changed = new Set();
 let focusTile = 40;
 
 function fresh() {
-  return { type: null, tile: null, option: null, sig: 'none', king: null, stance: 'ally', pact: null, wedding: null, accept: new Set(), decline: new Set(), hover: null };
+  return { type: null, tile: null, option: null, sig: 'none', king: null, stance: 'ally', pact: null, wedding: null, accept: new Set(), decline: new Set(), hover: null, suggested: false };
 }
 
 // ---------- start ----------
@@ -36,7 +150,7 @@ function openStart() {
   const cur = store.get('fo-ruleset') ?? 'final-wave1';
   $('#rulesets').innerHTML = '<legend class="sub">Rules</legend>' + Object.entries(RULESETS).map(([k, r]) =>
     `<label><input type="radio" name="rs" value="${k}" ${k === cur ? 'checked' : ''}><b>${esc(r.label)}</b><span>${esc(r.note)}</span></label>`).join('');
-  $('#start').showModal();
+  openDlg('#start');
 }
 $('#startform').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -44,6 +158,7 @@ $('#startform').addEventListener('submit', (e) => {
   store.set('fo-ruleset', rs);
   $('#start').close();
   newGame(rs);
+  if (!store.get('fo-help-seen')) { store.set('fo-help-seen', '1'); openHelp(0); }
 });
 function newGame(rs) {
   game = new LocalGame({ ruleset: rs, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 });
@@ -242,7 +357,7 @@ function renderActs(v) {
   const off = v.status === 'over' || v.you.waylaid;
   $('#acts').innerHTML = shown.map(([t, name, ic]) => {
     const os = optsOf(v, t), dis = off || !os.length;
-    return `<button class="act" data-act="${t}" aria-pressed="${ui.type === t}" ${dis ? 'disabled' : ''}>${icon(ic)}<b>${name}</b><span>${v.you.waylaid ? 'Waylaid' : costOf(t, os)}</span></button>`;
+    return `<button class="act" data-act="${t}" title="${esc(actHelp(t))}" aria-pressed="${ui.type === t}" ${dis ? 'disabled' : ''}>${icon(ic)}<b>${name}</b><span>${v.you.waylaid ? 'Waylaid' : costOf(t, os)}</span></button>`;
   }).join('');
 }
 
@@ -253,13 +368,14 @@ const price = (c) => [c.grain ? `${c.grain} Grain` : '', c.gold ? `${c.gold} Gol
 
 function renderOpts(v) {
   const el = $('#opts');
-  if (!ui.type) { el.innerHTML = v.status === 'over' ? '' : '<p class="hint">Pick an action. Dots on the map show where it can go.</p>'; return; }
+  if (!ui.type) { el.innerHTML = v.status === 'over' ? '' : '<p class="hint">Pick an action. Dots on the map show where it can go. Hold the pointer over an action to read what it does.</p>'; return; }
   let os = optsOf(v, ui.type);
+  const what = `<p class="what">${icon(ui.type)}<span><b>${cap(ui.type)}.</b> ${esc(actHelp(ui.type))}</span></p>`;
   const tiles = os.some((o) => o.tile);
   if (ui.tile) os = os.filter((o) => o.tile === ui.tile);
   const lead = tiles && !ui.tile ? `<p class="hint">Pick a tile on the map, or choose from the list.</p>` : ui.tile ? `<p class="hint">On ${esc(ui.tile)}. <button class="btn" data-clear style="min-height:30px">Show all</button></p>` : '';
   const sorted = [...os].sort((a, b) => (a.outcome === 'takes it' ? 0 : 1) - (b.outcome === 'takes it' ? 0 : 1) || (b.threatened ? 1 : 0) - (a.threatened ? 1 : 0));
-  el.innerHTML = lead + sorted.map((o) => `<button class="opt" data-opt="${o.id}" aria-pressed="${ui.option?.id === o.id}"><span>${esc(nice(o.text))}${o.breaksPact ? `<span class="w">${icon('warning', 'i s')}This breaks your pact. Everyone will see it.</span>` : ''}</span><span class="c">${price(o.cost)}</span></button>`).join('');
+  el.innerHTML = what + (ui.suggested && ui.option ? `<p class="hint sug">Suggested: ${esc(nice(ui.option.text))}. It is only a starting point; change it if you like.</p>` : '') + lead + sorted.map((o) => `<button class="opt" data-opt="${o.id}" aria-pressed="${ui.option?.id === o.id}"><span>${esc(nice(o.text))}${o.breaksPact ? `<span class="w">${icon('warning', 'i s')}This breaks your pact. Everyone will see it.</span>` : ''}</span><span class="c">${price(o.cost)}</span></button>`).join('');
 }
 
 function renderSignal(v) {
@@ -305,12 +421,19 @@ function summary(v) {
 function renderLock(v) {
   if (v.status === 'over') { $('#lock').innerHTML = `<p>The match is over.<span>Start a new one when you're ready.</span></p><button class="btn pri" id="results">See results</button>`; return; }
   const s = summary(v);
-  $('#lock').innerHTML = `<p>${esc(s.join(' · '))}<span>Everyone's moves are shown together when you end the round.</span></p><button class="btn pri" id="endround">${icon('lock')}End round ${v.round}</button>`;
+  const needTile = ui.type && !ui.option;
+  const step = v.you.waylaid ? 'You were waylaid and lose your action this round. End the round when ready.'
+    : !ui.type ? 'Step 1: pick an action, or press Suggest a move.'
+    : needTile ? 'Step 2: click a tile with a dot on the map, or pick from the list.'
+    : 'Ready. Add a signal if you like, then end the round.';
+  $('#lock').innerHTML = `<p>${esc(s.join(' · '))}<span>${esc(step)}</span></p><button class="btn pri" id="endround">${icon('lock')}End round ${v.round}</button>`;
 }
 
 // ---------- play ----------
 function endRound() {
   const v = game.view();
+  const meB = v.kings.find((k) => k.you);
+  const was = { grain: meB.grain, gold: meB.gold ?? 0, prestige: meB.prestige, tiles: meB.tiles, move: summary(v) };
   const before = new Map(v.board.tiles.map((t) => [t.tile, t.owner]));
   game.play(draftAction(v));
   const nv = game.view();
@@ -318,7 +441,32 @@ function endRound() {
   rounds.push({ round: v.round, lines: nv.lastRound });
   ui = { ...fresh(), sig: 'none' };
   render();
-  if (game.over) showEnd();
+  showRecap(v, nv, was, before);
+}
+
+function showRecap(v, nv, was, before) {
+  const me = nv.kings.find((k) => k.you), name = me.name;
+  const lines = nv.lastRound ?? [];
+  const mine = lines.filter((l) => l.includes(name) || /\byou\b/i.test(l));
+  const gained = nv.board.tiles.filter((t) => t.owner === name && before.get(t.tile) !== name).map((t) => t.tile);
+  const lost = nv.board.tiles.filter((t) => before.get(t.tile) === name && t.owner !== name).map((t) => t.tile);
+  const delta = (a, b) => { const d = b - a; return d > 0 ? `<b class="up">+${d}</b>` : d < 0 ? `<b class="down">${d}</b>` : '<b class="same">no change</b>'; };
+  const stats = [['grain', 'Grain', was.grain, me.grain], ...(me.gold != null ? [['gold', 'Gold', was.gold, me.gold]] : []), ['prestige', 'Prestige', was.prestige, me.prestige], ['castle', 'Land (tiles)', was.tiles, me.tiles]];
+  const notes = [];
+  if (gained.length) notes.push(`You took ${gained.join(', ')}.`);
+  if (lost.length) notes.push(`You lost ${lost.join(', ')}.`);
+  if ([8, 16, 24].includes(v.round)) notes.push(`Round ${v.round} was a scoring round: every king gained Prestige for land and villages${v.round === 24 ? ', counted double' : ''}.`);
+  if (v.round >= 9 && nv.throne?.holder === name) notes.push('You hold the Throne: 2 Prestige a round.');
+  $('#recaphead').textContent = `Round ${v.round} results`;
+  $('#recapbody').innerHTML = `<p class="big">You chose: ${esc(was.move.join(' · '))}</p>
+    ${mine.length ? `<ul class="mine">${mine.map((l) => `<li>${esc(cap(l))}</li>`).join('')}</ul>` : ''}
+    <div class="stats">${stats.map(([i, l, a, b]) => `<div>${icon(i)}<span>${l}</span><strong>${b}</strong>${delta(a, b)}</div>`).join('')}</div>
+    ${notes.length ? `<p>${esc(notes.join(' '))}</p>` : ''}
+    <h3>Everything that happened</h3>
+    <ul class="all">${lines.map((l) => `<li>${esc(cap(l))}</li>`).join('') || '<li>Nothing happened.</li>'}</ul>
+    <p class="fine">Income and upkeep are already counted in the numbers above.</p>`;
+  $('#recapnext').textContent = game.over ? 'See final results' : `Play round ${nv.round}`;
+  openDlg('#recap');
 }
 function showEnd() {
   const r = game.result();
@@ -328,7 +476,7 @@ function showEnd() {
   const how = r.reason === 'coronation' || r.reason === 'sudden' ? 'by coronation' : r.lordWon ? '' : 'on Prestige';
   $('#endline').textContent = `${r.winner ? `${cap(r.winner)} won ${how}`.trim() : 'No winner'} after round ${r.round}.${r.lordWon ? ' Every king’s rank bonus is halved.' : ''}`;
   $('#endrows').innerHTML = r.rows.map((x) => `<tr class="${x.you ? 'me' : ''}"><td>${x.place}</td><td>${tok(x.name)} ${esc(x.name)}${x.you ? ' (you)' : ''}</td><td>${x.prestige}</td><td>${x.you ? 'You' : esc(BOT[x.bot] ?? x.bot)}</td></tr>`).join('');
-  $('#end').showModal();
+  openDlg('#end');
 }
 
 // ---------- events ----------
@@ -341,12 +489,19 @@ document.addEventListener('click', (e) => {
   const v = game.view(), d = el.dataset;
   if (d.close != null) { el.closest('dialog')?.close(); return; }
   if (el.id === 'endround') { endRound(); return; }
+  if (el.id === 'suggest') {
+    const o = game.suggest(v.options);
+    if (o) { ui.type = o.type; ui.tile = null; ui.option = o; ui.suggested = true; }
+    else { ui.type = 'harvest'; ui.option = optsOf(v, 'harvest')[0] ?? null; ui.suggested = !!ui.option; }
+    render(); return;
+  }
   if (el.id === 'results') { showEnd(); return; }
   if (d.act) {
     const os = optsOf(v, d.act);
     ui.type = ui.type === d.act ? null : d.act; ui.tile = null;
     ui.option = ui.type && os.length === 1 ? os[0] : ui.option?.type === ui.type ? ui.option : null;
-  } else if (d.opt) { ui.option = v.options.find((o) => o.id === d.opt) ?? null; }
+    ui.suggested = false;
+  } else if (d.opt) { ui.option = v.options.find((o) => o.id === d.opt) ?? null; ui.suggested = false; }
   else if (d.clear != null) { ui.tile = null; }
   else if (d.t) {
     focusTile = Number(d.i);
@@ -396,17 +551,24 @@ $('#rulesbtn').addEventListener('click', () => {
     const m = p.match(/^([^.]{2,40})\. (.*)$/);
     return m ? `<p><b>${esc(m[1])}.</b> ${esc(m[2])}</p>` : `<p>${esc(p)}</p>`;
   }).join('');
-  $('#rules').showModal();
+  openDlg('#rules');
 });
 $('#logbtn').addEventListener('click', () => {
   $('#logtext').innerHTML = rounds.length ? [...rounds].reverse().map((r) => `<h3>Round ${r.round}</h3><ul>${r.lines.map((l) => `<li>${esc(cap(l))}</li>`).join('')}</ul>`).join('') : '<p class="empty">No rounds played yet.</p>';
-  $('#log').showModal();
+  openDlg('#log');
 });
 $('#newbtn').addEventListener('click', openStart);
+$('#helpbtn').addEventListener('click', () => openHelp(0));
+$('#helpprev').addEventListener('click', () => { helpAt -= 1; renderHelp(); });
+$('#helpnext').addEventListener('click', () => { if (helpAt >= helpPages().length - 1) $('#help').close(); else { helpAt += 1; renderHelp(); } });
+$('#iconsbtn').addEventListener('click', () => { renderIcons(); openDlg('#icons'); });
+$('#recapnext').addEventListener('click', () => $('#recap').close());
+$('#recap').addEventListener('close', () => { if (game?.over && !$('#end').open) showEnd(); });
 $('#start').addEventListener('cancel', (e) => { if (!game) e.preventDefault(); });
 $('#again').addEventListener('click', () => { $('#end').close(); openStart(); });
 
 $('#key').innerHTML = [['castle', 'Castle'], ['farm', 'Farm'], ['mine', 'Mine'], ['royal-mine', 'Royal mine'], ['village', 'Village'], ['forest', 'Forest'], ['bridge', 'Bridge'], ['river', 'River'], ['throne', 'Throne'], ['fortify', 'Fortified'], ['bounty', 'Bounty'], ['lord', 'Foreign lord'], ['target', 'Lord attacks here']]
-  .map(([i, l]) => `<li>${icon(i)}${l}</li>`).join('') + '<li>Plains: blank</li>';
+  .map(([i, l]) => `<li>${icon(i)}${l}</li>`).join('') + '<li>Plains: blank</li><li><button class="linkbtn" id="keymore" type="button">What do these mean?</button></li>';
+$('#keymore').addEventListener('click', () => { renderIcons(); openDlg('#icons'); });
 
 openStart();
