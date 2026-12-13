@@ -1,0 +1,28 @@
+{
+  "name": "frontier-outpost",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Frontier Outpost: four kings, humans and AI agents in identical seats",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "workspaces": [
+    "packages/engine",
+    "packages/protocol",
+    "apps/server",
+    "apps/runner",
+    "apps/web",
+    "tools/league",
+    "tools/analysis"
+  ],
+  "scripts": {
+    "test": "node --test \"packages/*/test/**/*.test.js\" \"apps/*/test/**/*.test.js\" \"tools/*/test/**/*.test.js\"",
+    "check": "node tools/dev/check.mjs",
+    "lint": "node tools/dev/lint.mjs",
+    "build": "node tools/dev/build.mjs",
+    "dev": "node apps/server/src/main.js --port 8080",
+    "e2e": "node tools/dev/e2e.mjs",
+    "sim": "node packages/engine/run_v1.js",
+    "league": "node tools/league/cli.js",
+    "replay": "node tools/dev/replay.mjs"
+  }
+}

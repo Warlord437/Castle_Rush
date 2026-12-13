@@ -6,7 +6,7 @@ Tick a box only when its task meets the definition of done below and its tests a
 
 ## Phase 0: Bootstrap (1 day)
 
-- [ ] **P0.1** Create the monorepo layout above; root `package.json` with workspaces and scripts `test`, `check`, `lint`, `build`, `dev`, `e2e`
+- [x] **P0.1** Create the monorepo layout above; root `package.json` with workspaces and scripts `test`, `check`, `lint`, `build`, `dev`, `e2e`
 - [ ] **P0.2** Move `reference/sim-kingdom/` into `packages/engine/` unchanged; keep its 40 tests passing
 - [ ] **P0.3** Add `tsc --checkJs` with `// @ts-check` on new files; fix only type errors in moved code that hide real bugs
 - [ ] **P0.4** CI (GitHub Actions): install, `npm run check`, `npm test`, determinism test, on every push
