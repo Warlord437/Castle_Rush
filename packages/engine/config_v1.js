@@ -184,11 +184,13 @@ export const CONFIGS_LORD_EXTRA = {
 const FINAL = {
   lordClaimsNeutralThrone: true, lordUpkeepHalf: true, initiative: true, floodClosesBridges: true,
   invasionMode: 'triggered', finalTie: 'lord', catchUpGuarantee: false,
+  lordSeeksThrone: true, lordThroneDefence: 2, // D22: Gate 1 re-run, the lord won 79 to 82% of invasions without it
 };
 export const KINGDOM_FINAL = Object.freeze({ ...KINGDOM_V1_LORD, ...FINAL, version: 'kingdom-final' });
 export const KINGDOM_FINAL_WAVE1 = Object.freeze({
   ...KINGDOM_WAVE1_LORD, ...FINAL, version: 'kingdom-final-wave1',
-  wave1NoGold: true, raidGrainNoGold: 3, startGold: 0,
+  // D23: no Gold (wave1NoGold, D20) put the Raider at 41% in Gate 1, so Gold stays and Fortify is paid in Grain.
+  wave1NoGold: false, fortifyInGrain: true, raidGrainNoGold: 3,
   pactTypes: ['NON_AGGRESSION', 'JOINT_CLAIM'], napLength: 4, napExclusive: true,
 });
 export const CONFIGS_FINAL = { final: KINGDOM_FINAL, 'final-wave1': KINGDOM_FINAL_WAVE1 };

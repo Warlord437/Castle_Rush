@@ -63,6 +63,8 @@ test('P1.11 the numbers the rules state are the numbers the engine uses', () => 
     `1 for every ${c.tilesPerPrestige} tiles`,
   ];
   for (const x of says) assert.ok(card.includes(x), x);
-  for (const x of [`Fortify costs ${w.fortifyCost} Grain`, `a raid takes up to ${w.raidGrainNoGold} Grain`, `lasts ${w.napLength} rounds`]) assert.ok(w1.includes(x), x);
-  assert.equal(w.startGold, 0);
+  for (const x of [`Fortify costs ${w.fortifyCost} Grain`, `lasts ${w.napLength} rounds`]) assert.ok(w1.includes(x), x);
+  assert.ok(w.fortifyInGrain && !w.wave1NoGold && w.startGold === c.startGold);
+  assert.equal(c.lordTileDefence, c.lordThroneDefence); assert.ok(card.includes(`His tiles and the Throne defend at ${c.lordTileDefence}`));
+  assert.equal(c.lordAttack, 3); assert.ok(c.lordSeeksThrone && card.includes('If the Throne touches his land and is not his, he names the Throne'));
 });

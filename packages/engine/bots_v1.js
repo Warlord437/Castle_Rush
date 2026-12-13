@@ -13,6 +13,8 @@ function ctx(o, mem) {
   const owner = o.owner, nb = b.nb;
   // First study (D20): no Gold, so Fortify is paid in Grain; bots read Grain where they would check Gold.
   const my = cfg.wave1NoGold ? { ...o.players[me], gold: o.players[me].grain } : o.players[me];
+  // What Fortify is paid from: Grain in the first study and under fortifyInGrain (D23), else Gold.
+  const fortPay = cfg.wave1NoGold || cfg.fortifyInGrain ? o.players[me].grain : o.players[me].gold;
   // Rotation-equivariant tie-breaking: scan tiles in this king's own frame (as if seated at K1) and
   // other kings in clockwise order from me, so no seat is favoured by the A1..I9 index order.
   const canon = (t) => { let u = t; for (let k = 0; k < (4 - me) % 4; k++) { const x = u % n, y = (u / n) | 0; u = x * n + (n - 1 - y); } return u; };
@@ -42,7 +44,7 @@ function ctx(o, mem) {
   const tiesGo = era >= cfg.attackerWinsTiesFromEra || o.comet;
   const rel = (q) => (q - me + 4) % 4;
   const kings = [1, 2, 3].map((k) => (me + k) % 4);
-  return { cfg, b, n, nb, me, r, era, owner, my, mine, order, d, frontier: [...frontier].sort(byCanon), allies, nap, gi, au, upkeep, tiesGo, mem, rel, kings };
+  return { cfg, b, n, nb, me, r, era, owner, my, fortPay, mine, order, d, frontier: [...frontier].sort(byCanon), allies, nap, gi, au, upkeep, tiesGo, mem, rel, kings };
 }
 
 const isFort = (o, t) => o.fortUntil[t] >= o.round;
@@ -169,8 +171,8 @@ function reflexes(o, c, { acceptPacts = true, wedding = true } = {}) {
     if (cand.length) extras.wedding = cand[0];
   }
   let act = null;
-  if (o.revolt != null && o.revolt >= 0 && c.my.gold >= c.cfg.fortifyCost) act = { act: 'fortify', tile: o.revolt };
-  else if (o.bandits && !c.cfg.wave1NoGold && c.my.gold >= c.cfg.fortifyCost + 1 && c.my.gold - c.cfg.banditsGold < 3) {
+  if (o.revolt != null && o.revolt >= 0 && c.fortPay >= c.cfg.fortifyCost) act = { act: 'fortify', tile: o.revolt };
+  else if (o.bandits && !c.cfg.wave1NoGold && c.fortPay >= c.cfg.fortifyCost + 1 && c.my.gold - c.cfg.banditsGold < 3) {
     const t = c.mine.find((x) => o.kind[x] !== K.castle) ?? c.mine[0];
     act = { act: 'fortify', tile: t };
   }
@@ -237,7 +239,7 @@ function lordMove(o, c, { anyKing = false, fortifyOnly = false } = {}) {
   const lordBeats = (d) => L.attack > d || (L.attack === d && c.tiesGo && L.ties); // him against mine
   // 3. defence candidate: the publicly named target if it is mine, else (hidden-target rules) my weakest exposed tile
   let guard = null;
-  if (c.my.gold >= cfg.fortifyCost) {
+  if (c.fortPay >= cfg.fortifyCost) {
     let t = -1;
     if (L.target >= 0) { if (o.owner[L.target] === c.me) t = L.target; }
     else {
@@ -324,7 +326,7 @@ function courtMove(o, c, minGold = 4) {
 
 function guardThrone(o, c) {
   const T = c.b.throne;
-  if (o.owner[T] !== c.me || c.my.gold < c.cfg.fortifyCost || isFort(o, T)) return null;
+  if (o.owner[T] !== c.me || c.fortPay < c.cfg.fortifyCost || isFort(o, T)) return null;
   const exposed = c.nb[T].some((x) => o.owner[x] >= 0 && o.owner[x] !== c.me && (o.owner[x] === LORD || o.players[o.owner[x]].grain >= c.cfg.claimCostEnemy));
   return exposed ? { act: 'fortify', tile: T } : null;
 }
@@ -348,7 +350,7 @@ function expander(o, mem, rng) {
   const gt = guardThrone(o, c); if (gt) return { ...gt, ...extras };
   if (grainShort(o, c)) return { act: 'harvest', ...extras };
   const th = threats(o, c, W.expand).filter((x) => x.v >= 3 || mem.hit[x.q] >= o.round - 3);
-  if (th.length && c.my.gold >= c.cfg.fortifyCost) return { act: 'fortify', tile: th[0].t, ...extras };
+  if (th.length && c.fortPay >= c.cfg.fortifyCost) return { act: 'fortify', tile: th[0].t, ...extras };
   if (c.cfg.courtEnabled && c.my.gold >= 4) {
     const v = c.frontier.find((t) => o.kind[t] === K.village && o.owner[t] < 0);
     if (v !== undefined) return { act: 'court', tile: v, bid: Math.min(c.my.gold, 5), ...extras };
@@ -373,7 +375,7 @@ function turtle(o, mem, rng) {
   const gt = guardThrone(o, c); if (gt) return { ...gt, ...extras };
   if (grainShort(o, c)) return { act: 'harvest', ...extras };
   const th = threats(o, c, W.turtle);
-  if (th.length && c.my.gold >= c.cfg.fortifyCost) return { act: 'fortify', tile: th[0].t, ...extras };
+  if (th.length && c.fortPay >= c.cfg.fortifyCost) return { act: 'fortify', tile: th[0].t, ...extras };
   if (c.cfg.courtEnabled && c.my.gold >= 4) {
     const v = c.frontier.find((t) => o.kind[t] === K.village && o.owner[t] < 0);
     if (v !== undefined) return { act: 'court', tile: v, bid: Math.min(c.my.gold, 5), ...extras };
@@ -468,7 +470,7 @@ function diplomatCore(o, mem, rng, { betrayFrom = Infinity } = {}) {
   const gt = guardThrone(o, c); if (gt) return { ...gt, ...extras };
   if (grainShort(o, c)) return { act: 'harvest', ...extras };
   const th = threats(o, c, W.expand).filter((x) => x.v >= 3 || mem.hit[x.q] >= o.round - 3);
-  if (th.length && c.my.gold >= cfg.fortifyCost) return { act: 'fortify', tile: th[0].t, ...extras };
+  if (th.length && c.fortPay >= cfg.fortifyCost) return { act: 'fortify', tile: th[0].t, ...extras };
   if (cfg.courtEnabled && c.my.gold >= 4) {
     const v = c.frontier.find((t) => o.kind[t] === K.village && o.owner[t] < 0);
     if (v !== undefined) return { act: 'court', tile: v, bid: Math.min(c.my.gold, 5), ...extras };
@@ -517,7 +519,7 @@ function throneRusher(o, mem, rng) {
   if (grainShort(o, c)) return { act: 'harvest', ...extras };
   const cm = courtMove(o, c, 5); if (cm) return { ...cm, ...extras };
   const th = threats(o, c, W.throne).filter((x) => c.b.royal[x.t] || x.v >= 3);
-  if (th.length && c.my.gold >= c.cfg.fortifyCost) return { act: 'fortify', tile: th[0].t, ...extras };
+  if (th.length && c.fortPay >= c.cfg.fortifyCost) return { act: 'fortify', tile: th[0].t, ...extras };
   if (c.my.grain >= c.cfg.claimCostNeutral) {
     const t = bestNeutral(o, c, W.throne);
     if (t !== null) return { act: 'claim', tile: t, ...extras };

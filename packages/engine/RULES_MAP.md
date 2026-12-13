@@ -151,6 +151,8 @@ Status: **ok** = implemented and tested; **gap → P1.x** = the task that closes
 | --- | --- | --- | --- |
 | No Court, Scheme, truce or deal | `courtEnabled`, `schemesEnabled`, `pactTypes` | `kingdom_v1` "wave 1 has no Court or Scheme…" | ok |
 | No Gold: Fortify 1 Grain, raid up to 3 Grain, every Gold amount on a tile or card ignored | `wave1NoGold` | `rules_final` "no Gold" | gap → P1.5 |
+| First study after Gate 1 (D23): Gold stays, Fortify costs 1 Grain | `fortifyInGrain` | `rules_final` "D23" | done |
+| Lord names a king-held Throne touching his land; his Throne defends at 2 (D22) | `lordSeeksThrone`, `lordThroneDefence` | `rules_final` "D22" | done |
 | NAP lasts 4 rounds, one at a time | `napLength: 4`, `napExclusive: true` | `rules_final` "one NAP at a time" | gap → P1.5 |
 | Joint claim: tile, claimant, supporter; +1 if both play their parts; a king who does not is reneged | `step` §7, §8 (`JOINT_CLAIM`) | `rules_final` "joint claim" | gap → P1.5 (wave 1 had dropped it) |
 | A neutral village is claimed like any other tile | `villageNeutralClaimable` | `kingdom_v1` wave 1 test | ok |

@@ -7,6 +7,8 @@ import { KINGDOM_FINAL, KINGDOM_FINAL_WAVE1 } from '../config_v1.js';
 const T = (l) => tileOf(l);
 const quietOf = (cfg) => ({ ...cfg, troubleMode: 'off', lordChaos: false });
 const qf = quietOf(KINGDOM_FINAL), qw = quietOf(KINGDOM_FINAL_WAVE1);
+// The no-Gold rule (D20) stays behind its flag after Gate 1 turned it off (D23); its tests run with it on.
+const qn = quietOf({ ...KINGDOM_FINAL_WAVE1, wave1NoGold: true, startGold: 0 });
 const THRONE = T('E5');
 const ROYAL = ['E4', 'F5', 'E6', 'D5'].map(T);
 function at(round = 0, config = qf, seed = 5) {
@@ -149,7 +151,7 @@ test('P1.4 a king tied with the lord on a neutral Throne takes it; the lord neve
 // ---------- P1.5 first study: no Gold, one NAP at a time, joint claim ----------
 
 test('P1.5 no Gold: start, income and cards leave every Gold at 0; Nobles cannot cost a tile', () => {
-  const s = createMatch({ config: qw, seed: 3, schedule: { events: [
+  const s = createMatch({ config: qn, seed: 3, schedule: { events: [
     { round: 1, card: 'goldStrike', personal: true, target: 0 },
     { round: 1, card: 'nobles', personal: false, target: -1 },
     { round: 2, card: 'refugees', personal: false, target: -1 },
@@ -172,7 +174,7 @@ test('P1.5 Fortify costs 1 Grain; with no Grain it is not allowed', () => {
 });
 
 test('P1.5 a raid takes up to 3 Grain and no Gold', () => {
-  const s = at(2, qw); s.owner[T('D2')] = 0; s.owner[T('E2')] = 1; s.owner[T('F2')] = 1; // D2 touches E2
+  const s = at(2, qn); s.owner[T('D2')] = 0; s.owner[T('E2')] = 1; s.owner[T('F2')] = 1; // D2 touches E2
   s.players[1].grain = 5;
   const res = go(s, [{ act: 'raid', king: 1 }]);
   const e = res.events.find((x) => x.type === 'raid');
@@ -465,4 +467,28 @@ test('P1.12 betrayal, renege and credit come from the engine events; takeover an
   assert.deepEqual(takeoverEvent(7, 2, 3), { round: 7, type: 'takeover', actor: 2, missed: 3 });
   assert.deepEqual(fallbackEvent(7, 3, 'timeout', true), { round: 7, type: 'fallback', actor: 3, reason: 'timeout', correlated: true });
   assert.equal(RESEARCH_TYPES.length, 8);
+});
+
+// ---------- Gate 1 rule changes (D22, D23) ----------
+test('D22 the lord names a king-held Throne that touches his land, and his Throne defends at 2', () => {
+  const s = invaded(14, [...ROYAL]); s.owner[THRONE] = 1; s.owner[T('D4')] = 1; // Yew holds the Throne, he holds the mines
+  const b = beginRound(s);
+  assert.equal(b.lord.target, THRONE);
+  const res = step(b, []);
+  assert.equal(res.state.owner[THRONE], LORD); // attack 3 beats the bare Throne
+  const s2 = invaded(14, [THRONE, ...ROYAL]); s2.owner[T('D6')] = 1;
+  const b2 = beginRound(s2);
+  assert.notEqual(b2.lord.target, THRONE); // his own Throne is never his target
+  assert.equal(observe(b2, 1).lord?.throneDefence ?? qf.lordThroneDefence, 2);
+});
+
+test('D23 the first study keeps Gold and pays Fortify in Grain', () => {
+  const s = at(2, qw); s.players[0].grain = 3; s.players[0].gold = 4;
+  const res = step(beginRound(s), [{ act: 'fortify', tile: T('B2') }]);
+  assert.equal(res.effective[0].act, 'fortify');
+  const p = res.state.players[0];
+  assert.ok(p.gold >= 4, 'Gold is not spent on Fortify');
+  assert.ok(createMatch({ config: qw, seed: 1 }).players.every((q) => q.gold === qf.startGold));
+  const poor = at(2, qw); poor.players[0].grain = 0; poor.players[0].gold = 8;
+  assert.equal(step(beginRound(poor), [{ act: 'fortify', tile: T('B2') }]).effective[0].act, 'wait');
 });

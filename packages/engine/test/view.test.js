@@ -16,7 +16,8 @@ const BOTS = ['expander', 'raider', 'diplomat', 'throneRusher', 'betrayer', 'tur
 
 /** Play bots to round `upTo` and return the open round with the server-style log. @param {string} name */
 function playTo(name, seed, upTo) {
-  let s = createMatch({ config: CONFIGS_FINAL[name], seed });
+  const config = name === 'no-gold' ? { ...CONFIGS_FINAL['final-wave1'], wave1NoGold: true, startGold: 0 } : CONFIGS_FINAL[name];
+  let s = createMatch({ config, seed });
   const log = []; let revealed = [];
   const bots = [0, 1, 2, 3].map((i) => BOTS_V1[BOTS[(seed + i) % BOTS.length]]);
   const mems = [{}, {}, {}, {}], rngs = [0, 1, 2, 3].map((i) => new Rng(seed * 7 + i));
@@ -55,8 +56,8 @@ test('P1.9 the three formats carry the same numbers for every king, tile and the
   }
 });
 
-test('P1.9 no seat codes and no Gold in the first study; names only', () => {
-  const { s, log, revealed } = playTo('final-wave1', 4, 15);
+test('P1.9 no seat codes; no Gold shown when the no-Gold rule is on; names only', () => {
+  const { s, log, revealed } = playTo('no-gold', 4, 15);
   const v = buildView(s, 2, { log, revealed });
   const j = JSON.stringify(toJSON(v)), text = toText(v);
   assert.ok(!/"seat"|\bK[1-4]\b/.test(j)); assert.ok(!/\bK[1-4]\b/.test(text));

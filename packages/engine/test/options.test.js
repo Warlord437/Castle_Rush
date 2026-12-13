@@ -75,7 +75,7 @@ test('P1.10 breaks_pact is set exactly when the engine would break a pact', () =
 test('P1.10 costs: Fortify in Gold (final) or Grain (first study); claims 1, 2 or free against the lord', () => {
   const [f] = states('final', [1], [6]), [w] = states('final-wave1', [1], [6]);
   const fo = optionsFor(f, 0).find((o) => o.type === 'fortify'), wo = optionsFor(w, 0).find((o) => o.type === 'fortify');
-  assert.deepEqual(fo?.cost, { grain: 0, gold: 1 }); assert.deepEqual(wo?.cost, { grain: 1, gold: null });
+  assert.deepEqual(fo?.cost, { grain: 0, gold: 1 }); assert.deepEqual(wo?.cost, { grain: 1, gold: 0 });
   assert.ok(wo?.text.endsWith('| 1 Grain'));
   for (const o of optionsFor(f, 0).filter((x) => x.type === 'claim')) {
     const ow = f.owner[o.action.tile];

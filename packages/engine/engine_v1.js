@@ -257,12 +257,17 @@ function incursionCard(s, r, ev, emit) {
   emit({ type: 'lord_lands', kind: 'incursion', tiles: [bridge], from });
 }
 
+/** Fortify is paid in Grain in the first study (D20) and under the fortifyInGrain fallback (D23). */
+export const fortifyInGrain = (cfg) => !!(cfg.wave1NoGold || cfg.fortifyInGrain);
+
 /** Public target: a king tile next to his land, by seeded lot (never a castle, never neutral, never the Throne
  * during an incursion). Named at the start of the round; -1 if none. */
 function publicTarget(s, r) {
   const cfg = s.config, b = board(cfg), rng = new Rng(s.rngLord);
   // Final rules: a neutral Throne that touches his land is always his target (no lot drawn).
   if (cfg.lordClaimsNeutralThrone && s.lord.kind === 'invasion' && s.owner[b.throne] === -1 && b.nb[b.throne].some((x) => s.owner[x] === LORD)) return b.throne;
+  // Experimental (D22): he names the Throne whenever a king holds it and it touches his land.
+  if (cfg.lordSeeksThrone && s.lord.kind === 'invasion' && s.owner[b.throne] >= 0 && s.owner[b.throne] < LORD && b.nb[b.throne].some((x) => s.owner[x] === LORD)) return b.throne;
   const c = [];
   for (let t = 0; t < s.owner.length; t++) {
     const o = s.owner[t], k = s.kind[t];
@@ -523,7 +528,7 @@ export function normalize(raw, p, s) {
     case 'fortify':
       if (s.owner[raw.tile] !== p) return { action: WAIT, error: 'fortify needs your tile' };
       if (floodShut(s, raw.tile)) return { action: WAIT, error: 'flooded bridge' };
-      if (cfg.wave1NoGold ? me.grain < cfg.fortifyCost : me.gold < cfg.fortifyCost) return { action: WAIT, error: cfg.wave1NoGold ? 'not enough grain' : 'not enough gold' };
+      if (fortifyInGrain(cfg) ? me.grain < cfg.fortifyCost : me.gold < cfg.fortifyCost) return { action: WAIT, error: fortifyInGrain(cfg) ? 'not enough grain' : 'not enough gold' };
       return { action: { act: 'fortify', tile: raw.tile } };
     case 'support':
       if (!Number.isInteger(raw.king) || raw.king === p || raw.king < 0 || raw.king > 3) return { action: WAIT, error: 'support needs another king' };
@@ -637,7 +642,7 @@ export function step(prevIn, actions = []) {
   for (let i = 0; i < 4; i++) {
     const a = eff[i];
     if (a.act === 'claim') { P[i].grain -= a.cost; if (a.mercs) P[i].mercUntil = 0; }
-    else if (a.act === 'fortify') { if (cfg.wave1NoGold) P[i].grain -= cfg.fortifyCost; else P[i].gold -= cfg.fortifyCost; }
+    else if (a.act === 'fortify') { if (fortifyInGrain(cfg)) P[i].grain -= cfg.fortifyCost; else P[i].gold -= cfg.fortifyCost; }
     else if (a.act === 'scheme') P[i].gold -= a.cost;
   }
 

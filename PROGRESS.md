@@ -17,6 +17,16 @@ Gate 0 numbers: 40 of 40 legacy tests pass; 20 of 20 golden replays match every 
 Open: CI has only run locally, because no GitHub repo is attached yet. typescript and @types/node are listed as devDependencies but not installed; this machine's preinstalled tsc 6.0.2 runs the check.
 
 
+### Phase 1 report (13 Dec 2026)
+
+Shipped: the final rules behind flags in the final configs only (lord claims an empty Throne, upkeep halved in an invasion, initiative token, flood closes Bridges, final tie to the lord, first-study pacts and joint claim); one view model with JSON, text and screen formats; the legal options list with costs and contest outcomes; the rules card, tooltips and agent prompt generated from RULES_V1_FINAL; research event types; the balance re-run.
+
+Gate 1 numbers (3360 mixed matches per config, troubles random, docs/research/balance_final.md): top strategy 37.9% (final) and 39.1% (first study); round-8 leader 44.4% and 51.3%; coronation 19.4% and 18.0%; seats 23.5 to 26.3%; 0 random draws in mixed and mirror tables; lord wins 33.0% and 32.3% of invasions. Full suite 120 of 120, goldens unchanged.
+
+Two rules moved to get there. As written the lord won 79 to 82% of invasions; Throne defence 2 alone overshoots to 9 to 12%, so the final configs also have him name a king-held Throne (D22, open for the owner). No Gold put the Raider at 41.1%, so the first study keeps Gold and pays Fortify in Grain (D23, the plan's own rule).
+
+Open: D22 needs the owner's yes. The bots rarely band together against the lord (coalition size about 1.1), so real players may beat him more often.
+
 ## Log
 
 (One line per task: date, task id, what changed, how it was verified.)
@@ -38,3 +48,5 @@ Open: CI has only run locally, because no GitHub repo is attached yet. typescrip
 - 2026-12-13 P1.10: Options generator packages/engine/options.js: every legal, affordable action (claims with and without Mercenaries, supports that count, fortify, raids, court and schemes when enabled, harvest, wait) with id a1.., cost, contest arithmetic and breaks_pact; legality from the engine's normalize(). The text view lists the strongest first and counts the rest. Verified: 4 tests, including every lone claim's predicted outcome and numbers matched against the engine and every pact flag matched against pact_broken.
 - 2026-12-13 P1.11: Rules text generator tools/rules/gen.mjs (npm run rules): the rules card, per-action tooltips and agent system prompt for final and final-wave1 are built only from docs/RULES_V1_FINAL.md into packages/protocol/src/rules.generated.js with rules_hash and prompt_version; engine notes never reach players. Verified: 4 tests, including the drift check and 22 numbers in the text matched against the engine configs.
 - 2026-12-13 P1.12: Research event log (packages/engine/research.js): throne_strike_on_partner, fight_while_peace_zero, betrayal, renege, expose, credit derived from each step without touching engine events or golden hashes; takeover and fallback shapes for the server and runner
+- 2026-12-13 P1.13: Balance re-run on the final configs (tools/league/balance_final.mjs, 3360 mixed matches per config, report in docs/research/balance_final.md). As written the lord won 79 to 82% of invasions and no Gold put the Raider at 41%; fixed by D22 and D23
+- 2026-12-13 Gate 1 (balance): Gate 1 passed on both final configs (3360 mixed matches each): top strategy 37.9% and 39.1%, round-8 leader 44.4% and 51.3%, coronation 19.4% and 18.0%, seats 23.5 to 26.3%, 0 random draws, lord wins 33.0% and 32.3% of invasions

@@ -41,7 +41,7 @@ function tooltips(secs, wave1) {
   } else {
     const first = secs.find((s) => s.title === 'First study')?.text ?? '';
     const noGold = sentences(clean(first)).find((s) => /Fortify costs/.test(s));
-    if (noGold) { tips.fortify = `${tips.fortify} ${noGold}`; tips.raid = `${tips.raid} ${noGold}`; }
+    if (noGold) { tips.fortify = `${tips.fortify} ${noGold}`; if (/raid/.test(noGold)) tips.raid = `${tips.raid} ${noGold}`; }
   }
   return tips;
 }

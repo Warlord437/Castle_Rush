@@ -2,7 +2,7 @@
 // P1.10 options generator: every legal action for one king this round, each with an id, its cost, the contest
 // arithmetic as one sentence and a breaks_pact flag. Legality is checked by the engine's own normalize(), so an
 // option can never disagree with what the engine accepts. Pure: no clock, no randomness, no IO.
-import {
+import { fortifyInGrain,
   K, LORD, board, label, eraOf, normalize, legalClaim, canRaid, defenceTerrain, lordTileDefence, lordAttackNow,
   inNap, partners,
 } from './engine_v1.js';
@@ -91,7 +91,7 @@ export function optionsFor(s, me, opts = {}) {
     const d = defence(t), up = s.fortUntil[t] >= r ? d : d + cfg.fortifyBonus;
     const threat = t === lordTarget || b.nb[t].some((x) => s.owner[x] >= 0 && s.owner[x] !== me);
     add('fortify', { act: 'fortify', tile: t }, `FORTIFY ${label(t)}: defence ${d} to ${up} this round and next, on guard${t === lordTarget ? ' (the lord attacks it)' : ''}`,
-      noGold ? { grain: cfg.fortifyCost } : { gold: cfg.fortifyCost }, { tile: label(t), defence: up, threatened: threat });
+      fortifyInGrain(cfg) ? { grain: cfg.fortifyCost } : { gold: cfg.fortifyCost }, { tile: label(t), defence: up, threatened: threat });
   }
 
   // Raids.
