@@ -317,3 +317,13 @@ html, body { overflow-x: clip; }
   .round .sub, .chip span, .banner p { display: none; }
   .banner { min-height: 0; }
 }
+
+/* Quick mode, the first game: one question at a time, extras hidden */
+.banner.step { background: linear-gradient(90deg, rgba(232,184,74,.16), var(--panel) 70%); }
+.banner .stepn { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--gold, #e8b84a); color: #1a1612; font-weight: 800; }
+.clean #eras, .clean #eraline, .clean #peace, .clean #iconsbtn, .clean #logbtn, .clean #rulesbtn,
+.clean #acts, .clean #opts, .clean .panel > .head, .clean #key,
+.clean #feedhead, .clean #feed, .clean .king .rec, .clean .king .pills, .clean .king .pact { display: none !important; }
+.clean .banner p { -webkit-line-clamp: 3; display: block !important; }
+.banner.step > div { flex: 1; min-width: 0; }
+.banner.step .btn { flex: none; }

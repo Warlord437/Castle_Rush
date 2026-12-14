@@ -265,6 +265,9 @@ function render() {
   renderCoach(v); renderYou(v); renderOffers(v); renderActs(v); renderOpts(v); renderSignal(v); renderLock(v);
   const simple = quick();
   for (const id of ['sighead', 'signal', 'offers']) $(`#${id}`).hidden = simple;
+  // Quick is the first game: show one question at a time and keep only what that question needs.
+  document.body.classList.toggle('clean', simple);
+  $('#throne').hidden = simple && v.round < game.config.thronePrestigeFrom && !v.throne.holder;
   $('#peace').hidden = !v.peace;
   fitBoard();
   syncTour();
@@ -309,8 +312,29 @@ function renderTop(v) {
   $('#peace').innerHTML = p ? `${icon(w ? 'warning' : 'peace')}<div>${pc}</div>` : '';
 }
 
+/** Quick mode: the one thing to do now, as a question with its step number. */
+function quickStep(v) {
+  if (v.status === 'over' || v.you.waylaid) return null;
+  const c = game.config, last = v.round === c.rounds, scoring = scoreRounds().includes(v.round);
+  const extra = last ? 'Last round: your land scores double now.'
+    : scoring ? 'Your land is scored at the end of this round.'
+    : v.round === c.thronePrestigeFrom ? `The Throne at E5 opens now: ${c.thronePrestigePerRound} Prestige a round to whoever holds it.` : '';
+  const picked = ui.picked ?? ui.tile;
+  if (ui.option) return { n: 3, title: `Step 3 of 3 · Press End round ${v.round}`, body: `You chose: ${nice(ui.option.text)}. ${extra}`.trim() };
+  if (picked) return { n: 2, title: `Step 2 of 3 · What do you want to do on ${picked}?`, body: 'Pick a move in the box under the map.' };
+  const g = coachMove(v);
+  if (g) return { n: 1, title: 'Step 1 of 3 · Which tile do you want?', body: `Guide: I'd ${nice(g.text).replace(/^./, (x) => x.toLowerCase())}${g.tile ? `, marked on the map` : ''}. ${extra}`.trim(), use: true };
+  return { n: 1, title: 'Step 1 of 3 · Which tile do you want?', body: `Tap a tile with a dot to claim it, or one of yours to fortify it. Or Harvest for double Grain. ${extra}`.trim() };
+}
+
 function renderBanner(v) {
   const el = $('#banner');
+  const qs = quick() && !v.lord ? quickStep(v) : null;
+  if (qs) {
+    el.className = 'banner step';
+    el.innerHTML = `<span class="stepn">${qs.n}</span><div><b>${esc(qs.title)}</b><p>${esc(qs.body)}</p></div>${qs.use ? '<button class="btn pri sm" data-coachuse type="button">Use this move</button>' : ''}`;
+    return;
+  }
   let cls = '', ic = 'info', title = '', body = '';
   const crown = v.throne.crownHolder && v.throne.crownCount >= 2 && v.status !== 'over';
   if (v.status === 'over') { const r = game.result(); title = `The match is over. ${r.winner ? `${cap(r.winner)} won.` : ''}`; body = 'Open New game to play again.'; ic = 'crown'; }
@@ -360,7 +384,9 @@ function optsOf(v, type) { return v.options.filter((o) => o.type === type); }
 function legalTiles(v) { return ui.type ? new Set(optsOf(v, ui.type).map((o) => o.tile).filter(Boolean)) : new Set(); }
 
 function renderBoard(v) {
-  const n = v.board.size, T = v.board.tiles, legal = legalTiles(v);
+  const n = v.board.size, T = v.board.tiles;
+  // Quick has no action buttons: before a move is picked, a dot marks every tile where you can do something.
+  const legal = !ui.type && quick() && v.status !== 'over' && !v.you.waylaid ? new Set(v.options.map((o) => o.tile).filter(Boolean)) : legalTiles(v);
   const coachTile = coachMove(v)?.tile ?? null;
   const byLabel = Object.fromEntries(T.map((t) => [t.tile, t]));
   const bounty = Object.fromEntries(v.board.bounties.map((b) => [b.tile, b]));
@@ -464,7 +490,7 @@ function renderCoach(v) {
   if (!guided || v.status === 'over') { el.hidden = true; return; }
   el.hidden = false;
   const o = coachMove(v), locked = !!ui.option;
-  const tips = coachTips(v).map((t) => `<li>${esc(t)}</li>`).join('');
+  const tips = coachTips(v).slice(0, quick() ? 1 : 99).map((t) => `<li>${esc(t)}</li>`).join('');
   const sug = o ? `<p class="cm"><b>I'd ${esc(nice(o.text).replace(/^./, (x) => x.toLowerCase()))}.</b> ${esc(actHelp(o.type).split('. ')[0])}.${o.tile ? ` It is marked on the map.` : ''}</p>` : '';
   const btn = o && ui.option?.id !== o.id ? '<button id="coachuse" class="btn pri" type="button">Use this move</button>' : '';
   const next = locked ? '<p class="cn">Your move is set. Press <b>End round</b> to play it.</p>' : '';
@@ -484,7 +510,7 @@ function renderYou(v) {
     rows.push(['gold', 'Gold', `${y.gold}<small> / ${y.caps.gold}</small>`, `+${inc.gold} income${lost ? `, makes ${y.gold + inc.gold}: ${lost} lost over the cap` : ''}`, lost > 0]);
   }
   rows.push(['prestige', 'Prestige', `${y.prestige}`, `Scored after rounds ${andList(scoreRounds())}: 1 per 2 tiles, +1 per village`, false]);
-  rows.push(['upkeep', 'Upkeep', `${y.upkeep}`, y.grain + inc.grain < y.upkeep ? 'Short: you will lose your farthest tile' : 'Grain: half your land, rounded down', y.grain + inc.grain < y.upkeep]);
+  if (!quick()) rows.push(['upkeep', 'Upkeep', `${y.upkeep}`, y.grain + inc.grain < y.upkeep ? 'Short: you will lose your farthest tile' : 'Grain: half your land, rounded down', y.grain + inc.grain < y.upkeep]);
   void after;
   $('#you').innerHTML = rows.map(([ic, l, val, note, w]) => `<div class="r">${icon(ic)}<span class="l">${l}</span><span class="v">${val}</span><span class="n${w ? ' w' : ''}">${esc(note)}</span></div>`).join('')
     + (y.mercenaries ? `<div class="r">${icon('mercenary')}<span class="l">Mercs</span><span class="v">1</span><span class="n">Adds 2 to one claim</span></div>` : '')
@@ -581,6 +607,7 @@ function renderLock(v) {
   const s = summary(v);
   const needTile = ui.type && !ui.option;
   const step = v.you.waylaid ? 'You were waylaid and lose your action this round. End the round when ready.'
+    : quick() ? (ui.option ? 'Ready. Press End round.' : 'Pick a tile on the map first.')
     : !ui.type ? 'Step 1: pick an action, or press Suggest a move.'
     : needTile ? 'Step 2: click a tile with a dot on the map, or pick from the list.'
     : 'Ready. Add a signal if you like, then end the round.';
@@ -750,7 +777,7 @@ document.addEventListener('click', (e) => {
     render(); return;
   }
   if (el.id === 'results') { showEnd(); return; }
-  if (el.id === 'coachuse') {
+  if (el.id === 'coachuse' || d.coachuse != null) {
     const o = coachMove(v);
     if (o) { ui.type = o.type; ui.option = o; ui.tile = o.tile ?? null; ui.picked = o.tile ?? ui.picked; ui.suggested = false; }
     render(); return;
