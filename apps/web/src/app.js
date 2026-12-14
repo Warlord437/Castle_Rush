@@ -514,7 +514,7 @@ function renderTileCard(v) {
   const court = bids.length ? `<div class="opt bids">${icon('court')}<span>Court ${esc(t.tile)} with a sealed bid<small>${esc(actHelp('court').split('. ')[0])}.</small></span><span class="seg">${bids.map((o) => `<button type="button" data-opt="${o.id}" aria-pressed="${ui.option?.id === o.id}">${o.action.bid} Gold</button>`).join('')}</span></div>` : '';
   const list = all.length
     ? `<h3>What you can do on ${esc(t.tile)}</h3><div class="here">${moves.map(optBtn).join('')}${court}</div>`
-    : v.status === 'over' ? '' : `<p class="none">Nothing you can do on ${esc(t.tile)} this round. ${inTraining() && !unlocked(v.round).includes('fortify') ? 'Tap a tile with a dot to claim it.' : 'Tap a tile next to your land to claim it, or one of your own to fortify it.'}</p>`;
+    : v.status === 'over' ? '' : t.owner && t.owner !== v.you.name && t.owner !== 'the lord' && !quick() ? `<p class="none">No move on ${esc(t.tile)} itself this round.</p>` : `<p class="none">Nothing you can do on ${esc(t.tile)} this round. ${inTraining() && !unlocked(v.round).includes('fortify') ? 'Tap a tile with a dot to claim it.' : 'Tap a tile next to your land to claim it, or one of your own to fortify it.'}</p>`;
   const alts = [harvest ? `<button class="linkbtn" data-opt="${harvest.id}">Harvest (double income)</button>` : '', allowed('raid') ? '<button class="linkbtn" data-act="raid">Raid a neighbour</button>' : ''].filter(Boolean);
   const more = v.status === 'over' || v.you.waylaid || !alts.length ? '' : `<p class="alt">No tile needed: ${alts.join(' ')}</p>`;
   $('#tilecard').innerHTML = head + list + toward(v, t, optBtn) + more;
