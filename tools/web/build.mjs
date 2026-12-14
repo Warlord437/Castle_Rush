@@ -1,7 +1,7 @@
 // Build the web client into ONE self-contained page, apps/web/dist/index.html: styles, icon sprite, engine, bots,
 // rules text and the client script all inline. No bundler dependency: each ES module is wrapped in a function scope
 // and its imports become lookups in a module table, in dependency order. One file loads anywhere a page can load.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, cpSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, cpSync, renameSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -39,9 +39,9 @@ export function collectUrl(raw = process.env.FO_COLLECT_URL ?? '') {
 }
 
 export function build({ collect = collectUrl() } = {}) {
-  // Only the game file is replaced, so a site folder built beside it stays put.
+  // Only the game file is replaced, so a site folder built beside it stays put. It is written to a scratch
+  // folder and renamed into place, so two builds at once (tests run in parallel) never see a missing file.
   mkdirSync(out, { recursive: true });
-  rmSync(resolve(out, 'index.html'), { force: true });
   let js = MODULES.map(([key, file]) => wrap(readFileSync(resolve(root, file), 'utf8'), key)).join('\n');
   if (!js.includes("/*FO_COLLECT_URL*/''")) throw new Error('collector placeholder missing from app.js');
   js = js.replace("/*FO_COLLECT_URL*/''", () => JSON.stringify(collect));
@@ -53,8 +53,18 @@ export function build({ collect = collectUrl() } = {}) {
     .replace('<!--SPRITE-->', () => sprite)
     .replace('<script type="module" src="app.js"></script>', () => `<script>\n{\nconst __m = {};\n${js}\n}\n</script>`);
   if (html.includes('src="app.js"') || html.includes('href="style.css"')) throw new Error('index.html placeholders not replaced');
-  writeFileSync(resolve(out, 'index.html'), html);
-  return { file: resolve(out, 'index.html'), bytes: Buffer.byteLength(html), collect };
+  const tmp = scratch();
+  writeFileSync(resolve(tmp, 'index.html'), html);
+  renameSync(resolve(tmp, 'index.html'), resolve(out, 'index.html'));
+  rmSync(tmp, { recursive: true, force: true });
+  return { file: resolve(out, 'index.html'), html, bytes: Buffer.byteLength(html), collect };
+}
+
+/** A fresh folder beside dist (same disk, so rename is atomic), unique to this build. */
+function scratch() {
+  const d = resolve(root, 'apps/web/.build-tmp', `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  mkdirSync(d, { recursive: true });
+  return d;
 }
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -134,10 +144,11 @@ export async function landingMap() {
 /** The whole Pages site in apps/web/dist/site: the intro page (index.html), the game (play.html) and the 3D files. */
 export async function buildSite({ collect = collectUrl(), dir = resolve(out, 'site') } = {}) {
   const game = build({ collect });
-  const site = dir, land = resolve(root, 'apps/web/landing');
-  rmSync(site, { recursive: true, force: true });
+  const land = resolve(root, 'apps/web/landing');
+  // Build into a scratch folder, then swap it in, so a parallel build never reads a half-made site.
+  const site = resolve(scratch(), 'site');
   mkdirSync(resolve(site, 'img'), { recursive: true });
-  copyFileSync(game.file, resolve(site, 'play.html'));
+  writeFileSync(resolve(site, 'play.html'), game.html);
   for (const f of ['landing.js', 'scene.js']) copyFileSync(resolve(land, f), resolve(site, f));
   cpSync(resolve(land, 'vendor'), resolve(site, 'vendor'), { recursive: true });
   copyFileSync(resolve(root, 'docs/img/board.svg'), resolve(site, 'img/board.svg'));
@@ -155,7 +166,15 @@ export async function buildSite({ collect = collectUrl(), dir = resolve(out, 'si
   html = html.replace(/<!--N:(\w+)-->/g, (_, k) => { if (!(k in num)) throw new Error(`landing page asks for unknown number ${k}`); return String(num[k]); });
   writeFileSync(resolve(site, 'index.html'), html);
   writeFileSync(resolve(site, '.nojekyll'), '');
-  return { dir: site, game };
+  // Move any old site aside, then rename ours in; if another build slips its site in first, try again.
+  for (let tries = 0; ; tries++) {
+    const old = resolve(scratch(), 'old');
+    try { renameSync(dir, old); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    rmSync(resolve(old, '..'), { recursive: true, force: true });
+    try { renameSync(site, dir); break; } catch (e) { if (!['ENOTEMPTY', 'EEXIST'].includes(e.code) || tries > 20) throw e; }
+  }
+  rmSync(resolve(site, '..'), { recursive: true, force: true });
+  return { dir, game };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
