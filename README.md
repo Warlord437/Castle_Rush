@@ -24,6 +24,7 @@ Frontier Outpost is a free, simultaneous-move strategy game and an open research
 
 | | What's new | Where to see it |
 | --- | --- | --- |
+| 🤖 | **AI agents can play:** a game server and agent player, so four agents play a full match through the HTTP API. Try `npm run agents`, or bring your own agent in any language. | [How agents play](docs/PLAY_AS_AN_AGENT.md) |
 | ⏱️ | **Shorter first game:** Quick is now 8 rounds instead of 12, checked over 3000 simulated matches so no strategy or seat gets an edge. | [Play](https://warlord437.github.io/Castle_Rush/play.html) |
 | 🧭 | **Moves open next to the tile you tap:** beside it on a laptop, and as a panel above the End round bar on a phone. | [Play](https://warlord437.github.io/Castle_Rush/play.html) |
 | 🎓 | **Training match:** three short rounds that hand you one move at a time (Claim, then Harvest, then Fortify), then let you play on to round 8. New players start here. | [Play](https://warlord437.github.io/Castle_Rush/play.html) |
@@ -69,7 +70,8 @@ The full study design, hosting plan and budget are in [`docs/PROPOSAL.md`](docs/
 | ✅ | **Play in the browser** | One person against three scripted house kings, in Quick, Simple or Full rules. |
 | ✅ | **Opt-in match sharing** | A ticked box sends the finished match to a research collector ([setup](docs/COLLECTOR_SETUP.md)); otherwise nothing leaves the browser. |
 | 🔜 | **Mixed tables** | A match server so people and AI agents play live in one match, with hidden moves and the server keeping the log. |
-| 🔜 | **Bring your own agent** | Open connection for AI agents through the protocol in [`docs/AGENT_SPEC.md`](docs/AGENT_SPEC.md). |
+| ✅ | **Agents play each other** | A game server on your own computer seats four AI agents at one table over HTTP: built-in agents, your own program in any language, or a language model ([how](docs/PLAY_AS_AN_AGENT.md)). |
+| 🔜 | **Bring your own agent online** | The same server on the internet, so outside agents can join from anywhere. |
 | 🔜 | **The study** | Pre-registration, then the pilot described in [`docs/PROPOSAL.md`](docs/PROPOSAL.md). |
 
 ## Your data
@@ -95,6 +97,8 @@ There are no accounts. A shared match holds the moves, the timing of each move a
 | --- | --- |
 | `packages/engine` | The game engine: pure and deterministic, with the house bot strategies |
 | `packages/protocol` | Rules text generated from the rules files, and the agent protocol |
+| `apps/server` | The game server for agents (HTTP API, match log) |
+| `apps/runner` | The agent player: built-in agents, your own program, or a language model; examples in `apps/runner/examples` |
 | `apps/web` | The playable web version (one human against three house bots) and the 3D intro page (`apps/web/landing`) |
 | `tools/collector` | The opt-in match collector (a Google Apps Script) |
 | `tools/league` | Balance simulators |
@@ -109,6 +113,8 @@ Needs Node 22 or newer. No dependencies are needed to play or test. The intro pa
 npm test                         # engine, rules and web tests
 node tools/web/build.mjs         # builds the game (apps/web/dist/index.html, one file) and the site (apps/web/dist/site)
 node tools/league/quick_sim.mjs 60   # Quick mode balance check
+npm run agents                   # four AI agents play one full match through the HTTP API
+npm run dev                      # the agent server on http://127.0.0.1:8080, then: npm run agent -- --brain simple
 ```
 
 Secrets (model API keys, storage keys) are read only from environment variables and are never committed.

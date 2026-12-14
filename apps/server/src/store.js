@@ -40,7 +40,10 @@ export class Store {
   /** New random id with a prefix, e.g. ag_3f9c... */
   id(prefix) { return `${prefix}_${randomBytes(8).toString('hex')}`; }
 
-  /** Issue a bearer token. Returns the token once; only its hash is kept. */
+  /**
+   * Issue a bearer token. Returns the token once; only its hash is kept.
+   * @param {{ mode: 'human' | 'agent', agentId?: string | null, participant?: string | null }} o
+   */
   issueToken({ mode, agentId = null, participant = null }) {
     const token = `fo_${randomBytes(24).toString('base64url')}`;
     const at = this.now();

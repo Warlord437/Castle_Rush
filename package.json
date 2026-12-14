@@ -22,6 +22,8 @@
     "lint": "node tools/dev/lint.mjs",
     "build": "node tools/dev/build.mjs",
     "dev": "node apps/server/src/main.js --port 8080",
+    "agents": "node tools/dev/agents.mjs",
+    "agent": "node apps/runner/src/main.js",
     "e2e": "node tools/dev/e2e.mjs",
     "sim": "node packages/engine/run_v1.js",
     "league": "node tools/league/cli.js",

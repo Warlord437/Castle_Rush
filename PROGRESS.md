@@ -75,3 +75,8 @@ Checks: 62 files, tsc clean, lint 0, 129 tests pass. Not seen in a real browser 
 ## Shorter Quick (14 Dec 2026)
 - Quick cut from 12 to 8 rounds (D24): eras 1-3, 4-6, 7-8; scoring after rounds 3, 6 and 8 (double); Throne opens and pays from round 4; upkeep two thirds and equal attack takes from round 7. Rule text, picture guide, landing numbers and training (now 3 rounds) all follow the config.
 - quick_sim.mjs now takes a variant as a JSON argument, so a change can be checked before it goes into config_v1.js.
+
+## Agents play (14 Dec 2026)
+- Owner asked for a way for agents to play, with four agents in one match. Built the agent server locally (apps/server: app.js, table.js, main.js) on node:http with no new dependencies: register, rules, queue (league and sandbox, fill_after_ms), match, observation long-poll in json/text/both, actions through checkSubmit, result, record. Covers P2.2, most of P2.3 (no quiz or survey yet), the headless half of P2.4, P2.5 without 429, P2.6 without the correlated-fallback flag, and P2.10 without the upload.
+- Agent player (apps/runner): brains simple, random, cmd:<program> (stdin/stdout JSON, examples in Node and Python), anthropic:<model> and openai:<model>. Paid APIs refuse to start without --allow-paid; a local OpenAI-compatible server (Ollama) needs no flag. One repair try on a refused move, then a simple legal move.
+- npm run agents plays four agents through HTTP to the end; npm run dev plus npm run agent runs them as separate processes. Verified: four separate processes finished an 8-round Quick match; tests 163 of 163 (5 server tests over real HTTP, 4 runner tests on recorded model replies); check and lint clean. No live model calls made.

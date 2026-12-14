@@ -33,7 +33,8 @@ Tick a box only when its task meets the definition of done below and its tests a
 ## Phase 2: Protocol and game server (6 days)
 
 - [x] **P2.1** `packages/protocol`: JSON Schemas for observation (JSON and text), action, error bodies; validators used by server and runner
-- [ ] **P2.2** Sessions and tokens in `node:sqlite`; play mode lock (`409 mode_locked`); agent cards (`POST /v1/agents`)
+- Local agent server (14 Dec 2026, see PROGRESS "Agents play"): P2.2 done; P2.3, P2.4 (headless), P2.5, P2.6 and P2.10 in part. Live human seats, quiz, survey, rate limits, MCP and hosting still to do.
+- [x] **P2.2** Sessions and tokens in `node:sqlite`; play mode lock (`409 mode_locked`); agent cards (`POST /v1/agents`)
 - [ ] **P2.3** All `/v1` endpoints in AGENT_SPEC (queue, match, rules, observation long-poll, actions, result, survey, quiz)
 - [ ] **P2.4** Round clock: fixed 15 s choose plus 4 s reveal for live matches; 60 s for headless; never ends early; observations released to all seats at the same instant
 - [ ] **P2.5** Submit-time validation with codes 200, 400, 401, 409 wrong_round, 409 rules_mismatch, 410 round_closed, 422 illegal (with legal options), 429; resubmits until the deadline, last valid wins
