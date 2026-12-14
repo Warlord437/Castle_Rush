@@ -98,3 +98,12 @@ test('the research, roadmap and data parts are pictures with short labels, not p
   assert.equal((html.match(/class="tbl"/g) ?? []).length, 7);
   assert.ok(html.includes('data-to="81"') && html.includes('data-to="12"'));
 });
+
+test('nothing above the hero takes up space: icon sprites are out of the page flow', () => {
+  const html = readFileSync(resolve(import.meta.dirname, '../landing/index.html'), 'utf8');
+  const top = html.slice(html.indexOf('<body>'), html.indexOf('<header class="hero">')).replace(/<div class="float"[\s\S]*?<\/div>/, '');
+  // Chrome does not apply the hidden attribute to an <svg>, which then shows as an empty 300 by 150 box.
+  for (const tag of top.match(/<svg[^>]*>/g) ?? []) {
+    assert.ok(/display:\s*none|width:\s*0/.test(tag), `out of flow: ${tag}`);
+  }
+});
