@@ -11,20 +11,26 @@ import { buildView, NAMES } from '../../../packages/engine/view.js';
 import { RULES } from '../../../packages/protocol/src/rules.generated.js';
 
 export const RULESETS = {
-  quick: { label: 'Quick', note: '12 rounds, Grain only, three moves: Claim, Fortify, Harvest. Best for your first game.' },
+  quick: { label: 'Quick', note: '12 rounds, Grain only, three moves: Claim, Fortify, Harvest. The full first game.' },
   'final-wave1': { label: 'Simple rules', note: 'Claim, Fortify, Support, Harvest, Raid. Non-aggression pacts only.' },
   final: { label: 'Full rules', note: 'Adds Court, Scheme, truces and joint claims.' },
 };
+/** Training: the first era of a Quick match (up to its first scoring), with moves offered one at a time. */
+export const TRAIN_ROUNDS = CONFIGS_QUICK.quick.eraStarts[1] - 1;
+/** The moves the page offers in training rounds 1, 2 and 3 on (the engine still allows all of Quick's). */
+export const TRAIN_UNLOCK = Object.freeze([['claim'], ['claim', 'harvest'], ['claim', 'harvest', 'fortify']]);
 /** The house opponents a new match draws from (Turtle and Random are left out: they never win). */
 export const HOUSE = ['expander', 'raider', 'diplomat', 'betrayer', 'throneRusher'];
 
 export class LocalGame {
-  /** @param {{ ruleset?: keyof typeof RULESETS | string, seed?: number, seat?: number, bots?: string[], participantCode?: string }} [o] */
+  /** @param {{ ruleset?: keyof typeof RULESETS | string, seed?: number, seat?: number, bots?: string[], participantCode?: string, training?: boolean }} [o] */
   constructor(o = {}) {
     // A study participant's code (from the link they were given). Not a login: it only marks the seat as a recruited person.
     this.participantCode = /^[A-Za-z0-9-]{4,32}$/.test(o.participantCode ?? '') ? o.participantCode : null;
     this.ruleset = o.ruleset && CONFIGS[o.ruleset] ? o.ruleset : 'quick';
     this.config = CONFIGS[this.ruleset];
+    // Training narrows only the moves the page offers in the first rounds; the record says so, so the data can leave it out.
+    this.training = !!o.training && this.ruleset === 'quick';
     this.seed = (o.seed ?? 1) >>> 0;
     const pick = new Rng((this.seed ^ 0x9e3779b9) >>> 0);
     this.me = o.seat ?? pick.int(4);
@@ -87,6 +93,7 @@ export class LocalGame {
       kings: NAMES.slice(0, 4).map((name, i) => (i === this.me
         ? { seat: i, name, player: 'human', kind: 'human', via: 'web-page', verified: !!this.participantCode, ...(this.participantCode ? { participantCode: this.participantCode } : {}) }
         : { seat: i, name, player: `bot:${this.bots[i]}`, kind: 'house-bot', via: 'engine', strategy: this.bots[i] })),
+      ...(this.training ? { training: { rounds: TRAIN_ROUNDS, unlocks: TRAIN_UNLOCK } } : {}),
       rounds: this.log, over: this.over, result: this.over ? this.result() : null,
     };
   }

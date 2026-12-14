@@ -24,6 +24,8 @@ Frontier Outpost is a free, simultaneous-move strategy game and an open research
 
 | | What's new | Where to see it |
 | --- | --- | --- |
+| 🎓 | **Training match:** four short rounds that hand you one move at a time (Claim, then Harvest, then Fortify), then let you play on to round 12. New players start here. | [Play](https://warlord437.github.io/Castle_Rush/play.html) |
+| 🧹 | **Cleaner Quick screen:** one question at a time in the top bar, with the guide's move and a Use this move button. | [Play](https://warlord437.github.io/Castle_Rush/play.html) |
 | 🎮 | **Quick mode with a guided first game:** 12 rounds, three moves, and a 7-step walkthrough that points at the real buttons. | [Play](https://warlord437.github.io/Castle_Rush/play.html) |
 | 🏰 | **3D intro page:** the real board in 3D, with a Start the game button. | [Intro page](https://warlord437.github.io/Castle_Rush/) |
 | 🗺️ | **Picture guide to the rules:** every round, the three moves, who wins a clash and how you win, drawn instead of written. Numbers come straight from the rules card. | [How to play](https://warlord437.github.io/Castle_Rush/#how) |

@@ -13,6 +13,7 @@ At the end of a match the player can download it as one JSON file (button "Downl
 | `seed` | The match seed |
 | `rulesHash` | Hash of the rules text shown, so results are tied to an exact rules version |
 | `kings` | Each seat: number, name, `player` (`human` or `bot:<strategy>`), and its label: `kind` (`human`, `agent` or `house-bot`), `via` (how it joined: `web-page`, `agent-api` or `engine`), and for a human `verified` and any `participantCode` |
+| `training` | Only on a Quick match started as Training: `{ rounds: 4, unlocks }`. In those first rounds the page offered only the unlocked moves (Claim, then Harvest, then Fortify), so leave them out of move-choice analysis. Training matches are never shared. |
 | `rounds` | Per round: the actions every king actually played, every event (claims won or repelled, income, upkeep, scoring, cards), and `humanThinkMs`, how long the person took to lock in |
 | `over`, `result` | Final places, Prestige, the winner and why the match ended |
 

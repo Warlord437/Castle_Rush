@@ -64,7 +64,7 @@
 <dialog id="start" class="sheet">
   <form method="dialog" id="startform">
     <h1>Frontier Outpost</h1>
-    <p class="lede">Four kings share one kingdom. You rule one and three computer kings rule the rest. Take land, defend it, and end with the most Prestige. New here? Pick Quick and keep the guide on.</p>
+    <p class="lede">Four kings share one kingdom. You rule one and three computer kings rule the rest. Take land, defend it, and end with the most Prestige. New here? Start with Training and keep the guide on.</p>
     <fieldset id="rulesets" class="pick"></fieldset>
     <label class="guide"><input type="checkbox" id="guided"> <span><b>Guide me through the match</b> A coach tells you what to do each round and why.</span></label>
     <label class="guide" id="sharewrap" hidden><input type="checkbox" id="share"> <span><b>Share my match for research</b> When the match ends, its moves and result go to the Frontier Outpost study. No name, email or device details are sent, only a random ID kept in this browser so your matches can be grouped.</span></label>
@@ -100,6 +100,12 @@
   <div id="logtext" class="logtext"></div>
 </dialog>
 
+<dialog id="train" class="sheet">
+  <h2>Training done</h2>
+  <p id="trainline" class="lede"></p>
+  <ul id="trainlist" class="trainlist"></ul>
+  <div class="row end wrap"><button class="btn sec" id="trainnew" type="button">Start a new Quick match</button><button class="btn pri" id="trainkeep" type="button">Keep playing</button></div>
+</dialog>
 <dialog id="end" class="sheet">
   <h2 id="endtitle">The match is over</h2>
   <p id="endline" class="lede"></p>

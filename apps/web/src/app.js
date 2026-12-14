@@ -1,5 +1,5 @@
 // Frontier Outpost web client: renders the view model from game.js and turns clicks into one engine action a round.
-import { LocalGame, RULESETS, NAMES } from './game.js';
+import { LocalGame, RULESETS, NAMES, TRAIN_ROUNDS, TRAIN_UNLOCK } from './game.js';
 import { makeCollector, browserSend } from './collect.js';
 
 // Where finished matches are sent when the player agrees. The build fills this in from FO_COLLECT_URL; empty means
@@ -40,6 +40,21 @@ const quick = () => game?.ruleset === 'quick';
 const andList = (a) => a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : String(a[0] ?? '');
 const scoreRounds = () => { const c = game?.config; return c ? [c.eraStarts[1] - 1, c.eraStarts[2] - 1, c.rounds] : [8, 16, 24]; };
 const allowed = (t) => !game?.config.allowedActs || game.config.allowedActs.includes(t);
+
+// ---------- training ----------
+// Training is the first era of a Quick match with the moves handed out one at a time: Claim, then Harvest, then
+// Fortify. It only narrows what the page offers you; the engine, the rules and the house bots are Quick's.
+/** @type {{ len: number, done: boolean, shown: boolean }|null} */
+let training = null;
+const inTraining = () => !!training && !training.done;
+const unlocked = (r) => TRAIN_UNLOCK[Math.min(r, TRAIN_UNLOCK.length) - 1];
+const TRAINED = ['claim', 'harvest', 'fortify'];
+/** The view model for your seat; in training, only the moves unlocked so far are offered. */
+function view() {
+  const v = game.view();
+  if (inTraining() && v.status !== 'over') { const ok = unlocked(v.round); v.options = v.options.filter((o) => ok.includes(o.type) || !TRAINED.includes(o.type)); }
+  return v;
+}
 
 // ---------- plain-language help ----------
 const fortPrice = () => `1 ${game?.config.fortifyInGrain ? 'Grain' : 'Gold'}`;
@@ -218,12 +233,18 @@ function shareMatch() {
   }, () => {});
 }
 
+/** Training matches are practice, so they are never sent; the Share box hides while Training is picked. */
+function shareShown(rs) { $('#sharewrap').hidden = !collector.enabled || rs === 'training'; }
+$('#rulesets').addEventListener('change', (e) => { const t = /** @type {HTMLInputElement} */ (e.target); if (t?.name === 'rs') shareShown(t.value); });
 function openStart() {
-  const cur = store.get('fo-ruleset') ?? 'quick';
-  $('#rulesets').innerHTML = '<legend class="sub">Rules</legend>' + Object.entries(RULESETS).map(([k, r]) =>
+  // New players (and anyone still on Quick who has not trained) start on Training.
+  const saved = store.get('fo-ruleset');
+  const cur = !store.get('fo-training-done') && (!saved || saved === 'quick') ? 'training' : saved ?? 'quick';
+  const choices = { training: { label: 'Training', note: `${TRAIN_ROUNDS} short rounds. One new move each round: Claim, then Harvest, then Fortify. Start here.` }, ...RULESETS };
+  $('#rulesets').innerHTML = '<legend class="sub">Rules</legend>' + Object.entries(choices).map(([k, r]) =>
     `<label><input type="radio" name="rs" value="${k}" ${k === cur ? 'checked' : ''}><b>${esc(r.label)}</b><span>${esc(r.note)}</span></label>`).join('');
   /** @type {HTMLInputElement} */ ($('#guided')).checked = store.get('fo-guided') !== '0';
-  $('#sharewrap').hidden = !collector.enabled;
+  shareShown(cur);
   /** @type {HTMLInputElement} */ ($('#share')).checked = collector.enabled && store.get('fo-share') === '1';
   $('#privacy').textContent = collector.enabled
     ? 'The game runs in this page. If you tick Share, the finished match is sent to the study; otherwise nothing leaves this page.'
@@ -235,10 +256,13 @@ $('#startform').addEventListener('submit', (e) => {
   const rs = /** @type {HTMLInputElement} */ (document.querySelector('input[name=rs]:checked'))?.value ?? 'quick';
   guided = /** @type {HTMLInputElement} */ ($('#guided')).checked;
   store.set('fo-guided', guided ? '1' : '0');
-  share = collector.enabled && /** @type {HTMLInputElement} */ ($('#share')).checked;
-  if (collector.enabled) store.set('fo-share', share ? '1' : '0');
+  const train = rs === 'training';
+  share = !train && collector.enabled && /** @type {HTMLInputElement} */ ($('#share')).checked;
+  if (collector.enabled && !train) store.set('fo-share', share ? '1' : '0');
   store.set('fo-ruleset', rs);
   $('#start').close();
+  // Training teaches the moves itself, so it replaces the walkthrough and the first How to play.
+  if (train) { store.set('fo-tour-done', '1'); store.set('fo-help-seen-quick', '1'); newGame('quick', true); return; }
   newGame(rs);
   if (rs === 'quick' && !store.get('fo-tour-done')) { store.set('fo-help-seen-quick', '1'); startTour(); }
   else if (!store.get(`fo-help-seen-${rs}`)) { store.set(`fo-help-seen-${rs}`, '1'); openHelp(0); }
@@ -248,8 +272,10 @@ function participantCode() {
   try { return new URLSearchParams(/** @type {any} */ (globalThis).location?.search ?? '').get('code') ?? undefined; } catch { return undefined; }
 }
 let roundShownAt = 0;
-function newGame(rs) {
-  game = new LocalGame({ ruleset: rs, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, participantCode: participantCode() });
+function newGame(rs, train = false) {
+  game = new LocalGame({ ruleset: rs, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, participantCode: participantCode(), training: train });
+  training = train ? { len: TRAIN_ROUNDS, done: false, shown: false } : null;
+  coachCache = null;
   roundShownAt = Date.now();
   ui = fresh(); rounds = []; changed = new Set(); shared = false; tour = null; tourShown = -1; $('#tour').hidden = true;
   const line = $('#sharestatus');
@@ -260,7 +286,7 @@ function newGame(rs) {
 // ---------- render ----------
 function render() {
   if (!game) return;
-  const v = game.view();
+  const v = view();
   renderTop(v); renderBanner(v); renderKings(v); renderFeed(v); renderBoard(v); renderTileCard(v);
   renderCoach(v); renderYou(v); renderOffers(v); renderActs(v); renderOpts(v); renderSignal(v); renderLock(v);
   const simple = quick();
@@ -292,7 +318,7 @@ function fitBoard() {
 
 function renderTop(v) {
   const cfg = game.config, [, e2, e3] = cfg.eraStarts;
-  $('#round').textContent = v.status === 'over' ? 'Match over' : `Round ${v.round} of ${v.rounds}`;
+  $('#round').textContent = v.status === 'over' ? 'Match over' : inTraining() ? `Training round ${v.round} of ${training.len}` : `Round ${v.round} of ${v.rounds}`;
   const eraName = ['', 'Settle', 'Contest', 'Collapse'][v.era];
   $('#eraline').textContent = `Era ${v.era} ${eraName} · ends after round ${v.eraEnds}. You are ${v.you.name}.`;
   const eras = [['Settle', 1, e2 - 1], ['Contest', e2, e3 - 1], ['Collapse', e3, cfg.rounds]];
@@ -312,6 +338,18 @@ function renderTop(v) {
   $('#peace').innerHTML = p ? `${icon(w ? 'warning' : 'peace')}<div>${pc}</div>` : '';
 }
 
+/** Training: what is new this round, as a heading and one or two sentences. */
+function trainNote(v) {
+  const r = v.round, ok = unlocked(r);
+  if (r === training.len) return ['All three moves', `Use any of them. Your land is scored at the end of this round: ${scoreLine()}.`];
+  if (r === 1) return ['Your first move: Claim', 'Claim takes a tile next to your land. Tap a tile with a dot.'];
+  const now = ok.filter((t) => !unlocked(r - 1).includes(t))[0];
+  if (now === 'harvest') return ['New move: Harvest', `${actHelp('harvest').split('. ').slice(0, 2).join('. ')}. Press Harvest under the map.`];
+  if (now === 'fortify') return ['New move: Fortify', `${actHelp('fortify')} Tap one of your tiles.`];
+  return ['Claim, Harvest or Fortify', 'Pick any of the three.'];
+}
+const scoreLine = () => '1 Prestige for every 2 tiles, plus 1 per village';
+
 /** Quick mode: the one thing to do now, as a question with its step number. */
 function quickStep(v) {
   if (v.status === 'over' || v.you.waylaid) return null;
@@ -320,6 +358,12 @@ function quickStep(v) {
     : scoring ? 'Your land is scored at the end of this round.'
     : v.round === c.thronePrestigeFrom ? `The Throne at E5 opens now: ${c.thronePrestigePerRound} Prestige a round to whoever holds it.` : '';
   const picked = ui.picked ?? ui.tile;
+  const tr = inTraining() ? trainNote(v) : null;
+  if (tr && !ui.option && !picked) {
+    const g = coachMove(v);
+    const guide = g ? ` Guide: I'd ${nice(g.text).replace(/^./, (x) => x.toLowerCase())}${g.tile ? ', marked on the map' : ''}.` : '';
+    return { n: 1, title: `Training ${v.round} of ${training.len} · ${tr[0]}`, body: `${tr[1]}${guide}`, use: !!g };
+  }
   if (ui.option) return { n: 3, title: `Step 3 of 3 · Press End round ${v.round}`, body: `You chose: ${nice(ui.option.text)}. ${extra}`.trim() };
   if (picked) return { n: 2, title: `Step 2 of 3 · What do you want to do on ${picked}?`, body: 'Pick a move in the box under the map.' };
   const g = coachMove(v);
@@ -458,17 +502,27 @@ function renderTileCard(v) {
   const harvest = optsOf(v, 'harvest')[0];
   const list = moves.length
     ? `<h3>What you can do on ${esc(t.tile)}</h3><div class="here">${moves.map((o) => `<button class="opt" data-opt="${o.id}" aria-pressed="${ui.option?.id === o.id}">${icon(o.type)}<span>${esc(nice(o.text))}<small>${esc(actHelp(o.type).split('. ')[0])}.</small>${o.breaksPact ? `<span class="w">${icon('warning', 'i s')}Breaks your pact. Everyone will see it.</span>` : ''}</span><span class="c">${price(o.cost)}</span></button>`).join('')}</div>`
-    : v.status === 'over' ? '' : `<p class="none">Nothing you can do on ${esc(t.tile)} this round. Tap a tile next to your land to claim it, or one of your own to fortify it.</p>`;
+    : v.status === 'over' ? '' : `<p class="none">Nothing you can do on ${esc(t.tile)} this round. ${inTraining() && !unlocked(v.round).includes('fortify') ? 'Tap a tile with a dot to claim it.' : 'Tap a tile next to your land to claim it, or one of your own to fortify it.'}</p>`;
   const more = v.status === 'over' || v.you.waylaid ? '' : `<p class="alt">No tile needed:${harvest ? ` <button class="linkbtn" data-opt="${harvest.id}">Harvest (double income)</button>` : ''} ${allowed('raid') ? '<button class="linkbtn" data-act="raid">Raid a neighbour</button>' : ''}</p>`;
   $('#tilecard').innerHTML = head + list + more;
 }
 
 // ---------- guided mode ----------
-/** @type {{round:number, o:any}|null} */
+/** @type {{round:number, training:boolean, o:any}|null} */
 let coachCache = null;
+/** In training, the guide suggests the move that just unlocked, so you try each one once. */
+function trainPick(v) {
+  const prev = v.round > 1 ? unlocked(v.round - 1) : [];
+  const now = unlocked(v.round).filter((t) => !prev.includes(t));
+  if (now.includes('harvest')) return optsOf(v, 'harvest')[0] ?? null;
+  if (now.includes('fortify')) { const f = optsOf(v, 'fortify'); return f.find((o) => o.threatened) ?? f[0] ?? null; }
+  return null;
+}
 function coachMove(v) {
   if (!guided || !game || v.status === 'over' || v.you.waylaid) return null;
-  if (coachCache?.round !== v.round) coachCache = { round: v.round, o: game.suggest(v.options) ?? optsOf(v, 'harvest')[0] ?? null };
+  if (coachCache?.round !== v.round || coachCache.training !== inTraining()) {
+    coachCache = { round: v.round, training: inTraining(), o: (inTraining() ? trainPick(v) : null) ?? game.suggest(v.options) ?? optsOf(v, 'harvest')[0] ?? optsOf(v, 'claim')[0] ?? null };
+  }
   return coachCache.o;
 }
 function coachTips(v) {
@@ -494,7 +548,7 @@ function renderCoach(v) {
   const sug = o ? `<p class="cm"><b>I'd ${esc(nice(o.text).replace(/^./, (x) => x.toLowerCase()))}.</b> ${esc(actHelp(o.type).split('. ')[0])}.${o.tile ? ` It is marked on the map.` : ''}</p>` : '';
   const btn = o && ui.option?.id !== o.id ? '<button id="coachuse" class="btn pri" type="button">Use this move</button>' : '';
   const next = locked ? '<p class="cn">Your move is set. Press <b>End round</b> to play it.</p>' : '';
-  const again = quick() && v.round === 1 && !tour ? '<button class="linkbtn" id="tourbtn" type="button">Show me around</button>' : '';
+  const again = quick() && v.round === 1 && !tour && !inTraining() ? '<button class="linkbtn" id="tourbtn" type="button">Show me around</button>' : '';
   el.innerHTML = `<div class="head"><h2>${icon('info', 'i')}Guide</h2><span>${again}<button class="linkbtn" id="coachoff" type="button">Turn off</button></span></div><ul>${tips}</ul>${sug}${btn}${next}`;
 }
 
@@ -616,20 +670,37 @@ function renderLock(v) {
 
 // ---------- play ----------
 function endRound() {
-  const v = game.view();
+  const v = view();
   const meB = v.kings.find((k) => k.you);
   const was = { grain: meB.grain, gold: meB.gold ?? 0, prestige: meB.prestige, tiles: meB.tiles, move: summary(v) };
   const before = new Map(v.board.tiles.map((t) => [t.tile, t.owner]));
   game.play(draftAction(v), { thinkMs: Date.now() - roundShownAt });
   roundShownAt = Date.now();
   shareMatch();
-  const nv = game.view();
+  const nv = view();
   changed = new Set(nv.board.tiles.filter((t) => before.get(t.tile) !== t.owner).map((t) => t.tile));
   rounds.push({ round: v.round, lines: nv.lastRound });
   ui = { ...fresh(), sig: 'none' };
+  if (inTraining() && v.round >= training.len) { training.done = true; store.set('fo-training-done', '1'); }
   render();
   showRecap(v, nv, was, before);
+  if (training?.done && !training.shown) $('#recapnext').textContent = 'Finish training';
   syncTour();
+}
+
+/** Training is over: how it went, then keep playing this match to the end or start a new Quick match. */
+function showTrain() {
+  const v = view(), me = v.kings.find((k) => k.you);
+  const place = 1 + v.kings.filter((k) => k.prestige > me.prestige).length;
+  $('#trainline').textContent = `After ${training.len} rounds you have ${me.prestige} Prestige and ${me.tiles} tiles, ${['', 'first', 'second', 'third', 'fourth'][place]} of four kings.`;
+  const c = game.config;
+  $('#trainlist').innerHTML = [
+    'You have used Claim, Harvest and Fortify: every move in Quick.',
+    `A full Quick match is ${c.rounds} rounds. Land is scored after rounds ${andList(scoreRounds())}, and the last one counts double.`,
+    `From round ${c.thronePrestigeFrom} the Throne at E5 pays ${c.thronePrestigePerRound} Prestige a round to whoever holds it.`,
+  ].map((l) => `<li>${esc(l)}</li>`).join('');
+  $('#trainkeep').textContent = `Keep playing to round ${c.rounds}`;
+  openDlg('#train');
 }
 
 function showRecap(v, nv, was, before) {
@@ -674,7 +745,7 @@ function showEnd() {
 let tour = null;
 const tileEl = (/** @type {string} */ t) => /** @type {HTMLElement|null} */ (document.querySelector(`[data-t="${t}"]`));
 function tourSteps() {
-  const T = /** @type {NonNullable<typeof tour>} */ (tour), v = game.view(), me = v.you.name;
+  const T = /** @type {NonNullable<typeof tour>} */ (tour), v = view(), me = v.you.name;
   const took = v.board.tiles.find((x) => x.tile === T.tile)?.owner === me;
   /** @type {{ title: string, text: string, el: () => HTMLElement|null, done?: () => boolean }[]} */
   const steps = [
@@ -682,14 +753,14 @@ function tourSteps() {
     { title: 'Grain', text: 'Grain pays for your moves. Your castle and farms pay Grain at the end of every round, and upkeep takes some back.', el: () => $('#you') },
     { title: 'Pick a tile', text: `Tap ${T.tile}. A dot means you can claim it this round.`, el: () => tileEl(T.tile), done: () => ui.picked === T.tile || ui.option?.tile === T.tile },
     { title: 'Choose a move', text: 'Now press Claim. It costs 1 Grain, and an empty tile almost always falls to a claim.', el: () => /** @type {HTMLElement|null} */ ($('#tilecard')?.querySelector(`[data-opt="${T.optId}"]`) ?? null), done: () => ui.option?.id === T.optId },
-    { title: 'End the round', text: 'Press End round. All four kings move at the same time, and nobody sees the other moves until the reveal.', el: () => $('#endround'), done: () => game.over || game.view().round > T.round },
+    { title: 'End the round', text: 'Press End round. All four kings move at the same time, and nobody sees the other moves until the reveal.', el: () => $('#endround'), done: () => game.over || view().round > T.round },
     { title: took ? `${T.tile} is yours` : 'A clash', text: took ? `Your claim worked: ${T.tile} is in your colour now. More land means more Prestige when rounds 4, 8 and 12 are scored.` : `Another king claimed ${T.tile} too, so nobody took it. That is the game: guess what the others will do.`, el: () => tileEl(T.tile) },
   ];
   if (guided) steps.push({ title: 'Your guide', text: 'Each round the guide suggests a move and says why. Press Use this move, or pick your own. You can turn it off any time.', el: () => $('#coach') });
   return steps;
 }
 function startTour() {
-  const v = game.view();
+  const v = view();
   const castle = v.board.tiles.find((t) => t.owner === v.you.name && t.terrain === 'castle')?.tile;
   const c = coachMove(v);
   const claim = [c, ...optsOf(v, 'claim')].find((o) => o?.type === 'claim' && o.tile);
@@ -767,7 +838,7 @@ document.addEventListener('click', (e) => {
     if (el?.dataset.close != null) el.closest('dialog')?.close();
     return;
   }
-  const v = game.view(), d = el.dataset;
+  const v = view(), d = el.dataset;
   if (d.close != null) { el.closest('dialog')?.close(); return; }
   if (el.id === 'endround') { endRound(); return; }
   if (el.id === 'suggest') {
@@ -818,12 +889,12 @@ document.addEventListener('click', (e) => {
 $('#board').addEventListener('pointerover', (e) => {
   const t = /** @type {HTMLElement} */ (e.target).closest('.tile');
   if (!t || !game || e.pointerType === 'touch' || ui.picked || ui.hover === t.dataset.t) return;
-  ui.hover = t.dataset.t; renderTileCard(game.view());
+  ui.hover = t.dataset.t; renderTileCard(view());
 });
-$('#board').addEventListener('pointerleave', () => { if (!game) return; ui.hover = null; renderTileCard(game.view()); });
+$('#board').addEventListener('pointerleave', () => { if (!game) return; ui.hover = null; renderTileCard(view()); });
 $('#board').addEventListener('focusin', (e) => {
   const t = /** @type {HTMLElement} */ (e.target).closest('.tile');
-  if (t && game) { ui.hover = t.dataset.t; renderTileCard(game.view()); }
+  if (t && game) { ui.hover = t.dataset.t; renderTileCard(view()); }
 });
 $('#board').addEventListener('keydown', (e) => {
   const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9 }[e.key];
@@ -855,7 +926,14 @@ $('#helpprev').addEventListener('click', () => { helpAt -= 1; renderHelp(); });
 $('#helpnext').addEventListener('click', () => { if (helpAt >= helpPages().length - 1) $('#help').close(); else { helpAt += 1; renderHelp(); } });
 $('#iconsbtn').addEventListener('click', () => { renderIcons(); openDlg('#icons'); });
 $('#recapnext').addEventListener('click', () => $('#recap').close());
-$('#recap').addEventListener('close', () => { if (game?.over && !$('#end').open) showEnd(); });
+$('#recap').addEventListener('close', () => {
+  if (training?.done && !training.shown) { training.shown = true; showTrain(); return; }
+  if (game?.over && !$('#end').open) showEnd();
+});
+// Closing the training sheet any way other than New match keeps playing this match as ordinary Quick.
+$('#train').addEventListener('close', () => { if (training?.done) { training = null; coachCache = null; render(); } });
+$('#trainkeep').addEventListener('click', () => $('#train').close());
+$('#trainnew').addEventListener('click', () => { training = null; $('#train').close(); store.set('fo-ruleset', 'quick'); newGame('quick'); });
 $('#start').addEventListener('cancel', (e) => { if (!game) e.preventDefault(); });
 $('#savejson').addEventListener('click', () => {
   if (!game) return;

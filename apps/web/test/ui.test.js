@@ -101,7 +101,8 @@ test('Quick mode plays through the page, and the guide plays a whole match', () 
   const g = { document: doc, window: win, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, Math, Date: { now: () => 1700000000011 } };
   new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
   const $ = (id) => doc.getElementById(id);
-  assert.equal(doc.querySelector('input[name=rs]:checked').attrs.value, 'quick', 'Quick is the default');
+  assert.equal(doc.querySelector('input[name=rs]:checked').attrs.value, 'training', 'a new player starts on Training');
+  for (const i of doc.querySelectorAll('input[name=rs]')) { if (i.attrs.value === 'quick') i.attrs.checked = ''; else delete i.attrs.checked; }
   assert.ok($('guided').checked, 'the guide is on by default');
   fire($('startform'), 'submit');
   if (!$('tour').hidden) fire($('tourskip'), 'click');
@@ -129,7 +130,7 @@ test('with a collector set, a match is shared only when the player ticks Share',
     const doc = makeDocument(html.replace(/<script>[\s\S]*?<\/script>/, ''));
     const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } };
     doc.parentNode = win;
-    const store = { 'fo-help-seen-quick': '1' }, posts = [];
+    const store = { 'fo-help-seen-quick': '1', 'fo-training-done': '1' }, posts = [];
     const fetch = (url, o) => { posts.push([url, o]); return Promise.resolve({}); };
     const g = { document: doc, window: win, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, Math, Date, fetch };
     new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
@@ -162,7 +163,7 @@ test('the walkthrough points at the real page: tap the tile, press Claim, end th
   const doc = makeDocument(html.replace(/<script>[\s\S]*?<\/script>/, ''));
   const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } };
   doc.parentNode = win;
-  const store = {};
+  const store = { 'fo-training-done': '1' }; // a returning player, so Quick is picked and the walkthrough runs
   const g = { document: doc, window: win, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, Math, Date: { now: () => 1700000000021 } };
   new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
   const $ = (id) => doc.getElementById(id);
@@ -196,4 +197,47 @@ test('the walkthrough points at the real page: tap the tile, press Claim, end th
   fire($('newbtn'), 'click');
   fire($('startform'), 'submit');
   assert.ok($('tour').hidden && !$('help').open, 'second game: no walkthrough');
+});
+
+test('Training: moves unlock one a round, it ends after the first scoring, and the match can go on as Quick', () => {
+  execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe' });
+  const html = readFileSync(resolve(root, 'apps/web/dist/index.html'), 'utf8');
+  const doc = makeDocument(html.replace(/<script>[\s\S]*?<\/script>/, ''));
+  const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } };
+  doc.parentNode = win;
+  const store = {};
+  const g = { document: doc, window: win, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, Math, Date: { now: () => 1700000000023 } };
+  new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
+  const $ = (id) => doc.getElementById(id);
+  assert.equal(doc.querySelector('input[name=rs]:checked').attrs.value, 'training');
+  fire($('startform'), 'submit');
+  assert.ok($('tour').hidden && !$('help').open, 'Training replaces the walkthrough');
+  const expect = [/claim/i, /harvest/i, /fortify/i];
+  for (let r = 1; r <= 4; r++) {
+    assert.match($('round').textContent, new RegExp(`Training round ${r} of 4`));
+    assert.match($('banner').textContent, new RegExp(`Training ${r} of 4`));
+    if (r === 1) assert.match($('banner').textContent, /Claim/);
+    if (r === 2) assert.match($('banner').textContent, /New move: Harvest/);
+    if (r === 3) assert.match($('banner').textContent, /New move: Fortify/);
+    if (r <= 3) assert.match($('coach').textContent, expect[r - 1], `round ${r}: the guide suggests the new move`);
+    if (r === 1) assert.doesNotMatch($('tilecard').textContent + $('coach').textContent, /harvest \(double/i, 'no Harvest in round 1');
+    const use = doc.querySelector('[data-coachuse]');
+    if (use) { fire(use, 'click'); assert.match($('lock').textContent, /Ready/); }
+    fire($('endround'), 'click');
+    assert.ok($('recap').open);
+    if (r === 4) assert.equal($('recapnext').textContent, 'Finish training');
+    fire($('recapnext'), 'click');
+  }
+  assert.ok($('train').open, 'the Training done sheet opens after round 4');
+  assert.match($('trainline').textContent, /After 4 rounds/);
+  assert.equal(store['fo-training-done'], '1');
+  fire($('trainkeep'), 'click');
+  assert.ok(!$('train').open);
+  assert.match($('round').textContent, /Round 5 of 12/);
+  for (let i = 0; i < 40 && !$('end').open; i++) {
+    if ($('recap').open) { fire($('recapnext'), 'click'); continue; }
+    fire($('endround'), 'click');
+  }
+  assert.ok($('end').open, 'the match plays on to the end');
+  assert.ok($('errbar').hidden);
 });

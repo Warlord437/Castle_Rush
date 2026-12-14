@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LocalGame, RULESETS } from '../src/game.js';
+import { LocalGame, RULESETS, TRAIN_ROUNDS, TRAIN_UNLOCK } from '../src/game.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
@@ -107,4 +107,13 @@ test('a study link marks the human seat as verified, and the page records thinki
   assert.equal(rec.rounds[0].humanThinkMs, 5321);
   assert.equal('humanThinkMs' in rec.rounds[1], false);
   for (const bad of ['', 'x', 'a b c d', '<script>', 'A'.repeat(40)]) assert.equal(new LocalGame({ participantCode: bad }).participantCode, null);
+});
+
+test('training is the first era of Quick: the record says so, and a plain Quick match does not', () => {
+  assert.equal(TRAIN_ROUNDS, 4, 'training ends at Quick\'s first scoring');
+  assert.deepEqual(TRAIN_UNLOCK.map((x) => x.length), [1, 2, 3]);
+  const t = new LocalGame({ ruleset: 'quick', seed: 9, training: true });
+  assert.deepEqual(t.record().training, { rounds: TRAIN_ROUNDS, unlocks: TRAIN_UNLOCK });
+  assert.equal(new LocalGame({ ruleset: 'quick', seed: 9 }).record().training, undefined);
+  assert.equal(new LocalGame({ ruleset: 'final', seed: 9, training: true }).record().training, undefined, 'only Quick has training');
 });
