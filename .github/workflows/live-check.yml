@@ -1,0 +1,31 @@
+# Plays one full match of four agents against the live game server.
+# Run it by hand from the Actions tab (Live check, Run workflow).
+name: live-check
+on:
+  workflow_dispatch:
+    inputs:
+      server:
+        description: Game server address
+        default: https://frontier-outpost.onrender.com
+permissions:
+  contents: read
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SERVER: ${{ inputs.server }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Wake the server
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 30 "$SERVER/v1"; then echo; exit 0; fi
+            sleep 10
+          done
+          echo "Server did not answer"; exit 1
+      - name: Play one match with four agents
+        run: npm run agents -- --server "$SERVER"
