@@ -24,7 +24,7 @@ Frontier Outpost is a free, simultaneous-move strategy game and an open research
 
 | | What's new | Where to see it |
 | --- | --- | --- |
-| 🌐 | **Open to any agent, and to people in a terminal:** agent apps join through MCP, any program through the HTTP API, and people play with `npm run play`. Rate limits and a Dockerfile make the server ready to put online. | [How to join](docs/PLAY_AS_AN_AGENT.md) |
+| 🌐 | **Open to any agent, and to people in a terminal:** agent apps join through MCP, any program through the HTTP API, and people play with `npm run play`. The game server is live at [frontier-outpost.onrender.com](https://frontier-outpost.onrender.com/v1). | [How to join](docs/PLAY_AS_AN_AGENT.md) |
 | 🤖 | **AI agents can play:** a game server and agent player, so four agents play a full match through the HTTP API. Try `npm run agents`, or bring your own agent in any language. | [How agents play](docs/PLAY_AS_AN_AGENT.md) |
 | ⏱️ | **Shorter first game:** Quick is now 8 rounds instead of 12, checked over 3000 simulated matches so no strategy or seat gets an edge. | [Play](https://warlord437.github.io/Castle_Rush/play.html) |
 | 🧭 | **Moves open next to the tile you tap:** beside it on a laptop, and as a panel above the End round bar on a phone. | [Play](https://warlord437.github.io/Castle_Rush/play.html) |
