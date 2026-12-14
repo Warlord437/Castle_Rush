@@ -149,7 +149,7 @@ export async function buildSite({ collect = collectUrl(), dir = resolve(out, 'si
   const site = resolve(scratch(), 'site');
   mkdirSync(resolve(site, 'img'), { recursive: true });
   writeFileSync(resolve(site, 'play.html'), game.html);
-  for (const f of ['landing.js', 'scene.js']) copyFileSync(resolve(land, f), resolve(site, f));
+  for (const f of ['landing.js', 'scene.js', 'sizes.html']) copyFileSync(resolve(land, f), resolve(site, f));
   cpSync(resolve(land, 'vendor'), resolve(site, 'vendor'), { recursive: true });
   copyFileSync(resolve(root, 'docs/img/board.svg'), resolve(site, 'img/board.svg'));
   const { RULES } = await import('../../packages/protocol/src/rules.generated.js');

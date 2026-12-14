@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Frontier Outpost at phone sizes</title>
+<style>
+body { margin: 0; background: #0b0a08; color: #F4EEE3; font: 14px/1.4 system-ui, sans-serif; }
+header { padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.row { display: flex; gap: 18px; padding: 0 16px 16px; align-items: flex-start; overflow-x: auto; }
+figure { margin: 0; }
+figcaption { font-size: 12px; color: #BDB3A4; margin-bottom: 4px; }
+iframe { border: 1px solid #3A342C; border-radius: 14px; background: #14120F; display: block; }
+button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid #3A342C; background: #28241F; color: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<header><b>Phone sizes</b>
+  <button data-p="./">Intro page</button><button data-p="play.html">Game</button>
+  <span id="now"></span></header>
+<div class="row" id="row"></div>
+<script>
+// A check page for layout: the same page in phone-sized frames (width x height in CSS pixels).
+const sizes = [[320, 568, 'iPhone SE (1st)'], [360, 740, 'Android'], [375, 667, 'iPhone SE'], [390, 844, 'iPhone 14'], [430, 932, 'iPhone 15 Pro Max'], [740, 360, 'Phone sideways']];
+const row = document.getElementById('row');
+function show(p) {
+  document.getElementById('now').textContent = p;
+  row.innerHTML = sizes.map(([w, h, n]) => `<figure><figcaption>${n}, ${w} x ${h}</figcaption><iframe src="${p}" width="${w}" height="${h}" title="${n}"></iframe></figure>`).join('');
+}
+for (const b of document.querySelectorAll('[data-p]')) b.onclick = () => show(b.dataset.p);
+show(new URLSearchParams(location.search).get('p') || 'play.html');
+</script>
+</body>
+</html>
