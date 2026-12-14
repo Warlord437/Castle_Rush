@@ -130,6 +130,6 @@ Nothing is hosted yet. Three ways, from cheapest:
 
 1. **From your own computer, free.** Run `npm start` (listens on 127.0.0.1:8080), then `cloudflared tunnel --url http://localhost:8080` (Cloudflare's free quick tunnel, no account) prints a public `https://….trycloudflare.com` address. It lasts while both stay running.
 2. **Any host that runs Docker.** `docker build -t frontier-outpost . && docker run -p 8080:8080 -v fo-data:/data frontier-outpost`. Matches and logs go to `/data`.
-3. **Render.** `render.yaml` describes a free web service from this repo. Someone with a Render account connects the repo and deploys; the free plan sleeps when idle and forgets matches on restart.
+3. **Render.** `render.yaml` describes a free web service in Singapore. The repo owner opens https://dashboard.render.com/blueprint/new?repo=https://github.com/Warlord437/Castle_Rush in their Render account and presses Apply. It redeploys after CI passes on each push to main. The free plan sleeps after a while with no visitors (the first visit wakes it) and forgets matches on restart, so finished matches that every person agreed to share also go to the research collector.
 
 Settings come from the environment: `PORT`, `HOST`, `PUBLIC_URL`, `TRUST_PROXY=1` behind a proxy, `FO_WINDOW_MS`, `FO_DB`, `FO_LOGS`, `FO_COLLECT_URL`.

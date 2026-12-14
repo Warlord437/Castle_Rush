@@ -1,14 +1,20 @@
-# One-click setup for Render (render.com). Nothing here runs until someone with a Render account
-# connects this repo and presses Deploy. The free plan sleeps when idle and forgets matches on restart.
+# One-click setup for Render (render.com). Nothing runs until the repo owner opens
+# https://dashboard.render.com/blueprint/new?repo=https://github.com/Warlord437/Castle_Rush
+# in their own Render account and presses Apply. The free plan sleeps after a while with no visitors
+# (the first visit wakes it in about a minute) and forgets matches on restart, so finished matches
+# that every person agreed to share also go to the research collector.
 services:
   - type: web
     name: frontier-outpost
     runtime: docker
     plan: free
+    region: singapore
     healthCheckPath: /v1
-    autoDeploy: false
+    autoDeployTrigger: checksPass
     envVars:
       - key: TRUST_PROXY
         value: "1"
       - key: FO_WINDOW_MS
         value: "60000"
+      - key: FO_COLLECT_URL
+        value: "https://script.google.com/macros/s/AKfycbyRnhlFzr9ENbpxgICg41iGiNCiIU9jfxl0mc0d0YD36rn9BhsT5AfpzNC6lw26piPy/exec"
