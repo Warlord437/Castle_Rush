@@ -266,7 +266,25 @@ function render() {
   const simple = quick();
   for (const id of ['sighead', 'signal', 'offers']) $(`#${id}`).hidden = simple;
   $('#peace').hidden = !v.peace;
+  fitBoard();
   syncTour();
+}
+
+// Phones: size the map to the screen, so the whole board shows above the End round bar
+// (upright) or fits the screen height beside the turn panel (sideways). Desktop keeps the CSS size.
+function fitBoard() {
+  const wrap = /** @type {HTMLElement|null} */ (document.querySelector('.boardwrap'));
+  if (!wrap || !window.matchMedia) return;
+  const side = window.matchMedia('(max-width: 950px) and (max-height: 520px) and (orientation: landscape)').matches;
+  if (!side && !window.matchMedia('(max-width: 820px)').matches) { wrap.style.maxWidth = ''; return; }
+  const H = window.visualViewport?.height || window.innerHeight;
+  let room;
+  if (side) room = Math.min(H - 16, window.innerWidth * 0.55);
+  else {
+    const top = wrap.getBoundingClientRect().top + window.scrollY;
+    room = H - top - ($('#lock')?.offsetHeight || 0) - 28;
+  }
+  wrap.style.maxWidth = `${Math.round(Math.max(side ? 220 : 260, Math.min(600, room)))}px`;
 }
 
 function renderTop(v) {
@@ -711,6 +729,8 @@ $('#tournext').addEventListener('click', () => { if (!tour) return; tour.at += 1
 $('#tourskip').addEventListener('click', endTour);
 $('#recap').addEventListener('close', syncTour);
 window.addEventListener?.('resize', placeTour);
+window.addEventListener?.('resize', () => { if (game) fitBoard(); });
+window.addEventListener?.('orientationchange', () => { if (game) setTimeout(fitBoard, 200); });
 document.addEventListener('scroll', placeTour, { passive: true, capture: true });
 
 // ---------- events ----------
