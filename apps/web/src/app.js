@@ -424,7 +424,7 @@ function renderFeed(v) {
   $('#feed').innerHTML = lines.length ? lines.map((l) => {
     const who = Object.keys(SEATS).find((n) => l.startsWith(n)) ?? (/lord/i.test(l) ? 'the lord' : '');
     return `<li class="${l.startsWith(v.you.name) || /^You /.test(l) ? 'mine' : ''}">${who ? tok(who) : icon('info', 'tok')}<span>${esc(cap(l))}</span></li>`;
-  }).join('') : '<li class="empty">Nothing has happened yet. Pick an action and end the round.</li>';
+  }).join('') : '<li class="empty">Nothing has happened yet. Pick a move and end the round.</li>';
 }
 
 function optsOf(v, type) { return v.options.filter((o) => o.type === type); }
@@ -432,8 +432,8 @@ function legalTiles(v) { return ui.type ? new Set(optsOf(v, ui.type).map((o) => 
 
 function renderBoard(v) {
   const n = v.board.size, T = v.board.tiles;
-  // Quick has no action buttons: before a move is picked, a dot marks every tile where you can do something.
-  const legal = !ui.type && quick() && v.status !== 'over' && !v.you.waylaid ? new Set(v.options.map((o) => o.tile).filter(Boolean)) : legalTiles(v);
+  // Tile first, in every ruleset: before a move type is picked, a dot marks every tile where you can do something.
+  const legal = !ui.type && v.status !== 'over' && !v.you.waylaid ? new Set(v.options.map((o) => o.tile).filter(Boolean)) : legalTiles(v);
   const coachTile = coachMove(v)?.tile ?? null;
   const byLabel = Object.fromEntries(T.map((t) => [t.tile, t]));
   const bounty = Object.fromEntries(v.board.bounties.map((b) => [b.tile, b]));
@@ -504,16 +504,35 @@ function renderTileCard(v) {
   const owner = t.owner ? ` · ${t.owner === v.you.name ? 'yours' : `held by ${t.owner}`}` : '';
   const head = `<b>${esc(t.tile)} · ${esc(royal ? 'Royal Mine' : cap(t.terrain === 'plain' ? 'plains' : t.terrain))}${esc(owner)}</b><p class="facts">${lines.filter(Boolean).map(esc).join(' ')}</p>`;
   // Tile first: every move you can make on this tile, right under the map.
-  const moves = v.status === 'over' || v.you.waylaid ? [] : v.options.filter((o) => o.tile === t.tile);
+  const all = v.status === 'over' || v.you.waylaid ? [] : v.options.filter((o) => o.tile === t.tile);
   const order = ['claim', 'fortify', 'support', 'raid', 'court', 'scheme'];
-  moves.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+  all.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+  // A sealed Court bid comes in several sizes: show them as one row of bids, not one button each.
+  const bids = all.filter((o) => o.type === 'court'), moves = all.filter((o) => o.type !== 'court');
   const harvest = optsOf(v, 'harvest')[0];
-  const list = moves.length
-    ? `<h3>What you can do on ${esc(t.tile)}</h3><div class="here">${moves.map((o) => `<button class="opt" data-opt="${o.id}" aria-pressed="${ui.option?.id === o.id}">${icon(o.type)}<span>${esc(nice(o.text))}<small>${esc(actHelp(o.type).split('. ')[0])}.</small>${o.breaksPact ? `<span class="w">${icon('warning', 'i s')}Breaks your pact. Everyone will see it.</span>` : ''}</span><span class="c">${price(o.cost)}</span></button>`).join('')}</div>`
+  const optBtn = (o) => `<button class="opt" data-opt="${o.id}" aria-pressed="${ui.option?.id === o.id}">${icon(o.type)}<span>${esc(nice(o.text))}<small>${esc(actHelp(o.type).split('. ')[0])}.</small>${o.breaksPact ? `<span class="w">${icon('warning', 'i s')}Breaks your pact. Everyone will see it.</span>` : ''}</span><span class="c">${price(o.cost)}</span></button>`;
+  const court = bids.length ? `<div class="opt bids">${icon('court')}<span>Court ${esc(t.tile)} with a sealed bid<small>${esc(actHelp('court').split('. ')[0])}.</small></span><span class="seg">${bids.map((o) => `<button type="button" data-opt="${o.id}" aria-pressed="${ui.option?.id === o.id}">${o.action.bid} Gold</button>`).join('')}</span></div>` : '';
+  const list = all.length
+    ? `<h3>What you can do on ${esc(t.tile)}</h3><div class="here">${moves.map(optBtn).join('')}${court}</div>`
     : v.status === 'over' ? '' : `<p class="none">Nothing you can do on ${esc(t.tile)} this round. ${inTraining() && !unlocked(v.round).includes('fortify') ? 'Tap a tile with a dot to claim it.' : 'Tap a tile next to your land to claim it, or one of your own to fortify it.'}</p>`;
   const alts = [harvest ? `<button class="linkbtn" data-opt="${harvest.id}">Harvest (double income)</button>` : '', allowed('raid') ? '<button class="linkbtn" data-act="raid">Raid a neighbour</button>' : ''].filter(Boolean);
   const more = v.status === 'over' || v.you.waylaid || !alts.length ? '' : `<p class="alt">No tile needed: ${alts.join(' ')}</p>`;
-  $('#tilecard').innerHTML = head + list + more;
+  $('#tilecard').innerHTML = head + list + toward(v, t, optBtn) + more;
+}
+
+/** Simple and Full rules: on another king's tile, the moves aimed at that king and the signal you can send them. */
+function toward(v, t, optBtn) {
+  const k = v.kings.find((x) => x.name === t.owner && !x.you);
+  if (!k || quick() || v.status === 'over') return '';
+  const at = v.you.waylaid ? [] : v.options.filter((o) => !o.tile && o.king === k.name);
+  const partner = k.pacts.includes(v.you.name);
+  const pacts = partner ? [] : game.config.pactTypes.filter((p) => p !== 'JOINT_CLAIM');
+  const on = (sig, val) => ui.sig === sig && (sig === 'wedding' ? ui.wedding : ui.king) === k.name && (val == null || (sig === 'stance' ? ui.stance : ui.pact) === val);
+  const b = (key, label, pressed) => `<button type="button" data-dip="${key}" aria-pressed="${pressed}">${esc(label)}</button>`;
+  const stance = `<div class="row"><span class="lab">Stance</span><div class="seg">${[['ally', 'Ally'], ['neutral', 'Neutral'], ['hostile', 'Hostile']].map(([s, l]) => b(`stance:${s}:${k.name}`, l, on('stance', s))).join('')}</div></div>`;
+  const offer = pacts.length || v.you.wedding ? `<div class="row"><span class="lab">Offer</span><div class="seg">${pacts.map((p) => b(`pact:${p}:${k.name}`, p === 'TRUCE' ? 'Truce' : 'Non-aggression', on('pact', p))).join('')}${v.you.wedding ? b(`wedding::${k.name}`, 'Royal wedding', on('wedding')) : ''}</div></div>` : '';
+  const now = `Now: you are ${k.yoursToThem.toLowerCase()} toward ${k.name}${partner ? ', and you have a pact' : ''}. One signal a round; picking one replaces the other.`;
+  return `<h3>Toward ${esc(k.name)}</h3>${at.length ? `<div class="here">${at.map(optBtn).join('')}</div>` : ''}<div class="dip">${stance}${offer}<span class="why">${esc(now)}</span></div>`;
 }
 
 // ---------- guided mode ----------
@@ -615,7 +634,7 @@ const price = (c) => [c.grain ? `${c.grain} Grain` : '', c.gold ? `${c.gold} Gol
 
 function renderOpts(v) {
   const el = $('#opts');
-  if (!ui.type) { el.innerHTML = v.status === 'over' ? '' : '<p class="hint">Pick an action. Dots on the map show where it can go. Hold the pointer over an action to read what it does.</p>'; return; }
+  if (!ui.type) { el.innerHTML = v.status === 'over' ? '' : '<p class="hint">Tap a tile with a dot to see every move there, or start from an action here. Hold the pointer over an action to read what it does.</p>'; return; }
   let os = optsOf(v, ui.type);
   const what = `<p class="what">${icon(ui.type)}<span><b>${cap(ui.type)}.</b> ${esc(actHelp(ui.type))}</span></p>`;
   const tiles = os.some((o) => o.tile);
@@ -671,8 +690,8 @@ function renderLock(v) {
   const needTile = ui.type && !ui.option;
   const step = v.you.waylaid ? 'You were waylaid and lose your action this round. End the round when ready.'
     : quick() ? (ui.option ? 'Ready. Press End round.' : 'Pick a tile on the map first.')
-    : !ui.type ? 'Step 1: pick an action, or press Suggest a move.'
-    : needTile ? 'Step 2: click a tile with a dot on the map, or pick from the list.'
+    : !ui.type ? 'Step 1: tap a tile with a dot, or pick an action.'
+    : needTile ? 'Step 2: tap a tile with a dot on the map, or pick from the list.'
     : 'Ready. Add a signal if you like, then end the round.';
   $('#lock').innerHTML = `<p>${esc(s.join(' · '))}<span>${esc(step)}</span></p><button class="btn pri" id="endround">${icon('lock')}End round ${v.round}</button>`;
 }
@@ -878,10 +897,20 @@ document.addEventListener('click', (e) => {
     if (ui.option) { ui.type = ui.option.type; ui.tile = ui.option.tile ?? null; }
   }
   else if (d.clear != null) { ui.tile = null; }
+  else if (d.dip) {
+    // A signal set from a tile card: tap it again to take it back.
+    const [sig, val, king] = d.dip.split(':');
+    const same = ui.sig === sig && (sig === 'wedding' ? ui.wedding : ui.king) === king && (sig === 'wedding' || (sig === 'stance' ? ui.stance : ui.pact) === val);
+    if (same) { ui.sig = 'none'; ui.king = null; ui.wedding = null; }
+    else if (sig === 'wedding') { ui.sig = 'wedding'; ui.wedding = king; ui.king = null; }
+    else { ui.sig = sig; ui.king = king; if (sig === 'stance') ui.stance = val; else ui.pact = val; }
+  }
   else if (d.t) {
     focusTile = Number(d.i);
     ui.picked = ui.picked === d.t && !ui.option ? null : d.t; ui.hover = null;
     const legal = legalTiles(v);
+    // Tapping a tile the picked action can't reach goes back to tile first: the card lists every move there.
+    if (ui.type && !ui.option && !legal.has(d.t)) ui.type = null;
     if (legal.has(d.t)) {
       const here = optsOf(v, ui.type).filter((o) => o.tile === d.t);
       ui.tile = d.t;

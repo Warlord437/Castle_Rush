@@ -244,3 +244,41 @@ test('Training: moves unlock one a round, it ends after the first scoring, and t
   fire($('again'), 'click');
   assert.equal(doc.querySelector('input[name=rs]:checked').attrs.value, 'quick', 'after Training, Quick is the default');
 });
+
+test('Full rules is tile first too: dots before any action, and a king\'s tile offers moves and signals toward that king', () => {
+  execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe' });
+  const html = readFileSync(resolve(root, 'apps/web/dist/index.html'), 'utf8');
+  const doc = makeDocument(html.replace(/<script>[\s\S]*?<\/script>/, ''));
+  const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } };
+  doc.parentNode = win;
+  const g = { document: doc, window: win, localStorage: { getItem: () => '1', setItem() {} }, Math, Date: { now: () => 1700000000011 } };
+  new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
+  const $ = (id) => doc.getElementById(id);
+  for (const i of doc.querySelectorAll('input[name=rs]')) { if (i.attrs.value === 'final') i.attrs.checked = ''; else delete i.attrs.checked; }
+  fire($('startform'), 'submit');
+  if ($('help').open) $('help').close();
+  const legal = () => doc.querySelectorAll('.tile').filter((t) => /\blegal\b/.test(t.attrs.class ?? ''));
+  assert.ok(legal().length > 0, 'dots show before an action is picked');
+  assert.match($('lock').textContent, /tap a tile/);
+  // A dotted tile lists its moves; picking one readies the round.
+  fire(legal()[0], 'click');
+  const here = $('tilecard').querySelector('.here').querySelectorAll('button');
+  assert.ok(here.length > 0, 'the tile card lists moves');
+  fire(here[0], 'click');
+  assert.match($('lock').textContent, /Ready/);
+  // Another king's tile: stance and pact offer right on the card, and they show in the round summary.
+  const theirs = doc.querySelectorAll('.tile').find((t) => /held by (Oak|Spruce|Rowan)/.test(t.attrs['aria-label'] ?? ''));
+  const king = theirs.attrs['aria-label'].match(/held by (\w+)/)[1];
+  fire(theirs, 'click');
+  assert.match($('tilecard').textContent, new RegExp(`Toward ${king}`));
+  const ally = $('tilecard').querySelectorAll('button').find((b) => b.attrs['data-dip'] === `stance:ally:${king}`);
+  fire(ally, 'click');
+  assert.match($('lock').textContent, new RegExp(`Ally toward ${king}`));
+  const nap = $('tilecard').querySelectorAll('button').find((b) => b.attrs['data-dip'] === `pact:NON_AGGRESSION:${king}`);
+  fire(nap, 'click');
+  assert.match($('lock').textContent, new RegExp(`Offer non-aggression to ${king}`));
+  assert.doesNotMatch($('lock').textContent, /Ally toward/, 'one signal a round');
+  fire(nap, 'click');
+  assert.doesNotMatch($('lock').textContent, /non-aggression/, 'tapping it again takes it back');
+  assert.ok($('errbar').hidden);
+});
