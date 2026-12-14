@@ -888,7 +888,7 @@ $('#tournext').addEventListener('click', () => { if (!tour) return; tour.at += 1
 $('#tourskip').addEventListener('click', endTour);
 $('#recap').addEventListener('close', syncTour);
 window.addEventListener?.('resize', placeTour);
-window.addEventListener?.('resize', () => { if (game) fitBoard(); });
+window.addEventListener?.('resize', () => { if (game) { fitBoard(); if (ui.picked) placeCard(ui.picked); } });
 window.addEventListener?.('orientationchange', () => { if (game) setTimeout(fitBoard, 200); });
 document.addEventListener('scroll', placeTour, { passive: true, capture: true });
 
