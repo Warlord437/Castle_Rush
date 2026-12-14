@@ -82,6 +82,8 @@ async function start() {
     if (wide) camera.setViewOffset(w, h, -w * 0.2, 0, w, h); else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
+  // The glow pass tone-maps the sky darker than the page; paint the canvas box the same colour so no seam shows.
+  canvas.style.background = composer ? '#060504' : '#14120F';
   resize();
   addEventListener('resize', resize);
   new ResizeObserver(resize).observe(canvas);
@@ -107,6 +109,10 @@ async function start() {
   let running = true, t = 0, zoom = 1;
   function frame() {
     if (!running) return;
+    // A missed resize (window grown, a browser bar closed) leaves part of the canvas undrawn as a strip at the top,
+    // so check the drawing size every frame.
+    const pr = renderer.getPixelRatio();
+    if (canvas.width !== Math.floor(canvas.clientWidth * pr) || canvas.height !== Math.floor(canvas.clientHeight * pr)) resize();
     const dt = Math.min(clock.getDelta(), 0.05);
     if (!still) t += dt;
     idle += dt;
