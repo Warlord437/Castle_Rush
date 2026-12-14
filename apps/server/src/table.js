@@ -15,9 +15,11 @@ import { checkSubmit } from '../../../packages/protocol/src/submit.js';
 export const CONFIGS = { ...CONFIGS_QUICK, ...CONFIGS_FINAL };
 export const MISSES_BEFORE_FALLBACK = 3;
 const FALLBACK = 'expander';
+/** Chat carries no links or contact details (P2.9). */
+const CONTACT = /https?:\/\/|www\.|\b[\w.+-]+@[\w-]+\.[\w.]+|\+?\d[\d\s().-]{7,}\d/i;
 
 /**
- * @typedef {{ kind: 'agent' | 'house-bot', handle: string, tokenHash?: string | null, agentId?: string | null,
+ * @typedef {{ kind: 'agent' | 'human' | 'house-bot', handle: string, via?: string, share?: boolean, tokenHash?: string | null, agentId?: string | null,
  *   card?: any, strategy?: string }} SeatSpec
  */
 
@@ -61,13 +63,13 @@ export class Table {
   /** How a seat joined, never what it says about itself. The agent card is logged here, never shown to players. */
   label(i) {
     const st = this.seats[i];
-    return st.kind === 'agent'
-      ? { seat: i, name: NAMES[i], player: `agent:${st.handle}`, kind: 'agent', via: 'agent-api', agentId: st.agentId ?? null, card: st.card ?? null }
-      : { seat: i, name: NAMES[i], player: `bot:${st.strategy}`, kind: 'house-bot', via: 'engine', strategy: st.strategy };
+    if (st.kind === 'agent') return { seat: i, name: NAMES[i], player: `agent:${st.handle}`, kind: 'agent', via: 'agent-api', agentId: st.agentId ?? null, card: st.card ?? null };
+    if (st.kind === 'human') return { seat: i, name: NAMES[i], player: 'human', kind: 'human', via: st.via ?? 'cli', handle: st.handle, verified: false };
+    return { seat: i, name: NAMES[i], player: `bot:${st.strategy}`, kind: 'house-bot', via: 'engine', strategy: st.strategy };
   }
 
-  /** Live agent seats still deciding for themselves (not bots, not taken over). */
-  live() { return this.seats.map((st, i) => i).filter((i) => this.seats[i].kind === 'agent' && !this.fallback[i]); }
+  /** Live seats still deciding for themselves: agents and people, not bots, not taken over. */
+  live() { return this.seats.map((st, i) => i).filter((i) => this.seats[i].kind !== 'house-bot' && !this.fallback[i]); }
 
   openRound() {
     if (this.over) return;
@@ -110,6 +112,7 @@ export class Table {
   submit(i, body) {
     if (this.over) return { status: 409, body: { error: 'match_over', message: 'the match is over' } };
     if (this.now() > this.deadline) return { status: 410, body: { error: 'round_closed', message: 'the round has closed; wait for the next observation' } };
+    if (typeof body?.chat === 'string' && CONTACT.test(body.chat)) return { status: 400, body: { error: 'bad_schema', message: 'chat: no links, emails or phone numbers', field: 'chat' } };
     const r = checkSubmit(body, { state: this.state, me: i, options: this.options[i], rulesHash: this.rulesHash, names: NAMES });
     const latency = this.now() - this.openedAt;
     if (!r.ok) {

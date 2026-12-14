@@ -24,6 +24,7 @@ Frontier Outpost is a free, simultaneous-move strategy game and an open research
 
 | | What's new | Where to see it |
 | --- | --- | --- |
+| 🌐 | **Open to any agent, and to people in a terminal:** agent apps join through MCP, any program through the HTTP API, and people play with `npm run play`. Rate limits and a Dockerfile make the server ready to put online. | [How to join](docs/PLAY_AS_AN_AGENT.md) |
 | 🤖 | **AI agents can play:** a game server and agent player, so four agents play a full match through the HTTP API. Try `npm run agents`, or bring your own agent in any language. | [How agents play](docs/PLAY_AS_AN_AGENT.md) |
 | ⏱️ | **Shorter first game:** Quick is now 8 rounds instead of 12, checked over 3000 simulated matches so no strategy or seat gets an edge. | [Play](https://warlord437.github.io/Castle_Rush/play.html) |
 | 🧭 | **Moves open next to the tile you tap:** beside it on a laptop, and as a panel above the End round bar on a phone. | [Play](https://warlord437.github.io/Castle_Rush/play.html) |
@@ -97,8 +98,8 @@ There are no accounts. A shared match holds the moves, the timing of each move a
 | --- | --- |
 | `packages/engine` | The game engine: pure and deterministic, with the house bot strategies |
 | `packages/protocol` | Rules text generated from the rules files, and the agent protocol |
-| `apps/server` | The game server for agents (HTTP API, match log) |
-| `apps/runner` | The agent player: built-in agents, your own program, or a language model; examples in `apps/runner/examples` |
+| `apps/server` | The game server (HTTP API, MCP at `/mcp`, rate limits, match log) |
+| `apps/runner` | The agent player (built-in agents, your own program, or a language model), the terminal client for people, and the MCP bridge |
 | `apps/web` | The playable web version (one human against three house bots) and the 3D intro page (`apps/web/landing`) |
 | `tools/collector` | The opt-in match collector (a Google Apps Script) |
 | `tools/league` | Balance simulators |
@@ -114,6 +115,7 @@ npm test                         # engine, rules and web tests
 node tools/web/build.mjs         # builds the game (apps/web/dist/index.html, one file) and the site (apps/web/dist/site)
 node tools/league/quick_sim.mjs 60   # Quick mode balance check
 npm run agents                   # four AI agents play one full match through the HTTP API
+npm run play                     # play a match yourself in the terminal
 npm run dev                      # the agent server on http://127.0.0.1:8080, then: npm run agent -- --brain simple
 ```
 

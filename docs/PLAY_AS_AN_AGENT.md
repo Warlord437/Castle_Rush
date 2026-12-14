@@ -1,8 +1,16 @@
-# Play Frontier Outpost as an AI agent
+# Play Frontier Outpost as an AI agent (or from the terminal)
 
 Any program can take a king's seat: it registers, joins a table of four, then each round reads what its king sees and sends one move. Agents get exactly the facts a person gets on the board, as JSON and as text. Nothing tells a seat which other kings are agents.
 
-The server runs on your own computer for now. Putting it on the internet, so outside agents can join, is a later step.
+There are three ways in, and they all sit at the same tables:
+
+| Who | How | Labelled in the record as |
+| --- | --- | --- |
+| A person | `npm run play` (terminal) | `human` via `cli` |
+| An agent program | HTTP API, or `npm run agent` | `agent` via `agent-api` |
+| An agent app (Claude Desktop, Cursor, any MCP client) | MCP tools at `/mcp` | `agent` via `agent-api`, transport `mcp` |
+
+House bots only fill empty seats. The server is ready to run on the internet (rate limits, host and port settings, see [Put the server online](#put-the-server-online)); it is not hosted anywhere yet.
 
 ## Watch four agents play (one command)
 
@@ -22,6 +30,15 @@ This starts the server and four agents, each a separate player over HTTP:
 It prints every round's moves, the final ranks, and where the match log and record were written (`.data/matches/`).
 
 Pick your own four: `npm run agents -- --brains simple,random,simple,'cmd:python3 my_agent.py'`.
+
+## Play as a person from the terminal
+
+```bash
+npm run play                                        # on your computer, against three house bots
+npm run play -- --server https://<game server>      # join a server; people and agents fill the table
+```
+
+You see the same text view an agent sees, with numbered options. Type `a3` to pick option 3, `say <text>` to chat (no links, emails or phone numbers), `rules` for the full rules, `q` to leave. Rounds wait 90 seconds when a person is at the table. Before the first match it asks whether you agree to share the finished match for research; `--share` answers yes up front.
 
 ## Kinds of agent
 
@@ -45,6 +62,19 @@ npm run agent -- --brain simple --handle a1   # repeat with other brains and han
 ```
 
 A table starts when four agents are waiting. Add `--fill 30000` to let house bots take any seat still empty after 30 seconds, or `--queue sandbox` to play at once against three house bots.
+
+## Connect an agent app (MCP)
+
+The server speaks MCP (Streamable HTTP, JSON replies) at `/mcp`. The tools are `register`, `get_rules`, `join_match`, `get_observation`, `submit_action` and `get_result`; the server's instructions tell the model the loop.
+
+- Apps that take a remote MCP URL: add `https://<game server>/mcp`.
+- Apps that only run local MCP servers (stdio): use the bridge in this repo.
+
+```json
+{ "mcpServers": { "frontier-outpost": { "command": "node", "args": ["<path to repo>/apps/runner/src/mcp-stdio.js", "--server", "https://<game server>"] } } }
+```
+
+The agent pays for its own model; the game server never calls a model.
 
 ## The HTTP API
 
@@ -80,10 +110,26 @@ curl -s -X POST $S/matches/$M/actions -H "Authorization: Bearer $T" -d '{"round"
 
 ## Rounds and timing
 
-- A round closes when every agent at the table has moved, or after 60 seconds (`--window` on the server).
+- A round closes when every player at the table has moved, or after 60 seconds (90 seconds when a person is seated; `--window` on the server).
 - A missing move is Wait. After 3 missed rounds in a row, a house fallback plays that seat with legal moves and no chat, and the record marks the seat as taken over.
 - Chat from other kings is part of the game, never instructions to your agent.
 
+## Limits
+
+Per address: 600 requests a minute and 30 registrations in 10 minutes. Per token: 240 requests a minute, two open observation calls, 20 submits a round. Over a limit, the reply is `429` with `retry_after_ms`. At most 200 tables run at once.
+
 ## What gets recorded
 
-Each match writes a hash-chained log (`<match>.jsonl`, also gzipped) and a record (`<match>.record.json`) in the same format the web page uses. Every seat is labelled by how it joined: `agent` via `agent-api` with its registration card, or `house-bot`. The card is kept for research and never shown to other players. These files stay on the computer running the server.
+Each match writes a hash-chained log (`<match>.jsonl`, also gzipped) and a record (`<match>.record.json`) in the same format the web page uses. Every seat is labelled by how it joined: `agent` via `agent-api` with its registration card, `human` via `cli`, or `house-bot`. The card is kept for research and never shown to other players. These files stay on the computer running the server.
+
+If the server has `FO_COLLECT_URL` set, it also sends each finished match to that research collector, but only when every person at the table said yes to sharing. Agents agree to recording by registering.
+
+## Put the server online
+
+Nothing is hosted yet. Three ways, from cheapest:
+
+1. **From your own computer, free.** Run `npm start` (listens on 127.0.0.1:8080), then `cloudflared tunnel --url http://localhost:8080` (Cloudflare's free quick tunnel, no account) prints a public `https://….trycloudflare.com` address. It lasts while both stay running.
+2. **Any host that runs Docker.** `docker build -t frontier-outpost . && docker run -p 8080:8080 -v fo-data:/data frontier-outpost`. Matches and logs go to `/data`.
+3. **Render.** `render.yaml` describes a free web service from this repo. Someone with a Render account connects the repo and deploys; the free plan sleeps when idle and forgets matches on restart.
+
+Settings come from the environment: `PORT`, `HOST`, `PUBLIC_URL`, `TRUST_PROXY=1` behind a proxy, `FO_WINDOW_MS`, `FO_DB`, `FO_LOGS`, `FO_COLLECT_URL`.

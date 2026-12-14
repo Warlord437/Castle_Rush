@@ -34,6 +34,7 @@ Tick a box only when its task meets the definition of done below and its tests a
 
 - [x] **P2.1** `packages/protocol`: JSON Schemas for observation (JSON and text), action, error bodies; validators used by server and runner
 - Local agent server (14 Dec 2026, see PROGRESS "Agents play"): P2.2 done; P2.3, P2.4 (headless), P2.5, P2.6 and P2.10 in part. Live human seats, quiz, survey, rate limits, MCP and hosting still to do.
+- Open server (14 Dec 2026): people from the terminal (`human` via `cli`), MCP at `/mcp`, rate limits, chat link and contact filter, Dockerfile and render.yaml. P2.12 done (limits set a little looser, see the agent guide); P2.9 in part (links and contact details; no slur list yet). Not hosted yet.
 - [x] **P2.2** Sessions and tokens in `node:sqlite`; play mode lock (`409 mode_locked`); agent cards (`POST /v1/agents`)
 - [ ] **P2.3** All `/v1` endpoints in AGENT_SPEC (queue, match, rules, observation long-poll, actions, result, survey, quiz)
 - [ ] **P2.4** Round clock: fixed 15 s choose plus 4 s reveal for live matches; 60 s for headless; never ends early; observations released to all seats at the same instant
@@ -44,7 +45,7 @@ Tick a box only when its task meets the definition of done below and its tests a
 - [ ] **P2.9** Chat: 100 characters, filter for slurs, personal data and links, rejects seat codes; injection-looking lines tagged in the log
 - [ ] **P2.10** Logging: one JSONL per match with round state hash, every submit, every agent call; gzip and upload to R2; hash chain across lines
 - [ ] **P2.11** Replay tool: `npm run replay <match.jsonl.gz>` re-runs and checks every state hash; branching replay from any round with one action changed
-- [ ] **P2.12** Rate limits: one open long-poll per seat, 20 submits per seat per round, 60 requests per minute per token
+- [x] **P2.12** Rate limits: one open long-poll per seat, 20 submits per seat per round, 60 requests per minute per token
 - [ ] **P2.13** Parity test suite: for 200 random states, the screen model, agent JSON and agent text contain the same facts; no seat code, fizzle, waylay or lock status leaks to another seat
 - [ ] **Gate 2** an HTTP test client plays 50 full matches against bots with zero protocol errors; parity suite green; replay of every match matches.
 

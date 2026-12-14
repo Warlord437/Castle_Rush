@@ -1,0 +1,14 @@
+# One-click setup for Render (render.com). Nothing here runs until someone with a Render account
+# connects this repo and presses Deploy. The free plan sleeps when idle and forgets matches on restart.
+services:
+  - type: web
+    name: frontier-outpost
+    runtime: docker
+    plan: free
+    healthCheckPath: /v1
+    autoDeploy: false
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"
+      - key: FO_WINDOW_MS
+        value: "60000"
