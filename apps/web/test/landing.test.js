@@ -46,9 +46,10 @@ test('the site has the intro page and the game, with the move texts taken from t
   for (const s of [r.claim, r.fortify, r.harvest, r.goal]) assert.ok(html.includes(s), `quotes: ${s}`);
   assert.equal((html.match(/href="play\.html"/g) ?? []).length, 2, 'two Start buttons go to the game');
   assert.equal(JSON.parse(html.match(/<script type="application\/json" id="map">([\s\S]*?)<\/script>/)[1]).tiles.length, 81);
-  // Only the GitHub repo is linked off-site; the 3D library is served from the site itself.
+  // Only the GitHub repo and the game server are linked off-site; the 3D library is served from the site itself.
   const hosts = new Set([...html.matchAll(/(?:href|src)="https?:\/\/([^/"]+)/g)].map((m) => m[1]));
-  assert.deepEqual([...hosts], ['github.com']);
+  assert.deepEqual([...hosts].sort(), ['frontier-outpost.onrender.com', 'github.com']);
+  assert.ok(!/src="https?:/.test(html), 'nothing is loaded from another site');
   assert.ok(readFileSync(resolve(dir, 'landing.js'), 'utf8').includes("from './vendor/three.module.min.js'"));
   assert.ok(readFileSync(resolve(dir, 'play.html'), 'utf8').includes('id="homelink"'));
 });
