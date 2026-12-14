@@ -487,6 +487,9 @@ function tileName(v, t) {
 function renderTileCard(v) {
   const lab = ui.picked ?? ui.hover ?? ui.option?.tile ?? ui.tile;
   const t = lab && v.board.tiles.find((x) => x.tile === lab);
+  // A tapped tile opens its moves right next to it (a bottom sheet on a phone), so they are never off screen.
+  const pop = !!(t && ui.picked === t.tile && v.status !== 'over');
+  $('#tilecard').setAttribute('class', pop ? 'tilecard pop' : 'tilecard');
   if (!t) {
     const h = v.status === 'over' || v.you.waylaid ? null : optsOf(v, 'harvest')[0];
     $('#tilecard').innerHTML = '<b>Tap a tile to see what it is and what you can do there.</b>Your land has your colour, border and shape.'
@@ -517,7 +520,33 @@ function renderTileCard(v) {
     : v.status === 'over' ? '' : t.owner && t.owner !== v.you.name && t.owner !== 'the lord' && !quick() ? `<p class="none">No move on ${esc(t.tile)} itself this round.</p>` : `<p class="none">Nothing you can do on ${esc(t.tile)} this round. ${inTraining() && !unlocked(v.round).includes('fortify') ? 'Tap a tile with a dot to claim it.' : 'Tap a tile next to your land to claim it, or one of your own to fortify it.'}</p>`;
   const alts = [harvest ? `<button class="linkbtn" data-opt="${harvest.id}">Harvest (double income)</button>` : '', allowed('raid') ? '<button class="linkbtn" data-act="raid">Raid a neighbour</button>' : ''].filter(Boolean);
   const more = v.status === 'over' || v.you.waylaid || !alts.length ? '' : `<p class="alt">No tile needed: ${alts.join(' ')}</p>`;
-  $('#tilecard').innerHTML = head + list + toward(v, t, optBtn) + more;
+  const close = pop ? `<button type="button" class="x" data-unpick aria-label="Close ${esc(t.tile)}">${'\u00d7'}</button>` : '';
+  $('#tilecard').innerHTML = close + head + list + toward(v, t, optBtn) + more;
+  placeCard(t.tile);
+}
+
+// Desktop: float the card beside the tapped tile and keep it inside the window. Phone: CSS makes it a sheet above the End round bar.
+function placeCard(tile) {
+  const card = /** @type {HTMLElement} */ ($('#tilecard'));
+  card.style.left = ''; card.style.top = ''; card.style.bottom = '';
+  if (!card.className.includes('pop') || typeof card.getBoundingClientRect !== 'function') return;
+  const W = window.innerWidth, H = window.visualViewport?.height || window.innerHeight;
+  const lock = document.querySelector('#lock');
+  if (W <= 820 && !(H <= 520 && W > H)) {
+    const lr = lock?.getBoundingClientRect?.();
+    if (lr && lr.height) card.style.bottom = `${Math.max(8, Math.round(H - lr.top + 8))}px`;
+    return;
+  }
+  const el = document.querySelector(`.tile[data-t="${tile}"]`), col = card.parentElement;
+  if (!el || !col) return;
+  const tr = el.getBoundingClientRect(), cr = col.getBoundingClientRect(), me = card.getBoundingClientRect();
+  const right = tr.left + tr.width / 2 < cr.left + cr.width / 2;
+  let x = right ? tr.right + 10 : tr.left - 10 - me.width;
+  x = Math.max(8, Math.min(x, W - me.width - 8));
+  let y = tr.top - 12;
+  y = Math.max(8, Math.min(y, H - me.height - 8));
+  card.style.left = `${Math.round(x - cr.left)}px`;
+  card.style.top = `${Math.round(y - cr.top)}px`;
 }
 
 /** Simple and Full rules: on another king's tile, the moves aimed at that king and the signal you can send them. */
@@ -897,6 +926,7 @@ document.addEventListener('click', (e) => {
     if (ui.option) { ui.type = ui.option.type; ui.tile = ui.option.tile ?? null; }
   }
   else if (d.clear != null) { ui.tile = null; }
+  else if (d.unpick != null) { ui.picked = null; ui.hover = null; }
   else if (d.dip) {
     // A signal set from a tile card: tap it again to take it back.
     const [sig, val, king] = d.dip.split(':');
@@ -937,6 +967,11 @@ $('#board').addEventListener('pointerleave', () => { if (!game || ui.hover == nu
 $('#board').addEventListener('focusin', (e) => {
   const t = /** @type {HTMLElement} */ (e.target).closest('.tile');
   if (t && game) { ui.hover = t.dataset.t; renderTileCard(view()); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !game || !ui.picked || document.querySelector('dialog[open]')) return;
+  if (/** @type {HTMLElement} */ (e.target)?.closest?.('#board')) return;
+  ui.picked = null; ui.hover = null; render();
 });
 $('#board').addEventListener('keydown', (e) => {
   const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9 }[e.key];

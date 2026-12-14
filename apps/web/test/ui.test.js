@@ -280,5 +280,11 @@ test('Full rules is tile first too: dots before any action, and a king\'s tile o
   assert.doesNotMatch($('lock').textContent, /Ally toward/, 'one signal a round');
   fire(nap, 'click');
   assert.doesNotMatch($('lock').textContent, /non-aggression/, 'tapping it again takes it back');
+  // The tapped tile's card pops up next to it, and its close button puts it back under the map.
+  assert.match($('tilecard').attrs.class, /\bpop\b/);
+  const x = $('tilecard').querySelector('[data-unpick]');
+  assert.ok(x, 'the popped card has a close button');
+  fire(x, 'click');
+  assert.doesNotMatch($('tilecard').attrs.class, /\bpop\b/);
   assert.ok($('errbar').hidden);
 });
