@@ -933,7 +933,7 @@ $('#board').addEventListener('pointerover', (e) => {
   if (!t || !game || e.pointerType === 'touch' || ui.picked || ui.hover === t.dataset.t) return;
   ui.hover = t.dataset.t; renderTileCard(view());
 });
-$('#board').addEventListener('pointerleave', () => { if (!game) return; ui.hover = null; renderTileCard(view()); });
+$('#board').addEventListener('pointerleave', () => { if (!game || ui.hover == null) return; ui.hover = null; renderTileCard(view()); });
 $('#board').addEventListener('focusin', (e) => {
   const t = /** @type {HTMLElement} */ (e.target).closest('.tile');
   if (t && game) { ui.hover = t.dataset.t; renderTileCard(view()); }
