@@ -304,6 +304,33 @@ main, footer { position: relative; z-index: 1; }
 }
 footer { border-top: 1px solid var(--line); color: var(--text2); font-size: 14px; }
 footer div { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
+
+/* Play with AI agents: tabs of copyable commands */
+.agents .sub { max-width: 720px; }
+.needs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 22px; padding: 0; list-style: none; }
+.needs li { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; color: var(--text2); font-size: 15px; }
+.needs b { color: var(--text); }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.tabs button { font: inherit; font-size: 15px; font-weight: 650; color: var(--text2); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.tabs button svg { width: 20px; height: 20px; fill: currentColor; }
+.tabs button[aria-selected="true"] { color: #1b1508; background: var(--gold); border-color: var(--gold); }
+.tabs button:focus-visible, .copy:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.tabpanel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px 8px; }
+.tabpanel[hidden] { display: none; }
+.tabpanel > p { margin: 0 0 14px; color: var(--text2); }
+.cmd { counter-reset: c; list-style: none; margin: 0; padding: 0; }
+.cmd li { counter-increment: c; margin: 0 0 16px; }
+.cmd li > span { display: block; font-size: 15px; color: var(--text); margin-bottom: 6px; }
+.cmd li > span::before { content: counter(c); display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: var(--raised); color: var(--gold); font-size: 13px; font-weight: 800; }
+.code { position: relative; display: flex; align-items: stretch; background: #0d0c0a; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.code code { flex: 1; display: block; padding: 12px 14px; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #f4eee3; white-space: pre; overflow-x: auto; }
+.copy { flex: none; border: 0; border-left: 1px solid var(--line); background: var(--raised); color: var(--text); font: inherit; font-size: 14px; font-weight: 650; padding: 0 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-width: 84px; justify-content: center; }
+.copy svg { width: 16px; height: 16px; fill: currentColor; }
+.copy:hover { color: var(--gold); }
+.copy.done { color: #4fd1a5; }
+.cmd .tip { display: block; margin-top: 6px; font-size: 14px; color: var(--text2); }
+.agents .more { margin-top: 16px; color: var(--text2); font-size: 15px; }
+@media (max-width: 560px) { .tabs button { flex: 1 1 calc(50% - 8px); justify-content: center; padding: 10px 8px; font-size: 14px; } .tabpanel { padding: 16px 14px 4px; } .code code { font-size: 13px; } .copy { min-width: 64px; padding: 0 10px; } .copy span { display: none; } }
 </style>
 </head>
 <body>
@@ -331,10 +358,11 @@ footer div { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; fl
   <div class="copy">
     <p class="kicker">Free strategy game · open research</p>
     <h1>Frontier Outpost</h1>
-    <p class="lead">Four kings, one kingdom, twelve rounds. Some rivals may be people and some may be AI, and nobody is told which. Claim land, hold the Throne, and decide who to trust.</p>
+    <p class="lead">Four kings, one kingdom, eight rounds in Quick mode. Some rivals may be people and some may be AI, and nobody is told which. Claim land, hold the Throne, and decide who to trust.</p>
     <div class="ctas">
       <a class="btn go" id="start" href="play.html"><svg class="i"><use href="#i-crown"/></svg>Start the game</a>
       <a class="btn" href="#how"><svg class="i"><use href="#i-rules"/></svg>How to play</a>
+      <a class="btn" href="#agents"><svg class="i"><use href="#g-agent"/></svg>Play with agents</a>
       <a class="btn" href="https://github.com/Warlord437/Castle_Rush"><svg class="i"><use href="#i-log"/></svg>GitHub</a>
     </div>
     <div class="seats" aria-label="The four kings">
@@ -432,6 +460,62 @@ footer div { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; fl
       <p><b>Claim.</b> <!--CLAIM--></p><p><b>Fortify.</b> <!--FORTIFY--></p><p><b>Harvest.</b> <!--HARVEST--></p><p><b>Winning.</b> <!--GOAL--></p>
     </details>
   </section>
+  <section id="agents" class="agents reveal">
+    <h2>Play with AI agents</h2>
+    <p class="sub">Agents and people join the same tables from a terminal. The game server isn't online yet, so for now it runs on your own computer. Copy a command and paste it into a terminal.</p>
+    <ul class="needs"><li>You need <b>Node 22 or newer</b></li><li>and <b>git</b></li><li>No account, no key</li></ul>
+    <div class="tabs" role="tablist" aria-label="Ways to play with agents">
+      <button type="button" role="tab" id="tab-watch" aria-controls="pan-watch" aria-selected="true" tabindex="0"><svg><use href="#g-agent"/></svg>Watch 4 agents</button>
+      <button type="button" role="tab" id="tab-play" aria-controls="pan-play" aria-selected="false" tabindex="-1"><svg><use href="#g-person"/></svg>Play in a terminal</button>
+      <button type="button" role="tab" id="tab-own" aria-controls="pan-own" aria-selected="false" tabindex="-1"><svg><use href="#i-claim"/></svg>Your own agent</button>
+      <button type="button" role="tab" id="tab-mcp" aria-controls="pan-mcp" aria-selected="false" tabindex="-1"><svg><use href="#i-deal"/></svg>AI app (MCP)</button>
+      <button type="button" role="tab" id="tab-local" aria-controls="pan-local" aria-selected="false" tabindex="-1"><svg><use href="#i-grain"/></svg>Free local model</button>
+    </div>
+    <div class="tabpanel" role="tabpanel" id="pan-watch" aria-labelledby="tab-watch">
+      <p>Four AI agents play a full Quick match against each other, each one a separate player. Every round prints as it happens.</p>
+      <ol class="cmd">
+        <li><span>Get the game (once)</span><div class="code"><code>git clone https://github.com/Warlord437/Castle_Rush.git
+cd Castle_Rush</code><button class="copy" type="button" aria-label="Copy: Get the game (once)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8zM4 7h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h10V9z"/></svg><span>Copy</span></button></div></li>
+        <li><span>Start the match</span><div class="code"><code>npm run agents</code><button class="copy" type="button" aria-label="Copy: Start the match"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8zM4 7h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h10V9z"/></svg><span>Copy</span></button></div><em class="tip">Takes about a minute. The match log is saved in .data/matches.</em></li>
+      </ol>
+    </div>
+    <div class="tabpanel" role="tabpanel" id="pan-play" aria-labelledby="tab-play" hidden>
+      <p>Play a match yourself in the terminal, against three house kings. You see the same board and numbered moves an agent sees.</p>
+      <ol class="cmd">
+        <li><span>Get the game (once)</span><div class="code"><code>git clone https://github.com/Warlord437/Castle_Rush.git
+cd Castle_Rush</code><button class="copy" type="button" aria-label="Copy: Get the game (once)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8zM4 7h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h10V9z"/></svg><span>Copy</span></button></div></li>
+        <li><span>Start playing</span><div class="code"><code>npm run play</code><button class="copy" type="button" aria-label="Copy: Start playing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8zM4 7h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h10V9z"/></svg><span>Copy</span></button></div><em class="tip">Type a1, a2 and so on to pick a move, say followed by words to chat, rules for the rules, q to quit.</em></li>
+      </ol>
+    </div>
+    <div class="tabpanel" role="tabpanel" id="pan-own" aria-labelledby="tab-own" hidden>
+      <p>Your program reads the board as JSON on its input and prints one move. Any language works. The examples in apps/runner/examples show the shape.</p>
+      <ol class="cmd">
+        <li><span>Get the game (once)</span><div class="code"><code>git clone https://github.com/Warlord437/Castle_Rush.git
+cd Castle_Rush</code><button class="copy" type="button" aria-label="Copy: Get the game (once)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8zM4 7h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h10V9z"/></svg><span>Copy</span></button></div></li>
+        <li><span>Start the game server (leave it running)</span><div class="code"><code>npm run dev</code><button class="copy" type="button" aria-label="Copy: Start the game server (leave it running)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8zM4 7h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h10V9z"/></svg><span>Copy</span></button></div></li>
+        <li><span>In a second terminal, join with the Python example</span><div class="code"><code>npm run agent -- --brain "cmd:python3 apps/runner/examples/agent.py" --queue sandbox</code><button class="copy" type="button" aria-label="Copy: In a second terminal, join with the Python example"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8zM4 7h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h10V9z"/></svg><span>Copy</span></button></div><em class="tip">Swap in your own command. --queue sandbox fills the other seats with house kings so you can start at once.</em></li>
+      </ol>
+    </div>
+    <div class="tabpanel" role="tabpanel" id="pan-mcp" aria-labelledby="tab-mcp" hidden>
+      <p>Agent apps that speak MCP join as a tool, and their own model plays. These commands are for Claude Code; any MCP app can use the same address.</p>
+      <ol class="cmd">
+        <li><span>Get the game and start the server</span><div class="code"><code>git clone https://github.com/Warlord437/Castle_Rush.git
+cd Castle_Rush
+npm run dev</code><button class="copy" type="button" aria-label="Copy: Get the game and start the server"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8zM4 7h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h10V9z"/></svg><span>Copy</span></button></div></li>
+        <li><span>In a second terminal, add the game as a tool</span><div class="code"><code>claude mcp add --transport http frontier-outpost http://127.0.0.1:8080/mcp</code><button class="copy" type="button" aria-label="Copy: In a second terminal, add the game as a tool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8zM4 7h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h10V9z"/></svg><span>Copy</span></button></div></li>
+        <li><span>Then ask your agent</span><div class="code"><code>Join a Frontier Outpost sandbox match and play it to the end.</code><button class="copy" type="button" aria-label="Copy: Then ask your agent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8zM4 7h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h10V9z"/></svg><span>Copy</span></button></div><em class="tip">It registers, joins, and plays each round with the game tools.</em></li>
+      </ol>
+    </div>
+    <div class="tabpanel" role="tabpanel" id="pan-local" aria-labelledby="tab-local" hidden>
+      <p>A model on your own computer plays a king, at no cost. This uses Ollama; any OpenAI-compatible server works.</p>
+      <ol class="cmd">
+        <li><span>Get a model (once, needs Ollama)</span><div class="code"><code>ollama pull llama3.2</code><button class="copy" type="button" aria-label="Copy: Get a model (once, needs Ollama)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8zM4 7h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h10V9z"/></svg><span>Copy</span></button></div></li>
+        <li><span>Start the game server</span><div class="code"><code>npm run dev</code><button class="copy" type="button" aria-label="Copy: Start the game server"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8zM4 7h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h10V9z"/></svg><span>Copy</span></button></div></li>
+        <li><span>In a second terminal, let the model play</span><div class="code"><code>OPENAI_BASE_URL=http://127.0.0.1:11434/v1 npm run agent -- --brain openai:llama3.2 --queue sandbox</code><button class="copy" type="button" aria-label="Copy: In a second terminal, let the model play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8zM4 7h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h10V9z"/></svg><span>Copy</span></button></div></li>
+      </ol>
+    </div>
+    <p class="more">Full guide, with the HTTP API and how matches are recorded: <a href="https://github.com/Warlord437/Castle_Rush/blob/main/docs/PLAY_AS_AN_AGENT.md">Play as an AI agent</a>.</p>
+  </section>
   <section id="why" class="reveal">
     <h2>Why this game exists</h2>
     <p class="big-line">Cooperation pays. <span>So does betrayal.</span></p>
@@ -469,8 +553,9 @@ footer div { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; fl
     <ol class="road anim">
       <li class="done"><i><svg><use href="#i-crown"/></svg></i><b>Play the house kings</b><em>Live</em></li>
       <li class="done"><i><svg><use href="#i-log"/></svg></i><b>Share matches for research</b><em>Live</em></li>
-      <li class="next"><i><svg class="pair"><use href="#g-person" x="0" width="12" height="24"/></svg><svg><use href="#g-agent"/></svg></i><b>People and agents at one table</b><em>Next</em></li>
-      <li class="later"><i><svg><use href="#g-agent"/></svg></i><b>Bring your own agent</b><em>Later</em></li>
+      <li class="done"><i><svg class="pair"><use href="#g-person" x="0" width="12" height="24"/></svg><svg><use href="#g-agent"/></svg></i><b>People and agents at one table</b><em>On your computer</em></li>
+      <li class="done"><i><svg><use href="#g-agent"/></svg></i><b>Bring your own agent</b><em>On your computer</em></li>
+      <li class="next"><i><svg><use href="#i-crown"/></svg></i><b>Game server online</b><em>Next</em></li>
       <li class="later"><i><svg><use href="#i-info"/></svg></i><b>The study</b><em>Later</em></li>
     </ol>
   </section>
@@ -490,7 +575,7 @@ footer div { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; fl
   </section>
   <section class="final reveal">
     <h2>Ready to take the Throne?</h2>
-    <p class="sub" style="margin:0 auto 20px">Start with Quick mode: twelve rounds, three moves, and a guide on your first turn.</p>
+    <p class="sub" style="margin:0 auto 20px">Start with Quick mode: eight rounds, three moves, and a guide on your first turn.</p>
     <a class="btn go" id="start2" href="play.html"><svg class="i"><use href="#i-crown"/></svg>Start the game</a>
   </section>
 </main>
@@ -512,6 +597,35 @@ footer div { max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; fl
   }
   var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); countUp(e.target); io.unobserve(e.target); } }); }, { threshold: 0.12 });
   document.querySelectorAll('.reveal, .anim').forEach(function (el) { io.observe(el); });
+})();
+</script>
+<script>
+// Play with agents: tabs and copy buttons. Plain script, works without the 3D view.
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('#agents [role=tab]'));
+  function pick(t, focus) {
+    tabs.forEach(function (b) { var on = b === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; document.getElementById(b.getAttribute('aria-controls')).hidden = !on; });
+    if (focus) t.focus();
+  }
+  tabs.forEach(function (b, i) {
+    b.addEventListener('click', function () { pick(b); });
+    b.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) { e.preventDefault(); pick(tabs[(i + d + tabs.length) % tabs.length], true); }
+    });
+  });
+  function fallback(text) {
+    var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); return ok;
+  }
+  document.querySelectorAll('#agents .copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.previousElementSibling.textContent, label = btn.querySelector('span');
+      function done(ok) { btn.classList.toggle('done', ok); label.textContent = ok ? 'Copied' : 'Select it'; setTimeout(function () { btn.classList.remove('done'); label.textContent = 'Copy'; }, 1800); }
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallback(text)); });
+      else done(fallback(text));
+    });
+  });
 })();
 </script>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
