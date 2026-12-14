@@ -210,6 +210,7 @@ test('Training: moves unlock one a round, it ends after the first scoring, and t
   new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
   const $ = (id) => doc.getElementById(id);
   assert.equal(doc.querySelector('input[name=rs]:checked').attrs.value, 'training');
+  assert.match($('privacy').textContent, /Training stays in this page/);
   fire($('startform'), 'submit');
   assert.ok($('tour').hidden && !$('help').open, 'Training replaces the walkthrough');
   const expect = [/claim/i, /harvest/i, /fortify/i];
@@ -220,7 +221,7 @@ test('Training: moves unlock one a round, it ends after the first scoring, and t
     if (r === 2) assert.match($('banner').textContent, /New move: Harvest/);
     if (r === 3) assert.match($('banner').textContent, /New move: Fortify/);
     if (r <= 3) assert.match($('coach').textContent, expect[r - 1], `round ${r}: the guide suggests the new move`);
-    if (r === 1) assert.doesNotMatch($('tilecard').textContent + $('coach').textContent, /harvest \(double/i, 'no Harvest in round 1');
+    if (r === 1) assert.doesNotMatch($('tilecard').textContent + $('coach').textContent, /harvest \(double|No tile needed/i, 'no Harvest line in round 1');
     const use = doc.querySelector('[data-coachuse]');
     if (use) { fire(use, 'click'); assert.match($('lock').textContent, /Ready/); }
     fire($('endround'), 'click');
@@ -229,7 +230,7 @@ test('Training: moves unlock one a round, it ends after the first scoring, and t
     fire($('recapnext'), 'click');
   }
   assert.ok($('train').open, 'the Training done sheet opens after round 4');
-  assert.match($('trainline').textContent, /After 4 rounds/);
+  assert.match($('trainline').textContent, /After 4 rounds .*(You are in the lead|The leader has \d+)/);
   assert.equal(store['fo-training-done'], '1');
   fire($('trainkeep'), 'click');
   assert.ok(!$('train').open);

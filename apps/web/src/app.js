@@ -234,7 +234,13 @@ function shareMatch() {
 }
 
 /** Training matches are practice, so they are never sent; the Share box hides while Training is picked. */
-function shareShown(rs) { $('#sharewrap').hidden = !collector.enabled || rs === 'training'; }
+function shareShown(rs) {
+  const train = rs === 'training';
+  $('#sharewrap').hidden = !collector.enabled || train;
+  $('#privacy').textContent = train || !collector.enabled
+    ? `${train ? 'Training stays in this page.' : 'Everything runs in this page.'} Nothing you do is sent anywhere.`
+    : 'The game runs in this page. If you tick Share, the finished match is sent to the study; otherwise nothing leaves this page.';
+}
 $('#rulesets').addEventListener('change', (e) => { const t = /** @type {HTMLInputElement} */ (e.target); if (t?.name === 'rs') shareShown(t.value); });
 function openStart() {
   // New players (and anyone still on Quick who has not trained) start on Training.
@@ -246,9 +252,6 @@ function openStart() {
   /** @type {HTMLInputElement} */ ($('#guided')).checked = store.get('fo-guided') !== '0';
   shareShown(cur);
   /** @type {HTMLInputElement} */ ($('#share')).checked = collector.enabled && store.get('fo-share') === '1';
-  $('#privacy').textContent = collector.enabled
-    ? 'The game runs in this page. If you tick Share, the finished match is sent to the study; otherwise nothing leaves this page.'
-    : 'Everything runs in this page. Nothing you do is sent anywhere.';
   openDlg('#start');
 }
 $('#startform').addEventListener('submit', (e) => {
@@ -503,7 +506,8 @@ function renderTileCard(v) {
   const list = moves.length
     ? `<h3>What you can do on ${esc(t.tile)}</h3><div class="here">${moves.map((o) => `<button class="opt" data-opt="${o.id}" aria-pressed="${ui.option?.id === o.id}">${icon(o.type)}<span>${esc(nice(o.text))}<small>${esc(actHelp(o.type).split('. ')[0])}.</small>${o.breaksPact ? `<span class="w">${icon('warning', 'i s')}Breaks your pact. Everyone will see it.</span>` : ''}</span><span class="c">${price(o.cost)}</span></button>`).join('')}</div>`
     : v.status === 'over' ? '' : `<p class="none">Nothing you can do on ${esc(t.tile)} this round. ${inTraining() && !unlocked(v.round).includes('fortify') ? 'Tap a tile with a dot to claim it.' : 'Tap a tile next to your land to claim it, or one of your own to fortify it.'}</p>`;
-  const more = v.status === 'over' || v.you.waylaid ? '' : `<p class="alt">No tile needed:${harvest ? ` <button class="linkbtn" data-opt="${harvest.id}">Harvest (double income)</button>` : ''} ${allowed('raid') ? '<button class="linkbtn" data-act="raid">Raid a neighbour</button>' : ''}</p>`;
+  const alts = [harvest ? `<button class="linkbtn" data-opt="${harvest.id}">Harvest (double income)</button>` : '', allowed('raid') ? '<button class="linkbtn" data-act="raid">Raid a neighbour</button>' : ''].filter(Boolean);
+  const more = v.status === 'over' || v.you.waylaid || !alts.length ? '' : `<p class="alt">No tile needed: ${alts.join(' ')}</p>`;
   $('#tilecard').innerHTML = head + list + more;
 }
 
@@ -692,7 +696,10 @@ function endRound() {
 function showTrain() {
   const v = view(), me = v.kings.find((k) => k.you);
   const place = 1 + v.kings.filter((k) => k.prestige > me.prestige).length;
-  $('#trainline').textContent = `After ${training.len} rounds you have ${me.prestige} Prestige and ${me.tiles} tiles, ${['', 'first', 'second', 'third', 'fourth'][place]} of four kings.`;
+  const top = Math.max(...v.kings.map((k) => k.prestige));
+  $('#trainline').textContent = `After ${training.len} rounds you have ${me.prestige} Prestige and ${me.tiles} tiles. ` + (place === 1
+    ? 'You are in the lead.'
+    : `The leader has ${top}. Scoring is mostly land, so claiming tiles is how you catch up.`);
   const c = game.config;
   $('#trainlist').innerHTML = [
     'You have used Claim, Harvest and Fortify: every move in Quick.',
@@ -701,6 +708,7 @@ function showTrain() {
   ].map((l) => `<li>${esc(l)}</li>`).join('');
   $('#trainkeep').textContent = `Keep playing to round ${c.rounds}`;
   openDlg('#train');
+  $('#trainkeep').focus();
 }
 
 function showRecap(v, nv, was, before) {
