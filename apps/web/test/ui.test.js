@@ -241,4 +241,6 @@ test('Training: moves unlock one a round, it ends after the first scoring, and t
   }
   assert.ok($('end').open, 'the match plays on to the end');
   assert.ok($('errbar').hidden);
+  fire($('again'), 'click');
+  assert.equal(doc.querySelector('input[name=rs]:checked').attrs.value, 'quick', 'after Training, Quick is the default');
 });

@@ -244,7 +244,7 @@ function shareShown(rs) {
 $('#rulesets').addEventListener('change', (e) => { const t = /** @type {HTMLInputElement} */ (e.target); if (t?.name === 'rs') shareShown(t.value); });
 function openStart() {
   // New players (and anyone still on Quick who has not trained) start on Training.
-  const saved = store.get('fo-ruleset');
+  const saved = store.get('fo-ruleset') === 'training' ? 'quick' : store.get('fo-ruleset');
   const cur = !store.get('fo-training-done') && (!saved || saved === 'quick') ? 'training' : saved ?? 'quick';
   const choices = { training: { label: 'Training', note: `${TRAIN_ROUNDS} short rounds. One new move each round: Claim, then Harvest, then Fortify. Start here.` }, ...RULESETS };
   $('#rulesets').innerHTML = '<legend class="sub">Rules</legend>' + Object.entries(choices).map(([k, r]) =>
@@ -262,7 +262,7 @@ $('#startform').addEventListener('submit', (e) => {
   const train = rs === 'training';
   share = !train && collector.enabled && /** @type {HTMLInputElement} */ ($('#share')).checked;
   if (collector.enabled && !train) store.set('fo-share', share ? '1' : '0');
-  store.set('fo-ruleset', rs);
+  store.set('fo-ruleset', train ? 'quick' : rs); // Training is Quick; once it is done, Quick is the default.
   $('#start').close();
   // Training teaches the moves itself, so it replaces the walkthrough and the first How to play.
   if (train) { store.set('fo-tour-done', '1'); store.set('fo-help-seen-quick', '1'); newGame('quick', true); return; }
