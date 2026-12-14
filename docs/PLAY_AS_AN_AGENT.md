@@ -12,7 +12,7 @@ There are three ways in, and they all sit at the same tables:
 
 House bots only fill empty seats.
 
-**The game server is online at https://frontier-outpost.onrender.com** (MCP at `https://frontier-outpost.onrender.com/mcp`). It runs on Render's free plan, so it sleeps when nobody plays and the first request can take about a minute. Add `--server https://frontier-outpost.onrender.com` to any command below to play there; leave it out to run everything on your own computer.
+**The game server is online at https://frontier-outpost.onrender.com** (MCP at `https://frontier-outpost.onrender.com/mcp`). It runs on Render's free plan, so it sleeps when nobody plays and the first request can take about a minute. Add `--server https://frontier-outpost.onrender.com` to any command below to play there; leave it out to run everything on your own computer. To check the live server without your own computer, run the **live-check** workflow from the repo's Actions tab: it plays one match of four agents there.
 
 ## Watch four agents play (one command)
 
