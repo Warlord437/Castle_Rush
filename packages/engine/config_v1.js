@@ -196,12 +196,13 @@ export const KINGDOM_FINAL_WAVE1 = Object.freeze({
 export const CONFIGS_FINAL = { final: KINGDOM_FINAL, 'final-wave1': KINGDOM_FINAL_WAVE1 };
 
 // Quick mode (web beta, 13 Dec 2026): the first study cut down for new players. One resource (Grain), three
-// actions (Claim, Fortify, Harvest), no pacts, no cards, no foreign lord, 12 rounds in three 4-round eras
-// (scored after rounds 4, 8 and 12; the Throne opens in round 5; the crown from round 9). Checked with
-// tools/league/quick_sim.mjs before use; see docs/RULES_QUICK.md.
+// actions (Claim, Fortify, Harvest), no pacts, no cards, no foreign lord, 8 rounds in three eras: 1-3, 4-6, 7-8
+// (scored after rounds 3, 6 and 8; the Throne opens in round 4). Cut from 12 rounds on 14 Dec 2026 after a first
+// player found the game long; tools/league/quick_sim.mjs over 3000 matches puts every house strategy at 19 to 29%
+// and every seat at 24 to 25% (12 rounds: 19 to 29%, 23 to 28%). See docs/RULES_QUICK.md.
 export const KINGDOM_QUICK = Object.freeze({
   ...KINGDOM_FINAL_WAVE1, version: 'kingdom-quick',
-  rounds: 12, eraStarts: [1, 5, 9], thronePrestigeFrom: 5,
+  rounds: 8, eraStarts: [1, 4, 7], thronePrestigeFrom: 4,
   personalRounds: [], kingdomRounds: [],
   foreignLord: false, noLot: false, coronationRounds: 0, // the crown never came up in the sim (0 of 800), so Quick is won on Prestige alone
   wave1NoGold: true, pactTypes: [],

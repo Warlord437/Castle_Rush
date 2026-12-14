@@ -11,7 +11,7 @@ import { buildView, NAMES } from '../../../packages/engine/view.js';
 import { RULES } from '../../../packages/protocol/src/rules.generated.js';
 
 export const RULESETS = {
-  quick: { label: 'Quick', note: '12 rounds, Grain only, three moves: Claim, Fortify, Harvest. The full first game.' },
+  quick: { label: 'Quick', note: `${CONFIGS_QUICK.quick.rounds} rounds, Grain only, three moves: Claim, Fortify, Harvest. The full first game.` },
   'final-wave1': { label: 'Simple rules', note: 'Claim, Fortify, Support, Harvest, Raid. Non-aggression pacts only.' },
   final: { label: 'Full rules', note: 'Adds Court, Scheme, truces and joint claims.' },
 };

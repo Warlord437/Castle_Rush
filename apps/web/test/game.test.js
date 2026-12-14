@@ -110,7 +110,7 @@ test('a study link marks the human seat as verified, and the page records thinki
 });
 
 test('training is the first era of Quick: the record says so, and a plain Quick match does not', () => {
-  assert.equal(TRAIN_ROUNDS, 4, 'training ends at Quick\'s first scoring');
+  assert.equal(TRAIN_ROUNDS, 3, 'training ends at Quick\'s first scoring');
   assert.deepEqual(TRAIN_UNLOCK.map((x) => x.length), [1, 2, 3]);
   const t = new LocalGame({ ruleset: 'quick', seed: 9, training: true });
   assert.deepEqual(t.record().training, { rounds: TRAIN_ROUNDS, unlocks: TRAIN_UNLOCK });

@@ -71,3 +71,7 @@ Checks: 62 files, tsc clean, lint 0, 129 tests pass. Not seen in a real browser 
 - The engine turns any action outside `allowedActs` into Wait; `botForMode` keeps house bots inside the allowed moves.
 - Balance, tools/league/quick_sim.mjs 60 (1200 matches): raider 28.9%, diplomat 18.0%, betrayer 29.4%, throneRusher 23.9%, expander 24.9%; seats 27/25/23/25%; 0 invalid moves.
 - Web: Quick is the default, with "Guide me" on. The guide gives round advice, a suggested move marked on the map and a "Use this move" button. Quick hides signals, offers and the peace count, and has its own five-page walkthrough.
+
+## Shorter Quick (14 Dec 2026)
+- Quick cut from 12 to 8 rounds (D24): eras 1-3, 4-6, 7-8; scoring after rounds 3, 6 and 8 (double); Throne opens and pays from round 4; upkeep two thirds and equal attack takes from round 7. Rule text, picture guide, landing numbers and training (now 3 rounds) all follow the config.
+- quick_sim.mjs now takes a variant as a JSON argument, so a change can be checked before it goes into config_v1.js.

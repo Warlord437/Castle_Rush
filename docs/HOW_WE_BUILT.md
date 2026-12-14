@@ -18,7 +18,7 @@ The build followed a phased plan with a quality gate at the end of each phase (`
 - **Phase 1, rules as code.** The engine is pure: the same seed and the same actions always give the same state, checked by a state hash every round. The rules text players and agents read is generated from one file (`docs/RULES_V1_FINAL.md`), so the card, the tooltips and the agent prompt cannot drift from the engine.
 - **Gate 1, balance.** The simulator had to show no strategy and no seat winning far more than its fair share before the rules were frozen.
 - **Web version.** A single-file web game (`apps/web`) for playtesting: one human against three house bots, a walkthrough, an icon guide, round results, a tile-first move list for phones, and a download of each match as JSON.
-- **Quick mode and guide.** Playtesting showed the full game was too much for a first match, so a Quick ruleset (12 rounds, one resource, three moves) and an in-game guide were added, and the Quick rules were balanced with their own simulator (`tools/league/quick_sim.mjs`).
+- **Quick mode and guide.** Playtesting showed the full game was too much for a first match, so a Quick ruleset (first 12 rounds, cut to 8 after a playtest; one resource, three moves) and an in-game guide were added, and the Quick rules were balanced with their own simulator (`tools/league/quick_sim.mjs`).
 
 ## 3. How the work is checked
 

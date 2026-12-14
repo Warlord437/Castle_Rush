@@ -42,7 +42,7 @@ test('a match is stored once: one JSON line and one sheet row', () => {
   assert.match(name, /^matches-\d{4}-\d{2}\.jsonl$/);
   const lines = c.files[name].trim().split('\n').map((l) => JSON.parse(l));
   assert.equal(lines.length, 2);
-  assert.equal(lines[0].match.rounds.length, 12);
+  assert.equal(lines[0].match.rounds.length, 8);
   assert.ok(lines[0].receivedAt);
   assert.equal(c.rows.length, 3, 'header and two rows');
   assert.equal(c.rows[1][3], 'quick');

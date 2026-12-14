@@ -55,11 +55,11 @@ test('the site has the intro page and the game, with the move texts taken from t
 
 test('the picture guide takes its numbers from the rules card and stops the build if the wording moves', () => {
   const card = RULES.rulesets.quick.card, n = quickNumbers(card);
-  assert.deepEqual([n.rounds, n.attack, n.claimNeutral, n.claimOwned, n.fortCost, n.fort, n.defOwned, n.defStrong, n.defFort], [12, 2, 1, 2, 1, 2, 1, 2, 3]);
-  assert.deepEqual([n.s1, n.s2, n.s3, n.tilesPer, n.village, n.throne, n.throneFrom, n.tieRound], [4, 8, 12, 2, 1, 2, 5, 9]);
+  assert.deepEqual([n.rounds, n.attack, n.claimNeutral, n.claimOwned, n.fortCost, n.fort, n.defOwned, n.defStrong, n.defFort], [8, 2, 1, 2, 1, 2, 1, 2, 3]);
+  assert.deepEqual([n.s1, n.s2, n.s3, n.tilesPer, n.village, n.throne, n.throneFrom, n.tieRound], [3, 6, 8, 2, 1, 2, 4, 7]);
   assert.throws(() => quickNumbers(card.replace('A claim attacks at 2', 'A claim strikes at 2')), /the attack/);
   const track = roundTrack(n);
-  assert.equal((track.match(/<li/g) ?? []).length, 12);
+  assert.equal((track.match(/<li/g) ?? []).length, 8);
   assert.equal((track.match(/class="score/g) ?? []).length, 3);
   assert.equal((track.match(/×2/g) ?? []).length, 1);
 });
@@ -96,7 +96,7 @@ test('the research, roadmap and data parts are pictures with short labels, not p
     assert.ok(words.every((w) => w.split(/\s+/).length <= 16), `${id}: every label is short`);
   }
   assert.equal((html.match(/class="tbl"/g) ?? []).length, 7);
-  assert.ok(html.includes('data-to="81"') && html.includes('data-to="12"'));
+  assert.ok(html.includes('data-to="81"') && html.includes('data-to="8"'));
 });
 
 test('nothing above the hero takes up space: icon sprites are out of the page flow', () => {

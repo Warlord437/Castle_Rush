@@ -79,7 +79,7 @@ test('tile first: tapping a tile lists its moves under the map, and picking one 
     }
     fire($('endround'), 'click');
   }
-  assert.ok(played >= 10, `played ${played} rounds from the tile card`);
+  assert.ok(played >= 7, `played ${played} rounds from the tile card`);
   assert.ok($('errbar').hidden);
 });
 
@@ -93,7 +93,7 @@ test('whole matches play through the page in both rulesets', () => {
 test('Quick mode plays through the page, and the guide plays a whole match', () => {
   execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe' });
   const html = readFileSync(resolve(root, 'apps/web/dist/index.html'), 'utf8');
-  for (const seed of [4, 5]) assert.ok(playPage(html, seed, 'quick').ended >= 12);
+  for (const seed of [4, 5]) assert.ok(playPage(html, seed, 'quick').ended >= 8);
   const doc = makeDocument(html.replace(/<script>[\s\S]*?<\/script>/, ''));
   const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } };
   doc.parentNode = win;
@@ -118,7 +118,7 @@ test('Quick mode plays through the page, and the guide plays a whole match', () 
     if (use) { fire(use, 'click'); assert.match($('lock').textContent, /Ready/); }
     fire($('endround'), 'click'); rounds++;
   }
-  assert.ok($('end').open && rounds === 12, `guided match ends after 12 rounds (${rounds})`);
+  assert.ok($('end').open && rounds === 8, `guided match ends after 8 rounds (${rounds})`);
   assert.ok($('errbar').hidden);
 });
 
@@ -150,7 +150,7 @@ test('with a collector set, a match is shared only when the player ticks Share',
       assert.equal(url, 'https://example.org/collect');
       assert.equal(env.format, 'frontier-outpost-upload/v1');
       assert.equal(env.match.format, 'frontier-outpost-match/v1');
-      assert.equal(env.match.rounds.length, 12);
+      assert.equal(env.match.rounds.length, 8);
       assert.equal(store['fo-share'], '1', 'the choice is remembered');
     }
   }
@@ -214,9 +214,9 @@ test('Training: moves unlock one a round, it ends after the first scoring, and t
   fire($('startform'), 'submit');
   assert.ok($('tour').hidden && !$('help').open, 'Training replaces the walkthrough');
   const expect = [/claim/i, /harvest/i, /fortify/i];
-  for (let r = 1; r <= 4; r++) {
-    assert.match($('round').textContent, new RegExp(`Training round ${r} of 4`));
-    assert.match($('banner').textContent, new RegExp(`Training ${r} of 4`));
+  for (let r = 1; r <= 3; r++) {
+    assert.match($('round').textContent, new RegExp(`Training round ${r} of 3`));
+    assert.match($('banner').textContent, new RegExp(`Training ${r} of 3`));
     if (r === 1) assert.match($('banner').textContent, /Claim/);
     if (r === 2) { assert.match($('banner').textContent, /New move: Harvest/); assert.match($('tilecard').textContent, /Harvest \(double income\)/, 'Harvest sits under the map, as the step bar says'); }
     if (r === 3) assert.match($('banner').textContent, /New move: Fortify/);
@@ -226,15 +226,15 @@ test('Training: moves unlock one a round, it ends after the first scoring, and t
     if (use) { fire(use, 'click'); assert.match($('lock').textContent, /Ready/); }
     fire($('endround'), 'click');
     assert.ok($('recap').open);
-    if (r === 4) assert.equal($('recapnext').textContent, 'Finish training');
+    if (r === 3) assert.equal($('recapnext').textContent, 'Finish training');
     fire($('recapnext'), 'click');
   }
-  assert.ok($('train').open, 'the Training done sheet opens after round 4');
-  assert.match($('trainline').textContent, /After 4 rounds .*(You are in the lead|The leader has \d+)/);
+  assert.ok($('train').open, 'the Training done sheet opens after round 3');
+  assert.match($('trainline').textContent, /After 3 rounds .*(You are in the lead|The leader has \d+)/);
   assert.equal(store['fo-training-done'], '1');
   fire($('trainkeep'), 'click');
   assert.ok(!$('train').open);
-  assert.match($('round').textContent, /Round 5 of 12/);
+  assert.match($('round').textContent, /Round 4 of 8/);
   for (let i = 0; i < 40 && !$('end').open; i++) {
     if ($('recap').open) { fire($('recapnext'), 'click'); continue; }
     fire($('endround'), 'click');

@@ -17,7 +17,7 @@ test('P1.11 the generated text matches the rules file (drift check)', () => {
   assert.equal(RULES.source_hash, fnv1a64(md), 'rules file changed: run npm run rules');
   assert.deepEqual(buildRules(md, quickMd), RULES);
   assert.notDeepEqual(buildRules(md.replace('4 Grain and 3 Gold', '5 Grain and 3 Gold'), quickMd), RULES);
-  assert.notDeepEqual(buildRules(md, quickMd.replace('for 12 rounds', 'for 13 rounds')), RULES);
+  assert.notDeepEqual(buildRules(md, quickMd.replace('for 8 rounds', 'for 9 rounds')), RULES);
 });
 
 test('P1.11 rules_hash and prompt_version are hashes of the card and the full prompt', () => {

@@ -344,12 +344,13 @@ function renderTop(v) {
 /** Training: what is new this round, as a heading and one or two sentences. */
 function trainNote(v) {
   const r = v.round, ok = unlocked(r);
-  if (r === training.len) return ['All three moves', `Use any of them. Your land is scored at the end of this round: ${scoreLine()}.`];
-  if (r === 1) return ['Your first move: Claim', 'Claim takes a tile next to your land. Tap a tile with a dot.'];
+  // The last training round is also the first scoring, so it says so after whatever is new.
+  const last = r === training.len ? ` Your land is scored at the end of this round: ${scoreLine()}.` : '';
+  if (r === 1) return ['Your first move: Claim', `Claim takes a tile next to your land. Tap a tile with a dot.${last}`];
   const now = ok.filter((t) => !unlocked(r - 1).includes(t))[0];
-  if (now === 'harvest') return ['New move: Harvest', `${actHelp('harvest').split('. ').slice(0, 2).join('. ')}. Press Harvest under the map.`];
-  if (now === 'fortify') return ['New move: Fortify', `${actHelp('fortify')} Tap one of your tiles.`];
-  return ['Claim, Harvest or Fortify', 'Pick any of the three.'];
+  if (now === 'harvest') return ['New move: Harvest', `${actHelp('harvest').split('. ').slice(0, 2).join('. ')}. Press Harvest under the map.${last}`];
+  if (now === 'fortify') return ['New move: Fortify', `${actHelp('fortify')} Tap one of your tiles.${last}`];
+  return last ? ['All three moves', `Use any of them.${last}`] : ['Claim, Harvest or Fortify', 'Pick any of the three.'];
 }
 const scoreLine = () => '1 Prestige for every 2 tiles, plus 1 per village';
 
@@ -815,7 +816,7 @@ function tourSteps() {
     { title: 'Pick a tile', text: `Tap ${T.tile}. A dot means you can claim it this round.`, el: () => tileEl(T.tile), done: () => ui.picked === T.tile || ui.option?.tile === T.tile },
     { title: 'Choose a move', text: 'Now press Claim. It costs 1 Grain, and an empty tile almost always falls to a claim.', el: () => /** @type {HTMLElement|null} */ ($('#tilecard')?.querySelector(`[data-opt="${T.optId}"]`) ?? null), done: () => ui.option?.id === T.optId },
     { title: 'End the round', text: 'Press End round. All four kings move at the same time, and nobody sees the other moves until the reveal.', el: () => $('#endround'), done: () => game.over || view().round > T.round },
-    { title: took ? `${T.tile} is yours` : 'A clash', text: took ? `Your claim worked: ${T.tile} is in your colour now. More land means more Prestige when rounds 4, 8 and 12 are scored.` : `Another king claimed ${T.tile} too, so nobody took it. That is the game: guess what the others will do.`, el: () => tileEl(T.tile) },
+    { title: took ? `${T.tile} is yours` : 'A clash', text: took ? `Your claim worked: ${T.tile} is in your colour now. More land means more Prestige when rounds ${andList(scoreRounds())} are scored.` : `Another king claimed ${T.tile} too, so nobody took it. That is the game: guess what the others will do.`, el: () => tileEl(T.tile) },
   ];
   if (guided) steps.push({ title: 'Your guide', text: 'Each round the guide suggests a move and says why. Press Use this move, or pick your own. You can turn it off any time.', el: () => $('#coach') });
   return steps;

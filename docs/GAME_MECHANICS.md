@@ -6,7 +6,7 @@ Four kings share a 9 by 9 kingdom. Every seat can be a person or an AI agent, an
 
 | | Quick | Simple (first study) | Full (later waves) |
 | --- | --- | --- | --- |
-| Rounds | 12 | 24 | 24 |
+| Rounds | 8 | 24 | 24 |
 | Resources | Grain | Grain and Gold | Grain and Gold |
 | Actions | Claim, Fortify, Harvest, Wait | adds Support, Raid | adds Court, Scheme |
 | Diplomacy | none | stances, non-aggression pacts, joint claims | adds truces and deals |
