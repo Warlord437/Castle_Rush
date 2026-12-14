@@ -218,7 +218,7 @@ test('Training: moves unlock one a round, it ends after the first scoring, and t
     assert.match($('round').textContent, new RegExp(`Training round ${r} of 4`));
     assert.match($('banner').textContent, new RegExp(`Training ${r} of 4`));
     if (r === 1) assert.match($('banner').textContent, /Claim/);
-    if (r === 2) assert.match($('banner').textContent, /New move: Harvest/);
+    if (r === 2) { assert.match($('banner').textContent, /New move: Harvest/); assert.match($('tilecard').textContent, /Harvest \(double income\)/, 'Harvest sits under the map, as the step bar says'); }
     if (r === 3) assert.match($('banner').textContent, /New move: Fortify/);
     if (r <= 3) assert.match($('coach').textContent, expect[r - 1], `round ${r}: the guide suggests the new move`);
     if (r === 1) assert.doesNotMatch($('tilecard').textContent + $('coach').textContent, /harvest \(double|No tile needed/i, 'no Harvest line in round 1');

@@ -487,7 +487,12 @@ function tileName(v, t) {
 function renderTileCard(v) {
   const lab = ui.picked ?? ui.hover ?? ui.option?.tile ?? ui.tile;
   const t = lab && v.board.tiles.find((x) => x.tile === lab);
-  if (!t) { $('#tilecard').innerHTML = '<b>Tap a tile to see what it is and what you can do there.</b>Your land has your colour, border and shape.'; return; }
+  if (!t) {
+    const h = v.status === 'over' || v.you.waylaid ? null : optsOf(v, 'harvest')[0];
+    $('#tilecard').innerHTML = '<b>Tap a tile to see what it is and what you can do there.</b>Your land has your colour, border and shape.'
+      + (h ? `<p class="alt">No tile needed: <button class="linkbtn" data-opt="${h.id}">Harvest (double income)</button></p>` : '');
+    return;
+  }
   const royal = t.terrain === 'mine' && game.board.royal[COL.indexOf(t.tile[0]) + (Number(t.tile.slice(1)) - 1) * 9];
   const lines = [YIELD[t.terrain] ?? ''];
   if (royal) lines.push('A Royal Mine: one of the four tiles that touch the Throne.');
