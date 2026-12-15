@@ -1,6 +1,7 @@
 // Frontier Outpost web client: renders the view model from game.js and turns clicks into one engine action a round.
 import { LocalGame, RULESETS, NAMES, TRAIN_ROUNDS, TRAIN_UNLOCK } from './game.js';
 import { makeCollector, browserSend } from './collect.js';
+import { OnlineClient, OnlineGame, serverFrom, tableFrom } from './online.js';
 
 // Where finished matches are sent when the player agrees. The build fills this in from FO_COLLECT_URL; empty means
 // the page sends nothing anywhere.
@@ -223,7 +224,7 @@ const collector = makeCollector({ url: COLLECT_URL, store, send: typeof fetch ==
 let share = false, shared = false;
 /** Send a finished match once, if the player agreed. */
 function shareMatch() {
-  if (!collector.enabled || !share || shared || !game?.over) return;
+  if (game?.online || !collector.enabled || !share || shared || !game?.over) return;
   shared = true;
   collector.queue(game.record());
   const line = $('#sharestatus');
@@ -252,6 +253,8 @@ function openStart() {
   /** @type {HTMLInputElement} */ ($('#guided')).checked = store.get('fo-guided') !== '0';
   shareShown(cur);
   /** @type {HTMLInputElement} */ ($('#share')).checked = collector.enabled && store.get('fo-share') === '1';
+  const invited = tableFrom(globalThis.location?.search ?? '');
+  if (invited && !game) { /** @type {HTMLInputElement} */ ($('#joincode')).value = invited; say('#onlinemsg', `You were invited to table ${invited}. Press Join.`); }
   openDlg('#start');
 }
 $('#startform').addEventListener('submit', (e) => {
@@ -276,6 +279,7 @@ function participantCode() {
 }
 let roundShownAt = 0;
 function newGame(rs, train = false) {
+  stopOnline();
   game = new LocalGame({ ruleset: rs, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, participantCode: participantCode(), training: train });
   training = train ? { len: TRAIN_ROUNDS, done: false, shown: false } : null;
   coachCache = null;
@@ -285,6 +289,147 @@ function newGame(rs, train = false) {
   if (line) line.hidden = true;
   render();
 }
+
+// ---------- online ----------
+// A table on the game server: make one (you get a code) or join one by code, wait in the lobby until it starts,
+// then play your seat. Rounds close when every seat has moved or the clock runs out; the server plays nobody's
+// seat for them unless they miss three rounds in a row.
+const SERVER = serverFrom(globalThis.location?.search ?? '');
+const online = { client: /** @type {OnlineClient|null} */ (null), code: /** @type {string|null} */ (null), host: false, run: 0, sent: 0,
+  move: /** @type {string[]} */ ([]), ticker: /** @type {any} */ (null), ruleset: 'quick' };
+const say = (sel, text) => { const el = $(sel); if (el) { el.hidden = !text; el.textContent = text; } };
+function clock(v) {
+  if (!v.deadlineAt) return '';
+  const s = Math.max(0, Math.round((Date.parse(v.deadlineAt) - Date.now()) / 1000));
+  return ` (${s} s left)`;
+}
+function stopOnline() {
+  online.run += 1;
+  clearInterval(online.ticker); online.ticker = null;
+  document.body.classList.remove('online');
+}
+function pickedRuleset() {
+  const rs = /** @type {HTMLInputElement} */ (document.querySelector('input[name=rs]:checked'))?.value ?? 'quick';
+  return rs === 'training' ? 'quick' : rs;
+}
+function inviteLink(code) {
+  const loc = /** @type {any} */ (globalThis).location;
+  const base = loc ? `${loc.origin}${loc.pathname}` : 'play.html';
+  return `${base}?table=${code}${SERVER !== serverFrom('') ? `&server=${encodeURIComponent(SERVER)}` : ''}`;
+}
+const agentCommand = (code) => `npm run agent -- --brain "cmd:python3 apps/runner/examples/agent.py" --server ${SERVER} --table ${code}`;
+const agentPrompt = (code) => `Join Frontier Outpost table ${code} on the game server ${SERVER}/mcp and play it to the end.`;
+async function copyText(text, btn) {
+  const was = btn.textContent;
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; } catch { say('#lobbymsg', text); btn.textContent = 'Select it below'; }
+  setTimeout(() => { btn.textContent = was; }, 1600);
+}
+function showLobby(t) {
+  online.code = t.code; online.host = !!t.you_are_host; online.ruleset = t.ruleset;
+  $('#lobbycode').textContent = t.code;
+  $('#lobbycount').textContent = `${t.joined} of 4 joined`;
+  $('#lobbyhead').textContent = online.host ? 'Your table is ready' : 'You joined the table';
+  $('#lobbyline').textContent = online.host
+    ? 'Share the code. The match starts when four have joined, or press Start now and house bots take the empty seats.'
+    : 'The match starts when four have joined or when the person who made the table starts it.';
+  /** @type {HTMLButtonElement} */ ($('#starttable')).hidden = !online.host;
+  say('#lobbymsg', '');
+  openDlg('#lobby');
+}
+/** Keep our place at the table until it starts (each call waits up to 25 s on the server). */
+async function waitTable(run) {
+  while (run === online.run) {
+    let t;
+    try { t = await online.client.join(online.code, { share }); }
+    catch (e) { if (run !== online.run) return; say('#lobbymsg', `${e.message} Trying again…`); await new Promise((ok) => setTimeout(ok, 3000)); continue; }
+    if (run !== online.run) return;
+    if (t.status === 'started') { $('#lobby').close(); await beginOnline(t.match_id, t.ruleset, run); return; }
+    $('#lobbycount').textContent = `${t.joined} of 4 joined`;
+    online.host = !!t.you_are_host;
+    /** @type {HTMLButtonElement} */ ($('#starttable')).hidden = !online.host;
+  }
+}
+async function goOnline(code) {
+  stopOnline();
+  const run = online.run;
+  share = collector.enabled && /** @type {HTMLInputElement} */ ($('#share')).checked;
+  say('#onlinemsg', 'Reaching the game server. If it was asleep this takes up to a minute…');
+  for (const id of ['mktable', 'jointable']) /** @type {HTMLButtonElement} */ ($(`#${id}`)).disabled = true;
+  try {
+    online.client ??= new OnlineClient({ server: SERVER });
+    const t = code ? await online.client.join(code, { share, wait: false }) : await online.client.create({ ruleset: pickedRuleset(), share });
+    if (run !== online.run) return;
+    $('#start').close();
+    say('#onlinemsg', '');
+    if (t.status === 'started') { await beginOnline(t.match_id, t.ruleset, run); return; }
+    showLobby(t);
+    waitTable(run);
+  } catch (e) {
+    say('#onlinemsg', /** @type {any} */ (e).message);
+  } finally {
+    for (const id of ['mktable', 'jointable']) /** @type {HTMLButtonElement} */ ($(`#${id}`)).disabled = false;
+  }
+}
+async function beginOnline(matchId, rs, run) {
+  const g = new OnlineGame({ client: /** @type {OnlineClient} */ (online.client), matchId, ruleset: rs, code: online.code });
+  while (run === online.run && !(await g.next(0))) { /* the first round opens */ }
+  if (run !== online.run) return;
+  game = g; training = null; coachCache = null; roundShownAt = Date.now();
+  ui = fresh(); rounds = []; changed = new Set(); shared = false; tour = null; tourShown = -1; $('#tour').hidden = true;
+  online.sent = 0; online.move = [];
+  document.body.classList.add('online');
+  say('#sharestatus', '');
+  online.ticker = setInterval(() => { if (game === g && !g.over && !document.querySelector('dialog[open]')) renderLock(view()); }, 1000);
+  render();
+  if (!store.get(`fo-help-seen-${rs}`)) { store.set(`fo-help-seen-${rs}`, '1'); openHelp(0); }
+  watchRounds(g, run);
+}
+/** Follow the match: each time a round closes (everyone moved, or the clock ran out), show what happened. */
+async function watchRounds(g, run) {
+  while (run === online.run && game === g && !g.over) {
+    const v = view();
+    let nv;
+    try { nv = await g.next(v.round); } catch (e) { if (run === online.run) { showError(/** @type {any} */ (e).message); } return; }
+    if (!nv || run !== online.run || game !== g) continue;
+    const moved = online.sent === v.round;
+    const { was, before } = snapOf(v, moved ? online.move : ['You did not move in time, so you waited this round']);
+    online.sent = 0;
+    if (document.querySelector('#recap')?.open) $('#recap').close();
+    finishRound(v, was, before);
+  }
+  if (game === g && g.over) { clearInterval(online.ticker); online.ticker = null; }
+}
+async function sendOnline(v) {
+  const move = summary(v);
+  const btn = /** @type {HTMLButtonElement|null} */ ($('#endround'));
+  if (btn) btn.disabled = true;
+  try {
+    const r = await game.play(draftAction(v));
+    if (r?.late) { showError('the round closed before your move arrived'); return; }
+    online.sent = v.round; online.move = move;
+  } catch (e) { say('#errbar', `The game server refused that move: ${/** @type {any} */ (e).message}`); }
+  renderLock(view());
+}
+$('#mktable').addEventListener('click', () => goOnline(null));
+$('#jointable').addEventListener('click', () => {
+  const code = /** @type {HTMLInputElement} */ ($('#joincode')).value.trim().toUpperCase();
+  if (!/^[A-Z2-9]{4}$/.test(code)) { say('#onlinemsg', 'A table code is four letters and digits, like K7QX.'); return; }
+  goOnline(code);
+});
+$('#copylink').addEventListener('click', (e) => copyText(inviteLink(online.code), e.currentTarget));
+$('#copyagent').addEventListener('click', (e) => copyText(agentCommand(online.code), e.currentTarget));
+$('#copyprompt').addEventListener('click', (e) => copyText(agentPrompt(online.code), e.currentTarget));
+$('#starttable').addEventListener('click', async () => {
+  try { await online.client?.start(online.code); } catch (e) { say('#lobbymsg', /** @type {any} */ (e).message); }
+});
+$('#leavetable').addEventListener('click', () => {
+  const code = online.code;
+  stopOnline();
+  online.client?.leave(code).catch(() => {});
+  $('#lobby').close();
+  openStart();
+});
+$('#lobby').addEventListener('cancel', (e) => e.preventDefault());
 
 // ---------- render ----------
 function render() {
@@ -715,6 +860,10 @@ function summary(v) {
   return parts;
 }
 function renderLock(v) {
+  if (game.online && v.status !== 'over' && online.sent === v.round) {
+    $('#lock').innerHTML = `<p>${esc(online.move.join(' · '))}<span class="wait">Move sent. Waiting for the other kings${clock(v)}.</span></p><button class="btn pri" id="endround" disabled>${icon('lock')}Waiting…</button>`;
+    return;
+  }
   if (v.status === 'over') { $('#lock').innerHTML = `<p>The match is over.<span>Start a new one when you're ready.</span></p><button class="btn pri" id="results">See results</button>`; return; }
   const s = summary(v);
   const needTile = ui.type && !ui.option;
@@ -723,16 +872,24 @@ function renderLock(v) {
     : !ui.type ? 'Step 1: tap a tile with a dot, or pick an action.'
     : needTile ? 'Step 2: tap a tile with a dot on the map, or pick from the list.'
     : 'Ready. Add a signal if you like, then end the round.';
-  $('#lock').innerHTML = `<p>${esc(s.join(' · '))}<span>${esc(step)}</span></p><button class="btn pri" id="endround">${icon('lock')}End round ${v.round}</button>`;
+  const left = game.online ? ` The round closes${clock(v)}.` : '';
+  $('#lock').innerHTML = `<p>${esc(s.join(' · '))}<span>${esc(step + left)}</span></p><button class="btn pri" id="endround">${icon('lock')}${game.online ? 'Send move' : `End round ${v.round}`}</button>`;
 }
 
 // ---------- play ----------
+/** What the round results compare against: your numbers and who owned each tile before the round. */
+function snapOf(v, move = summary(v)) {
+  const meB = v.kings.find((k) => k.you);
+  return { was: { grain: meB.grain, gold: meB.gold ?? 0, prestige: meB.prestige, tiles: meB.tiles, move }, before: new Map(v.board.tiles.map((t) => [t.tile, t.owner])) };
+}
 function endRound() {
   const v = view();
-  const meB = v.kings.find((k) => k.you);
-  const was = { grain: meB.grain, gold: meB.gold ?? 0, prestige: meB.prestige, tiles: meB.tiles, move: summary(v) };
-  const before = new Map(v.board.tiles.map((t) => [t.tile, t.owner]));
+  if (game.online) { sendOnline(v); return; }
+  const { was, before } = snapOf(v);
   game.play(draftAction(v), { thinkMs: Date.now() - roundShownAt });
+  finishRound(v, was, before);
+}
+function finishRound(v, was, before) {
   roundShownAt = Date.now();
   shareMatch();
   const nv = view();
@@ -796,7 +953,7 @@ function showEnd() {
   $('#endtitle').textContent = r.lordWon ? 'The foreign lord won' : me.place === 1 ? 'You won' : `You placed ${['', 'first', 'second', 'third', 'fourth'][me.place]}`;
   const how = r.reason === 'coronation' || r.reason === 'sudden' ? 'by coronation' : r.lordWon ? '' : 'on Prestige';
   $('#endline').textContent = `${r.winner ? `${cap(r.winner)} won ${how}`.trim() : 'No winner'} after round ${r.round}.${r.lordWon ? ' Every king’s rank bonus is halved.' : ''}`;
-  $('#endrows').innerHTML = r.rows.map((x) => `<tr class="${x.you ? 'me' : ''}"><td>${x.place}</td><td>${tok(x.name)} ${esc(x.name)}${x.you ? ' (you)' : ''}</td><td>${x.prestige}</td><td>${x.you ? 'You' : esc(BOT[x.bot] ?? x.bot)}</td></tr>`).join('');
+  $('#endrows').innerHTML = r.rows.map((x) => `<tr class="${x.you ? 'me' : ''}"><td>${x.place}</td><td>${tok(x.name)} ${esc(x.name)}${x.you ? ' (you)' : ''}</td><td>${x.prestige}</td><td>${x.you ? 'You' : game.online ? 'Another player' : esc(BOT[x.bot] ?? x.bot)}</td></tr>`).join('');
   openDlg('#end');
 }
 
@@ -1020,7 +1177,7 @@ $('#savejson').addEventListener('click', () => {
   $('#jsonbox').hidden = false;
   // On claude.ai the page saves through the platform's downloads capability; anywhere else the text box is the way out.
   const w = /** @type {any} */ (window);
-  const name = `frontier-outpost-${game.seed}.json`;
+  const name = `frontier-outpost-${/** @type {any} */ (game).matchId ?? game.seed}.json`;
   if (!w.claude?.use) {
     // A plain web page (GitHub Pages or a local file): an ordinary browser download.
     try {

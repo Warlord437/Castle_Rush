@@ -13,7 +13,7 @@ const MODULES = [
   ['rng.js', 'packages/engine/rng.js'], ['config_v1.js', 'packages/engine/config_v1.js'], ['names.js', 'packages/engine/names.js'],
   ['engine_v1.js', 'packages/engine/engine_v1.js'], ['bots_v1.js', 'packages/engine/bots_v1.js'], ['options.js', 'packages/engine/options.js'],
   ['view.js', 'packages/engine/view.js'], ['rules.generated.js', 'packages/protocol/src/rules.generated.js'],
-  ['game.js', 'apps/web/src/game.js'], ['collect.js', 'apps/web/src/collect.js'], ['app.js', 'apps/web/src/app.js'],
+  ['game.js', 'apps/web/src/game.js'], ['collect.js', 'apps/web/src/collect.js'], ['online.js', 'apps/web/src/online.js'], ['app.js', 'apps/web/src/app.js'],
 ];
 
 /** Turn one ES module into a function body that returns its exports. @param {string} code @param {string} key */
@@ -179,6 +179,6 @@ export async function buildSite({ collect = collectUrl(), dir = resolve(out, 'si
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { dir, game: r } = await buildSite();
-  console.log(`built ${r.file}: ${(r.bytes / 1024).toFixed(0)} KB, one file${r.collect ? ', sends shared matches to the collector' : ', sends nothing'}`);
+  console.log(`built ${r.file}: ${(r.bytes / 1024).toFixed(0)} KB, one file${r.collect ? ', sends shared matches to the collector' : ', no server calls until someone plays online'}`);
   console.log(`built the site in ${dir}: intro page index.html, game play.html`);
 }

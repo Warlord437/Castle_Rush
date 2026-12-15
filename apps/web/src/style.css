@@ -347,3 +347,13 @@ html, body { overflow-x: clip; }
 .banner.step > div { flex: 1; min-width: 0; }
 .banner.step .btn { flex: none; }
 .trainlist { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 8px; color: var(--muted, #b9ad98); }
+
+/* Online play: the table form on the start sheet and the waiting room. */
+.online { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.online .row { align-items: center; margin: 8px 0; }
+.joinrow { display: inline-flex; gap: 6px; align-items: center; }
+#joincode { width: 6.5em; font: 600 16px/1 ui-monospace, Menlo, monospace; letter-spacing: .2em; text-transform: uppercase; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--raised); color: var(--text); }
+#lobby .code { font: 700 44px/1.1 ui-monospace, Menlo, monospace; letter-spacing: .25em; text-align: center; margin: 10px 0 2px; }
+#lobby .count { text-align: center; font-size: 15px; margin: 0 0 12px; color: var(--text2); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#lock .wait { color: var(--text2); }

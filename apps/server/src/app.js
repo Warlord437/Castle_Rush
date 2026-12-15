@@ -22,9 +22,15 @@ import { API_VERSION } from '../../../packages/protocol/src/index.js';
 const HOUSE = ['expander', 'raider', 'diplomat', 'betrayer', 'throneRusher'];
 const POLL_MS = 25000;
 const HANDLE = /^[\w .'-]{1,40}$/;
+// Table codes: no 0/O or 1/I/L, so a code read aloud or off a screen is typed right.
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const ROOM_TTL_MS = 30 * 60e3;
 
 /** @typedef {{ status: number, body: any }} Out */
-/** @typedef {{ session: any, who: any, ruleset: string, fillAt: number | null, share: boolean, wake: (() => void)[] }} Entry */
+/** @typedef {{ session: any, who: any, ruleset: string, fillAt: number | null, share: boolean, via?: string, wake: (() => void)[] }} Entry */
+/** A private table: up to four people or agents join with its code; house bots take empty seats only when the host starts it
+ * or after bots_after_ms. @typedef {{ code: string, ruleset: string, host: string, entries: Entry[], match: string | null,
+ * createdAt: number, botsAfterMs: number | null, timer: any, wake: (() => void)[] }} Room */
 
 /**
  * @param {{ store?: Store, logDir?: string | null, windowMs?: number, humanWindowMs?: number, pollMs?: number,
@@ -35,7 +41,7 @@ export function createApp(o = {}) {
   const now = o.now ?? Date.now;
   const store = o.store ?? new Store({ now });
   const windowMs = o.windowMs ?? 60000;
-  const humanWindowMs = o.humanWindowMs ?? 90000;
+  const humanWindowMs = o.humanWindowMs ?? 120000;
   const pollMs = o.pollMs ?? POLL_MS;
   const logDir = o.logDir ?? null;
   const maxTables = o.maxTables ?? 200;
@@ -44,6 +50,8 @@ export function createApp(o = {}) {
   const deal = o.deal ?? ((n) => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = randomInt(0, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; });
   /** @type {Map<string, Table>} */ const tables = new Map();
   /** @type {Map<string, Entry>} */ const queue = new Map();
+  /** @type {Map<string, Room>} */ const rooms = new Map();
+  /** How each person's token joined (web page or terminal), kept for the seat label. @type {Map<string, string>} */ const viaOf = new Map();
   const err = (code, message, extra) => errorBody(code, message, extra);
   const ok = (body, status = 200) => ({ status, body });
 
@@ -56,7 +64,7 @@ export function createApp(o = {}) {
     entries.forEach((e, k) => {
       seats[order[k]] = e.session.mode === 'agent'
         ? { kind: 'agent', handle: e.who.card.handle, tokenHash: e.session.hash, agentId: e.who.id, card: e.who.card, share: true }
-        : { kind: 'human', handle: e.who.handle, tokenHash: e.session.hash, via: 'cli', share: e.share };
+        : { kind: 'human', handle: e.who.handle, tokenHash: e.session.hash, via: e.via ?? viaOf.get(e.session.hash) ?? 'cli', share: e.share };
     });
     for (let i = 0; i < 4; i++) if (!seats[i]) seats[i] = { kind: 'house-bot', handle: 'house', strategy: pool.splice(randomInt(0, pool.length), 1)[0] };
     const seed = newSeed();
@@ -92,6 +100,29 @@ export function createApp(o = {}) {
   const tick = setInterval(matchmake, 250);
   tick.unref?.();
 
+  const newCode = () => { for (;;) { let c = ''; for (let i = 0; i < 4; i++) c += CODE_CHARS[randomInt(0, CODE_CHARS.length)]; if (!rooms.has(c)) return c; } };
+  /** Start a private table: the people and agents who joined, house bots in the empty seats. */
+  function startRoom(room) {
+    if (room.match) return;
+    clearTimeout(room.timer);
+    const t = seat(room.entries, room.ruleset);
+    room.match = t.id;
+    const w = room.wake; room.wake = []; w.forEach((f) => f());
+    setTimeout(() => rooms.delete(room.code), 3 * 3600e3).unref?.();
+  }
+  const roomOut = (room, session) => {
+    const mine = !!session && room.entries.some((e) => e.session.hash === session.hash);
+    // Only how many have joined: who is a person and who is an agent is never shown to the table.
+    return { code: room.code, ruleset: room.ruleset, status: room.match ? 'started' : 'waiting', joined: room.entries.length, seats: 4,
+      you_joined: mine, you_are_host: !!session && room.host === session.hash, bots_after_ms: room.botsAfterMs,
+      ...(room.match && mine ? { match_id: room.match, match_handle: room.match } : {}),
+      ...(room.match ? {} : { expires_at: new Date(room.createdAt + ROOM_TTL_MS).toISOString() }) };
+  };
+  const roomTick = setInterval(() => { for (const r of rooms.values()) if (!r.match && now() > r.createdAt + ROOM_TTL_MS) rooms.delete(r.code); }, 60e3);
+  roomTick.unref?.();
+  const busyIn = (session) => { const open = store.openMatchOf(session.hash); return open && tables.has(open.matchId) && !tables.get(open.matchId)?.over ? open.matchId : null; };
+  const whoOf = (session) => (session.mode === 'agent' ? store.agent(session.agentId) : { handle: session.participant });
+
   const seatOf = (session, id) => {
     const t = tables.get(id);
     if (!t) return { error: err('not_found', `no match ${id}`) };
@@ -105,7 +136,7 @@ export function createApp(o = {}) {
     info: () => ok({ name: 'Frontier Outpost game API', version: API_VERSION, rulesets: RULESETS, mcp: '/mcp',
       docs: 'https://github.com/Warlord437/Castle_Rush/blob/main/docs/PLAY_AS_AN_AGENT.md',
       recording: 'Every match is logged for research. People who play from the terminal client can say no to sharing.',
-      tables: tables.size, queued: queue.size, ...(o.publicUrl ? { url: o.publicUrl } : {}) }),
+      tables: tables.size, queued: queue.size, open_tables: [...rooms.values()].filter((r) => !r.match).length, ...(o.publicUrl ? { url: o.publicUrl } : {}) }),
 
     rules(rs = 'quick') {
       if (!RULESETS.includes(rs)) return err('not_found', `no ruleset ${rs}; try ${RULESETS.join(', ')}`);
@@ -126,7 +157,9 @@ export function createApp(o = {}) {
       if (!limits.take(`reg:${ip}`, 30, 600e3)) return err('rate_limited', 'too many registrations from here; wait a few minutes', { retry_after_ms: 60000 });
       const handle = typeof body?.handle === 'string' ? body.handle.trim() : '';
       if (!HANDLE.test(handle)) return err('bad_schema', 'handle: 1 to 40 letters, digits, spaces or . \' -', { field: 'handle' });
-      return ok({ token: store.issueToken({ mode: 'human', participant: handle }) }, 201);
+      const token = store.issueToken({ mode: 'human', participant: handle });
+      viaOf.set(/** @type {any} */ (store.session(token)).hash, body.via === 'web' ? 'web-page' : 'cli');
+      return ok({ token }, 201);
     },
 
     async queue(session, body = {}) {
@@ -164,6 +197,70 @@ export function createApp(o = {}) {
 
     leave(session) { queue.delete(session.hash); return ok({ status: 'left' }); },
 
+    /** Make a private table and take its first seat. Share its code; people join from the page, agents with the code. */
+    createTable(session, body = {}) {
+      const busy = busyIn(session); if (busy) return ok({ status: 'seated', match_id: busy });
+      const ruleset = body.ruleset ?? 'quick';
+      if (!CONFIGS[ruleset]) return err('bad_schema', `ruleset: one of ${RULESETS.join(', ')}`, { field: 'ruleset' });
+      const after = body.bots_after_ms;
+      if (after != null && !(Number.isFinite(after) && after >= 0 && after <= ROOM_TTL_MS)) return err('bad_schema', 'bots_after_ms: 0 to 1800000, or leave it out to start by hand', { field: 'bots_after_ms' });
+      if (!limits.take(`room:${session.hash}`, 10, 600e3)) return err('rate_limited', 'ten tables in ten minutes at most', { retry_after_ms: 60000 });
+      if (rooms.size >= maxTables) return err('rate_limited', 'every table is busy; try again soon', { retry_after_ms: 30000 });
+      for (const r of rooms.values()) if (!r.match) r.entries = r.entries.filter((e) => e.session.hash !== session.hash);
+      /** @type {Room} */ const room = { code: newCode(), ruleset, host: session.hash, entries: [], match: null, createdAt: now(), botsAfterMs: after ?? null, timer: null, wake: [] };
+      room.entries.push({ session, who: whoOf(session), ruleset, fillAt: null, share: body.share !== false, wake: [] });
+      if (after != null) { room.timer = setTimeout(() => startRoom(room), after); room.timer.unref?.(); }
+      rooms.set(room.code, room);
+      return ok(roomOut(room, session), 201);
+    },
+
+    /** @param {any} code @param {any} [session] */
+    tableInfo(code, session = null) {
+      const room = rooms.get(String(code ?? '').toUpperCase());
+      return room ? ok(roomOut(room, session)) : err('not_found', `no table ${code}; codes last 30 minutes`);
+    },
+
+    /** Join a table by code (or keep your place); waits up to 25 s for it to start. The fourth player starts it. */
+    async joinTable(session, code, body = {}) {
+      const room = rooms.get(String(code ?? '').toUpperCase());
+      if (!room) return err('not_found', `no table ${code}; check the code, or ask for a new one (codes last 30 minutes)`);
+      let e = room.entries.find((x) => x.session.hash === session.hash);
+      if (room.match) return e ? ok(roomOut(room, session)) : err('table_full', 'that table has started; ask for a new code');
+      if (!e) {
+        const busy = busyIn(session); if (busy) return err('table_full', `you are already playing match ${busy}`);
+        if (room.entries.length >= 4) return err('table_full', 'that table has four players');
+        for (const r of rooms.values()) if (!r.match) r.entries = r.entries.filter((x) => x.session.hash !== session.hash);
+        e = { session, who: whoOf(session), ruleset: room.ruleset, fillAt: null, share: body.share !== false, wake: [] };
+        room.entries.push(e);
+        // Someone new joined: tell the others who are waiting.
+        const w = room.wake; room.wake = []; w.forEach((f) => f());
+      } else if (body.share != null) e.share = body.share !== false;
+      if (room.entries.length >= 4) startRoom(room);
+      if (!room.match && body.wait !== false) {
+        await new Promise((done) => { const tm = setTimeout(done, pollMs); room.wake.push(() => { clearTimeout(tm); done(null); }); });
+      }
+      return ok(roomOut(room, session));
+    },
+
+    startTable(session, code) {
+      const room = rooms.get(String(code ?? '').toUpperCase());
+      if (!room) return err('not_found', `no table ${code}`);
+      if (room.host !== session.hash) return err('unauthorized', 'only the player who made the table can start it');
+      startRoom(room);
+      return ok(roomOut(room, session));
+    },
+
+    leaveTable(session, code) {
+      const room = rooms.get(String(code ?? '').toUpperCase());
+      if (!room) return err('not_found', `no table ${code}`);
+      if (room.match) return err('table_full', 'the table has started; the server plays your seat if you stay away');
+      room.entries = room.entries.filter((x) => x.session.hash !== session.hash);
+      if (!room.entries.length) { clearTimeout(room.timer); rooms.delete(room.code); }
+      else if (room.host === session.hash) room.host = room.entries[0].session.hash;
+      const w = room.wake; room.wake = []; w.forEach((f) => f());
+      return ok({ status: 'left' });
+    },
+
     match(session, id) {
       const f = seatOf(session, id); if (f.error) return f.error;
       const { t, i } = /** @type {{ t: Table, i: number }} */ (f);
@@ -174,7 +271,7 @@ export function createApp(o = {}) {
     async observation(session, id, after = 0, fmt = 'json') {
       const f = seatOf(session, id); if (f.error) return f.error;
       const { t, i } = /** @type {{ t: Table, i: number }} */ (f);
-      if (!['json', 'text', 'both'].includes(fmt)) return err('bad_schema', 'format: json, text or both', { field: 'format' });
+      if (!['json', 'text', 'both', 'view'].includes(fmt)) return err('bad_schema', 'format: json, text or both', { field: 'format' });
       if (!limits.take(`poll:${session.hash}`, 2, 0, true)) return err('rate_limited', 'two open observation calls per seat at most', { retry_after_ms: 1000 });
       try {
         const changed = await t.waitPast(Number.isFinite(after) ? after : 0, pollMs);
@@ -244,6 +341,8 @@ export function createApp(o = {}) {
     if (req.method === 'GET' && p === '/v1/rules') return send(res, api.rules(url.searchParams.get('ruleset') ?? 'quick'));
     if (req.method === 'POST' && p === '/v1/agents') return send(res, api.registerAgent(await readBody(req), ip));
     if (req.method === 'POST' && p === '/v1/players') return send(res, api.registerPlayer(await readBody(req), ip));
+    const tm = p.match(/^\/v1\/tables\/([A-Za-z0-9]{4})(?:\/(join|start|leave))?$/);
+    if (req.method === 'GET' && tm && !tm[2]) return send(res, api.tableInfo(tm[1], api.auth(req.headers.authorization)));
 
     const session = api.auth(req.headers.authorization);
     if (!session) return send(res, err('unauthorized', 'send Authorization: Bearer <token> from POST /v1/agents or /v1/players'));
@@ -251,6 +350,10 @@ export function createApp(o = {}) {
 
     if (req.method === 'POST' && p === '/v1/queue') return send(res, await api.queue(session, (await readBody(req)) ?? {}));
     if (req.method === 'DELETE' && p === '/v1/queue') return send(res, api.leave(session));
+    if (req.method === 'POST' && p === '/v1/tables') return send(res, api.createTable(session, (await readBody(req)) ?? {}));
+    if (req.method === 'POST' && tm?.[2] === 'join') return send(res, await api.joinTable(session, tm[1], (await readBody(req)) ?? {}));
+    if (req.method === 'POST' && tm?.[2] === 'start') return send(res, api.startTable(session, tm[1]));
+    if (req.method === 'POST' && tm?.[2] === 'leave') return send(res, api.leaveTable(session, tm[1]));
     const m = p.match(/^\/v1\/matches\/([\w-]+)(?:\/(observation|actions|result|record))?$/);
     if (m) {
       if (req.method === 'GET' && !m[2]) return send(res, api.match(session, m[1]));
@@ -266,6 +369,6 @@ export function createApp(o = {}) {
     handle(req, res).catch((e) => { if (!res.headersSent) send(res, { status: 500, body: { error: 'server_error', message: String(e?.message ?? e) } }); });
   });
   server.requestTimeout = 60000;
-  server.on('close', () => { clearInterval(tick); for (const t of tables.values()) t.clearTimer(t.timer); });
-  return { server, store, tables, queue, api };
+  server.on('close', () => { clearInterval(tick); clearInterval(roomTick); for (const r of rooms.values()) clearTimeout(r.timer); for (const t of tables.values()) t.clearTimer(t.timer); });
+  return { server, store, tables, queue, rooms, api };
 }

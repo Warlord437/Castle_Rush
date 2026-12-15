@@ -103,6 +103,8 @@ export class Table {
       deadlineMs: this.over ? null : Math.max(0, this.deadline - this.now()),
       options: this.over ? [] : this.options[i],
     });
+    // The web page draws the same view model the JSON and text are made from.
+    if (format === 'view') return v;
     if (format === 'text') return { round: v.round, status: v.status, rules_hash: this.rulesHash, deadline_ms: v.deadlineMs, text: toText(v) };
     if (format === 'both') return { ...toJSON(v), text: toText(v) };
     return toJSON(v);

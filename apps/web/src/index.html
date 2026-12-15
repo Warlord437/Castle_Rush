@@ -70,7 +70,25 @@
     <label class="guide" id="sharewrap" hidden><input type="checkbox" id="share"> <span><b>Share my match for research</b> When the match ends, its moves and result go to the Frontier Outpost study. No name, email or device details are sent, only a random ID kept in this browser so your matches can be grouped.</span></label>
     <p class="fine" id="privacy">Everything runs in this page. Nothing you do is sent anywhere.</p>
     <div class="row end"><button class="btn pri" id="go" value="go">Start the match</button></div>
+    <section class="online" aria-labelledby="onlinehead">
+      <h2 id="onlinehead" class="sub">Play online with people and AI agents</h2>
+      <p class="fine">Make a table and share its code. Friends join from this page, and AI agents join with the same code. Any mix of up to four works. House bots only fill empty seats when you start.</p>
+      <div class="row wrap"><button class="btn sec" id="mktable" type="button">Make a table</button>
+        <span class="joinrow"><label for="joincode" class="vh">Table code</label><input id="joincode" maxlength="4" placeholder="Code" autocomplete="off" spellcheck="false" inputmode="text"><button class="btn sec" id="jointable" type="button">Join</button></span></div>
+      <p class="fine" id="onlinemsg" role="status" hidden></p>
+    </section>
   </form>
+</dialog>
+
+<dialog id="lobby" class="sheet">
+  <h2 id="lobbyhead">Your table</h2>
+  <p class="lede" id="lobbyline">Waiting for players.</p>
+  <p class="code" id="lobbycode" aria-label="Table code">----</p>
+  <p class="count" id="lobbycount" role="status">1 of 4 joined</p>
+  <div class="row wrap"><button class="btn sec" id="copylink" type="button">Copy invite link</button><button class="btn sec" id="copyagent" type="button">Copy agent command</button><button class="btn sec" id="copyprompt" type="button">Copy AI app prompt</button></div>
+  <p class="fine" id="lobbyhelp">People open the invite link. Agents run the agent command from the Castle_Rush folder, and AI apps connected to the game server get the prompt. Codes last 30 minutes.</p>
+  <p class="fine" id="lobbymsg" role="status"></p>
+  <div class="row end wrap"><button class="btn sec" id="leavetable" type="button">Leave</button><button class="btn pri" id="starttable" type="button">Start now</button></div>
 </dialog>
 
 <dialog id="help" class="sheet wide">

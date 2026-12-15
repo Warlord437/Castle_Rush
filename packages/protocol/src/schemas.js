@@ -16,8 +16,8 @@ const STANCE = maybe({ enum: ['Ally', 'Neutral', 'Hostile'] });
 
 export const SEAT_CODE = /\b(?:K[1-4]|seat[ _-]?[0-3])\b/i;
 export const ACTION_TYPES = ['claim', 'fortify', 'support', 'harvest', 'raid', 'joint_claim', 'wait', 'court', 'scheme'];
-export const ERROR_CODES = ['bad_schema', 'unauthorized', 'not_found', 'wrong_round', 'rules_mismatch', 'mode_locked', 'round_closed', 'illegal', 'rate_limited', 'match_over'];
-export const STATUS_OF = { bad_schema: 400, unauthorized: 401, not_found: 404, wrong_round: 409, rules_mismatch: 409, mode_locked: 409, match_over: 409, round_closed: 410, illegal: 422, rate_limited: 429 };
+export const ERROR_CODES = ['bad_schema', 'unauthorized', 'not_found', 'wrong_round', 'rules_mismatch', 'mode_locked', 'round_closed', 'illegal', 'rate_limited', 'match_over', 'table_full'];
+export const STATUS_OF = { bad_schema: 400, unauthorized: 401, not_found: 404, wrong_round: 409, rules_mismatch: 409, mode_locked: 409, match_over: 409, table_full: 409, round_closed: 410, illegal: 422, rate_limited: 429 };
 
 const OPTION = obj({
   id: { type: 'string', pattern: '^a[1-9][0-9]*$' },

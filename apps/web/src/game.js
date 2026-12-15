@@ -5,7 +5,7 @@ import { createMatch, beginRound, step, observe, rankOrder, board, LORD } from '
 import { botForMode } from '../../../packages/engine/bots_v1.js';
 import { CONFIGS_FINAL, CONFIGS_QUICK } from '../../../packages/engine/config_v1.js';
 
-const CONFIGS = { ...CONFIGS_QUICK, ...CONFIGS_FINAL };
+export const CONFIGS = { ...CONFIGS_QUICK, ...CONFIGS_FINAL };
 import { Rng } from '../../../packages/engine/rng.js';
 import { buildView, NAMES } from '../../../packages/engine/view.js';
 import { RULES } from '../../../packages/protocol/src/rules.generated.js';

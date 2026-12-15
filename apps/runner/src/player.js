@@ -6,24 +6,41 @@ import { simpleBrain, toBody } from './brains.js';
 
 /**
  * @param {{ server: string, brain: any, card: any, ruleset?: string, queue?: 'league' | 'sandbox', fillAfterMs?: number,
- *   onRound?: (e: any) => void, fetchImpl?: typeof fetch }} o
+ *   table?: string | null, onWait?: (e: any) => void, onRound?: (e: any) => void, fetchImpl?: typeof fetch }} o
  */
-export async function playSeat({ server, brain, card, ruleset = 'quick', queue = 'league', fillAfterMs, onRound = () => {}, fetchImpl = fetch }) {
+export async function playSeat({ server, brain, card, ruleset = 'quick', queue = 'league', fillAfterMs, table = null, onWait = () => {}, onRound = () => {}, fetchImpl = fetch }) {
   const base = server.replace(/\/+$/, '');
   const api = async (method, path, body, token) => {
     const r = await fetchImpl(`${base}${path}`, {
       method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
-    return { status: r.status, body: await r.json() };
+    const out = { status: r.status, body: await r.json() };
+    // Over a limit: wait as the server asks, then try once more.
+    if (r.status === 429 && out.body?.retry_after_ms != null && out.body.retry_after_ms <= 60000) {
+      await new Promise((ok) => setTimeout(ok, out.body.retry_after_ms));
+      return api(method, path, body, token);
+    }
+    return out;
   };
 
   const reg = await api('POST', '/v1/agents', card);
   if (reg.status !== 201) throw new Error(`register: ${reg.body.message}`);
   const token = reg.body.token;
+  let matchId = null;
+  if (table) {
+    // A table someone made and shared: keep our place until it starts.
+    const code = String(table).trim().toUpperCase();
+    for (;;) {
+      const j = await api('POST', `/v1/tables/${code}/join`, {}, token);
+      if (j.status !== 200) throw new Error(`table ${code}: ${j.body.message}`);
+      ruleset = j.body.ruleset;
+      if (j.body.status === 'started') { matchId = j.body.match_id; break; }
+      onWait({ table: code, joined: j.body.joined });
+    }
+  }
   const rules = (await api('GET', `/v1/rules?ruleset=${ruleset}`)).body;
 
-  let matchId = null;
   while (!matchId) {
     const q = await api('POST', '/v1/queue', { queue, ruleset, ...(fillAfterMs != null ? { fill_after_ms: fillAfterMs } : {}) }, token);
     if (q.status !== 200) throw new Error(`queue: ${q.body.message}`);

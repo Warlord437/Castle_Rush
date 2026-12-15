@@ -25,7 +25,7 @@
     "start": "node --disable-warning=ExperimentalWarning apps/server/src/main.js",
     "agents": "node --disable-warning=ExperimentalWarning tools/dev/agents.mjs",
     "agent": "node apps/runner/src/main.js",
-    "play": "node --disable-warning=ExperimentalWarning apps/runner/src/play.js",
+    "play": "node apps/runner/src/play.js",
     "mcp": "node apps/runner/src/mcp-stdio.js",
     "e2e": "node tools/dev/e2e.mjs",
     "sim": "node packages/engine/run_v1.js",

@@ -46,7 +46,7 @@ test('agent apps play through the MCP tools at /mcp', async () => {
     assert.equal(init.result.protocolVersion, '2025-06-18');
     assert.equal((await post(`${s.base}/mcp`, { jsonrpc: '2.0', method: 'notifications/initialized' })).status, 202);
     const names = (await rpc(2, 'tools/list')).result.tools.map((t) => t.name);
-    assert.deepEqual(names, ['register', 'get_rules', 'join_match', 'get_observation', 'submit_action', 'get_result']);
+    assert.deepEqual(names, ['register', 'get_rules', 'join_match', 'create_table', 'start_table', 'get_observation', 'submit_action', 'get_result']);
     const tool = async (name, args) => { const r = (await rpc(3, 'tools/call', { name, arguments: args })).result; return { ...r, text: r.content[0].text }; };
     const noToken = await tool('join_match', { queue: 'sandbox' });
     assert.equal(noToken.isError, true);
@@ -118,4 +118,86 @@ test('the collector envelope matches what the collector checks, and the terminal
   const txt = 'OWNERS rows\n.O~Y.S.R.\n a1 CLAIM B2';
   assert.equal(paint(txt, false), txt);
   assert.match(paint(txt, true), /\x1b\[/);
+});
+
+test('a table code seats people and agents together in any mix, bots only for empty seats', async () => {
+  const records = [];
+  const s = await start({ onRecord: (rec) => records.push(rec) });
+  try {
+    const H = (t) => ({ authorization: `Bearer ${t}` });
+    const person = (await post(`${s.base}/v1/players`, { handle: 'Web Person', via: 'web' })).body.token;
+    const made = await post(`${s.base}/v1/tables`, { ruleset: 'quick' }, H(person));
+    assert.equal(made.status, 201);
+    const code = made.body.code;
+    assert.match(code, /^[A-Z2-9]{4}$/);
+    assert.equal(made.body.joined, 1);
+    assert.equal(made.body.you_are_host, true);
+    const info = await (await fetch(`${s.base}/v1/tables/${code.toLowerCase()}`)).json();
+    assert.equal(info.status, 'waiting');
+    assert.equal(info.joined, 1);
+    assert.equal(info.match_id, undefined, 'outsiders never see the match id');
+    // Two agents over HTTP, one over MCP; the fourth to join starts the table.
+    const agents = [0, 1].map((k) => playSeat({ server: s.base, brain: simpleBrain(), table: code,
+      card: { handle: `http-${k}`, contact: 'test', model: 'test', driven_by_person: false, transport: 'http', mode: 'agent' } }));
+    const rpc = async (id, method, params) => (await post(`${s.base}/mcp`, { jsonrpc: '2.0', id, method, params })).body.result;
+    const tool = async (name, args) => (await rpc(3, 'tools/call', { name, arguments: args })).content[0].text;
+    const mt = JSON.parse(await tool('register', { handle: 'mcp-agent', model: 'test' })).token;
+    let j;
+    do j = JSON.parse(await tool('join_match', { token: mt, table: code })); while (j.status !== 'started');
+    const id = j.match_handle;
+    // The person plays from the page's view format.
+    const mcpPlays = (async () => {
+      let after = 0;
+      for (;;) {
+        const o = await tool('get_observation', { token: mt, match_handle: id, after });
+        if (/^OVER /m.test(o)) return;
+        const round = Number(/^R(\d+)\//.exec(o)[1]);
+        await tool('submit_action', { token: mt, match_handle: id, round, rules_hash: / rules ([0-9a-f]{4})/.exec(o)[1], option: /^ (a\d+) /m.exec(o)[1] });
+        after = round;
+      }
+    })();
+    const join = await post(`${s.base}/v1/tables/${code}/join`, {}, H(person));
+    assert.equal(join.body.status, 'started');
+    assert.equal(join.body.match_id, id);
+    let after = 0;
+    for (;;) {
+      const v = await (await fetch(`${s.base}/v1/matches/${id}/observation?after=${after}&format=view`, { headers: H(person) })).json();
+      if (v.status === 'over') break;
+      assert.ok(Array.isArray(v.board.tiles) && v.options[0].action, 'the view format keeps what the page draws');
+      const r = await post(`${s.base}/v1/matches/${id}/actions`, { round: v.round, rules_hash: v.rulesHash, action: { option: v.options[0].id } }, H(person));
+      assert.equal(r.status, 200, JSON.stringify(r.body));
+      after = v.round;
+    }
+    await Promise.all([...agents, mcpPlays]);
+    const rec = records.find((x) => x.match === id);
+    assert.deepEqual(rec.kings.map((k) => k.kind).sort(), ['agent', 'agent', 'agent', 'human']);
+    assert.equal(rec.kings.find((k) => k.kind === 'human').via, 'web-page');
+    assert.equal(rec.kings.filter((k) => k.kind === 'agent').map((k) => k.card.transport).sort().join(), 'http,http,mcp');
+    // A started table takes nobody new.
+    const late = (await post(`${s.base}/v1/players`, { handle: 'Late' })).body.token;
+    assert.equal((await post(`${s.base}/v1/tables/${code}/join`, {}, H(late))).status, 409);
+  } finally { s.stop(); }
+});
+
+test('the host starts a table early and house bots take the empty seats; only the host can', async () => {
+  const s = await start();
+  try {
+    const H = (t) => ({ authorization: `Bearer ${t}` });
+    const a = (await post(`${s.base}/v1/players`, { handle: 'A', via: 'web' })).body.token;
+    const b = (await post(`${s.base}/v1/players`, { handle: 'B', via: 'web' })).body.token;
+    const code = (await post(`${s.base}/v1/tables`, {}, H(a))).body.code;
+    const jb = await post(`${s.base}/v1/tables/${code}/join`, { wait: false }, H(b));
+    assert.equal(jb.body.joined, 2);
+    assert.equal((await post(`${s.base}/v1/tables/${code}/start`, {}, H(b))).status, 401);
+    const st = await post(`${s.base}/v1/tables/${code}/start`, {}, H(a));
+    assert.equal(st.body.status, 'started');
+    const t = s.tables.get(st.body.match_id);
+    assert.deepEqual(t.seats.map((x) => x.kind).sort(), ['house-bot', 'house-bot', 'human', 'human']);
+    assert.equal((await post(`${s.base}/v1/tables/ZZZZ/join`, {}, H(b))).status, 404);
+    // Leaving before the start frees the seat; the last one out closes the table.
+    const c2 = (await post(`${s.base}/v1/players`, { handle: 'C' })).body.token;
+    const code2 = (await post(`${s.base}/v1/tables`, { bots_after_ms: 0 }, H(c2))).body.code;
+    await new Promise((ok) => setTimeout(ok, 20));
+    assert.equal((await (await fetch(`${s.base}/v1/tables/${code2}`)).json()).status, 'started', 'bots_after_ms starts it by itself');
+  } finally { s.stop(); }
 });

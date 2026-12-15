@@ -11,6 +11,7 @@ export class El {
   get hidden() { return 'hidden' in this.attrs; } set hidden(v) { if (v) this.attrs.hidden = ''; else delete this.attrs.hidden; }
   get checked() { return 'checked' in this.attrs; } set checked(v) { if (v) this.attrs.checked = ''; else delete this.attrs.checked; }
   get value() { return this.attrs.value ?? ''; }
+  set value(v) { this.attrs.value = String(v); }
   set innerHTML(h) { this.children = parse(String(h), this); }
   get innerHTML() { return ''; }
   set textContent(t) { this.children = []; this.text = String(t); }

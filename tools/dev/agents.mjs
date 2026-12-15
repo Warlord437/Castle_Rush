@@ -4,8 +4,6 @@
 //   npm run agents -- --brains simple,random,'cmd:python3 apps/runner/examples/agent.py',simple
 //   npm run agents -- --server http://127.0.0.1:8080 (use a server you already started with npm run dev)
 // Options: --ruleset quick|final, --window <ms> per round, --logs <dir>, --allow-paid for paid model brains.
-import { createApp } from '../../apps/server/src/app.js';
-import { Store } from '../../apps/server/src/store.js';
 import { playSeat } from '../../apps/runner/src/player.js';
 import { brainFor } from '../../apps/runner/src/brains.js';
 
@@ -19,6 +17,9 @@ const logDir = arg('logs', '.data/matches');
 
 let server = null, base = arg('server', null);
 if (!base) {
+  // Only a local run needs the server (and Node's built-in SQLite); joining a server elsewhere does not.
+  const { createApp } = await import('../../apps/server/src/app.js');
+  const { Store } = await import('../../apps/server/src/store.js');
   ({ server } = createApp({ store: new Store({ now: Date.now }), windowMs: Number(arg('window', 60000)), logDir }));
   await new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(null)));
   base = `http://127.0.0.1:${/** @type {any} */ (server.address()).port}`;

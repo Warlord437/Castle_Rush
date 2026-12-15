@@ -1,5 +1,5 @@
-# Plays one full match of four agents against the live game server.
-# Run it by hand from the Actions tab (Live check, Run workflow).
+# Checks the live game server through every way an agent can join, plus tables where people and agents play
+# together. Run it by hand from the Actions tab (Live check, Run workflow).
 name: live-check
 on:
   workflow_dispatch:
@@ -7,12 +7,15 @@ on:
       server:
         description: Game server address
         default: https://frontier-outpost.onrender.com
+      model:
+        description: Free local model for the model check (run with Ollama on the check machine; empty to skip)
+        default: llama3.2
 permissions:
   contents: read
 jobs:
-  match:
+  routes:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       SERVER: ${{ inputs.server }}
     steps:
@@ -20,12 +23,45 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Wake the server and wait for the newest version
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 30 "$SERVER/v1" | grep -q open_tables; then echo "server is up with tables"; exit 0; fi
+            sleep 15
+          done
+          echo "Server did not answer with the newest version"; exit 1
+      - name: Install the official MCP client (for the sdk check only, not part of the game)
+        run: npm install --no-save @modelcontextprotocol/sdk
+      - name: Every agent route and both table checks
+        run: node --disable-warning=ExperimentalWarning tools/dev/live-check.mjs --server "$SERVER"
+      - name: Four agents play one match (as the intro page shows)
+        run: npm run agents -- --server "$SERVER"
+
+  model:
+    if: ${{ inputs.model != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SERVER: ${{ inputs.server }}
+      MODEL: ${{ inputs.model }}
+      OPENAI_BASE_URL: http://127.0.0.1:11434/v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install Ollama and the free model on the check machine
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          (ollama serve > /tmp/ollama.log 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/tags > /dev/null && break; sleep 2; done
+          ollama pull "$MODEL"
       - name: Wake the server
         run: |
-          for i in $(seq 1 12); do
-            if curl -fsS --max-time 30 "$SERVER/v1"; then echo; exit 0; fi
-            sleep 10
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 30 "$SERVER/v1" > /dev/null; then exit 0; fi
+            sleep 15
           done
-          echo "Server did not answer"; exit 1
-      - name: Play one match with four agents
-        run: npm run agents -- --server "$SERVER"
+          exit 1
+      - name: A local model plays a match
+        run: node --disable-warning=ExperimentalWarning tools/dev/live-check.mjs --server "$SERVER" --only model --model "$MODEL"
