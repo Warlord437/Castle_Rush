@@ -6,12 +6,12 @@ Run on 15 December 2026 against the live game page (https://warlord437.github.io
 
 Agents can play. Every agent route finished a whole match on the live server: HTTP (Node and Python examples), MCP, the MCP bridge for desktop AI apps, the official MCP client, four agents together, and a free local model (llama3.2 through Ollama).
 
-People and agents can share one table in any mix of up to four, with house bots only in empty seats. This passes on a local copy of the server and in CI. The live server had not yet redeployed the table version when this report was written, so the live table run is still to do.
+People and agents can share one table in any mix of up to four, with house bots only in empty seats. This passes on a local copy of the server, in CI and on the live server (16 Dec 2026).
 
 | Area | Cases | Pass | Fail | Not run yet |
 | --- | --- | --- | --- | --- |
 | Agent routes, live | 7 | 7 | 0 | 0 |
-| People and agents at one table | 6 | 5 | 0 | 1 (live run) |
+| People and agents at one table | 6 | 6 | 0 | 0 |
 | Game page | 13 | 13 | 0 | 0 |
 | Server rules and limits | 10 | 10 | 0 | 0 |
 | Automated tests | 172 | 172 | 0 | 0 |
@@ -45,7 +45,7 @@ Anyone presses **Make a table** on the game page and gets a 4-letter code. Peopl
 | T3 Page: make a table | Press Make a table | Code shows with copy buttons for the code, a page link and agent commands | Shown in the page test | Pass (automated) |
 | T4 Page: join by code | Type a code and press Join, or press Enter | Joins that table; a bad code gets a clear message | Works; Enter used to start a local match by mistake, fixed in 55fce2d | Pass after fix |
 | T5 Full table | A fifth player tries to join | Refused with a clear message | Server answers table_full (409) | Pass (automated) |
-| T6 Same mixed match on the live server | Live check routes `table-mixed` and `table-start` | Same as T1 and T2 | Skipped: live server was still on the older version | Not run yet |
+| T6 Same mixed match on the live server | Live check routes `table-mixed` and `table-start` | Same as T1 and T2 | `table-mixed`: table 37SC, three agents (two HTTP, one MCP) and one person, 8 rounds, 0 missed moves. `table-start`: table JV4K started early with one MCP agent, one person and two house bots | Pass |
 
 ## Game page
 
@@ -120,8 +120,7 @@ Limits on the server:
 
 Not tested:
 
-- **Mixed tables on the live server.** Waiting for the live server to redeploy with the table version; then the Live check workflow proves T1 and T2 live.
-- **Making and joining a table on the live page**, for the same reason.
+- **Making and joining a table on the live page by hand.** The live check covers the same server calls a person's page makes.
 - **A real iPhone**, the 3D intro on a phone, and the sideways (landscape) game view.
 - **Real AI apps** such as Claude Desktop or Cursor joining over MCP. The official MCP client and the bridge pass, which is what those apps use, but no app was run.
 - **Paid models.** Off until the owner approves a key.
