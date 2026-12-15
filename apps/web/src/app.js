@@ -417,6 +417,11 @@ $('#jointable').addEventListener('click', () => {
   if (!/^[A-Z2-9]{4}$/.test(code)) { say('#onlinemsg', 'A table code is four letters and digits, like K7QX.'); return; }
   goOnline(code);
 });
+// Enter in the code box joins that table; without this it would submit the start form and begin a local match.
+$('#joincode').addEventListener('keydown', (e) => {
+  if (/** @type {KeyboardEvent} */ (e).key !== 'Enter') return;
+  e.preventDefault(); /** @type {HTMLElement} */ ($('#jointable')).click();
+});
 $('#copylink').addEventListener('click', (e) => copyText(inviteLink(online.code), e.currentTarget));
 $('#copyagent').addEventListener('click', (e) => copyText(agentCommand(online.code), e.currentTarget));
 $('#copyprompt').addEventListener('click', (e) => copyText(agentPrompt(online.code), e.currentTarget));

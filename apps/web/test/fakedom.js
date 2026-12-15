@@ -20,6 +20,7 @@ export class El {
   addEventListener(t, f) { (this.listeners[t] ??= []).push(f); }
   focus() {} scrollIntoView() {}
   showModal() { if (this.open) throw new Error(`showModal on open dialog #${this.id}`); this.open = true; this.attrs.open = ''; }
+  click() { fire(this, 'click'); }
   close() { if (!this.open) return; this.open = false; delete this.attrs.open; fire(this, 'close', false); }
   matches(sel) { return sel.split(',').some((s) => matchOne(this, s.trim())); }
   closest(sel) { let e = this; while (e && e instanceof El) { if (e.matches(sel)) return e; e = e.parentNode; } return null; }

@@ -43,6 +43,12 @@ test('a person makes a table on the page, agents join with the code, and they pl
     $('joincode').value = 'no';
     fire($('jointable'), 'click');
     assert.match($('onlinemsg').textContent, /four letters/);
+    // Enter in the code box joins (here: shows the same check) and never starts a local match.
+    $('onlinemsg').textContent = '';
+    const enter = fire($('joincode'), 'keydown', true, { key: 'Enter' });
+    assert.ok(enter.defaultPrevented, 'Enter in the code box does not submit the start form');
+    assert.match($('onlinemsg').textContent, /four letters/);
+    assert.ok($('start').open, 'the start dialog stays open');
 
     fire($('mktable'), 'click');
     await until(() => $('lobby').open, 10000, 'the lobby');
