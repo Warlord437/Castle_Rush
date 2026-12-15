@@ -77,6 +77,21 @@ test('a person makes a table on the page, agents join with the code, and they pl
     assert.equal($('errbar').hidden, true, 'no error shown');
     assert.ok(sent >= 8, `the person sent a move each round (${sent})`);
     assert.match($('endrows').textContent, /Another player/);
+    // Who's the AI: three picks, then Guess; the reveal names each king and the table shows how each joined.
+    assert.equal($('whoai').hidden, false, 'the guess shows after an online match');
+    assert.equal($('whoaigo').disabled, true, 'Guess waits for all three picks');
+    assert.equal(records.length, 0, 'the record waits for the guess');
+    const btns = $('whoaipicks').querySelectorAll('[data-g]');
+    assert.equal(btns.length, 6);
+    for (const b of btns) if (b.dataset.v === 'ai') fire(b, 'click');
+    assert.equal($('whoaigo').disabled, false);
+    fire($('whoaigo'), 'click');
+    await until(() => /You spotted 3 of 3/.test($('whoailine').textContent), 5000, 'the reveal');
+    assert.equal($('whoaido').hidden, true);
+    assert.match($('whoaipicks').textContent, /AI agent/);
+    assert.equal(($('endrows').textContent.match(/AI agent/g) ?? []).length, 3, 'the results table now shows how each king joined');
+    await until(() => records.length > 0, 5000, 'the record, sent once the person guessed');
+    assert.deepEqual(records[0].guesses.map((x) => x.right), [3]);
     fire($('savejson'), 'click');
     await until(() => !$('jsonbox').hidden && /"kings"/.test($('jsontext').attrs.value ?? $('jsontext').textContent), 5000, 'the match data');
     const results = await Promise.all(agents);
@@ -132,7 +147,16 @@ test('two people on two pages share a table by code; the host starts early and h
     }
     assert.ok(A('end').open && B('end').open, 'both pages reach the final results');
     assert.ok(A('errbar').hidden && B('errbar').hidden, 'no error on either page');
+    // One person guesses, the other skips; the record goes once both have answered.
+    for (const b of A('whoaipicks').querySelectorAll('[data-g]')) if (b.dataset.v === 'person') fire(b, 'click');
+    fire(A('whoaigo'), 'click');
+    await until(() => /You spotted 1 of 3/.test(A('whoailine').textContent), 5000, 'page A reveal');
+    assert.equal(records.length, 0, 'the record waits for the second person');
+    fire(B('whoaiskip'), 'click');
+    await until(() => /other king was a person/.test(B('whoailine').textContent), 5000, 'page B reveal');
+    assert.match(B('endrows').textContent, /Person/);
     await until(() => records.length > 0, 5000, 'the match record');
+    assert.deepEqual(records[0].guesses.map((x) => x.skipped ? 'skip' : x.right).sort(), [1, 'skip']);
     const kinds = records[0].kings.map((k) => k.kind).sort();
     assert.deepEqual(kinds.filter((k) => k === 'human').length, 2, 'two people');
     assert.equal(records[0].kings.filter((k) => k.kind === 'human' && k.via === 'web-page').length, 2);

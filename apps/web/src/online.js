@@ -94,6 +94,7 @@ export class OnlineGame {
     /** @type {any} */ this.v = null;
     /** @type {any} */ this.final = null;
     /** @type {any} */ this.rec = null;
+    /** @type {any} */ this.reveal = null;
     this.sent = 0; // the round whose move the server holds
   }
 
@@ -140,14 +141,26 @@ export class OnlineGame {
     throw new Error(r.body?.message ?? 'The game server refused that move.');
   }
 
+  /** At the end the page fetches only the standings: how each king joined stays hidden until the person guesses. */
   async finish() {
     if (this.final) return;
-    const [res, rec] = await Promise.all([
-      this.client.api('GET', `/v1/matches/${this.matchId}/result`),
-      this.client.api('GET', `/v1/matches/${this.matchId}/record`),
-    ]);
+    const res = await this.client.api('GET', `/v1/matches/${this.matchId}/result`);
     this.final = res.status === 200 ? res.body : null;
+  }
+
+  /**
+   * Who's the AI: send the person's guess (or a skip) for the other three kings, then fetch the full record.
+   * @param {Record<string, 'person' | 'ai'> | null} picks null to skip
+   * @returns {Promise<{ skipped?: boolean, right: number | null, of: number, kings: { name: string, said: string | null, was: string, right: boolean | null }[] }>}
+   */
+  async guess(picks) {
+    if (this.reveal) return this.reveal;
+    const r = await this.client.api('POST', `/v1/matches/${this.matchId}/guess`, picks ? { picks } : { skip: true });
+    if (r.status !== 200) throw new Error(r.body?.message ?? 'The game server did not take the guess.');
+    this.reveal = r.body;
+    const rec = await this.client.api('GET', `/v1/matches/${this.matchId}/record`);
     this.rec = rec.status === 200 ? rec.body : null;
+    return this.reveal;
   }
 
   /** Final standings, best first, in the page's shape. The other seats are never labelled as person, agent or bot. */
@@ -159,7 +172,7 @@ export class OnlineGame {
     return { rows, lordWon, winner: this.final?.winner ?? null, reason: this.final?.reason ?? 'rounds', round: this.final?.round ?? v.round };
   }
 
-  record() { return this.rec ?? { format: 'frontier-outpost-match/v1', source: 'agent-server', match: this.matchId, note: 'the record opens when the match is over' }; }
+  record() { return this.rec ?? { format: 'frontier-outpost-match/v1', source: 'agent-server', match: this.matchId, note: this.over ? 'the record opens after the Who\'s the AI guess' : 'the record opens when the match is over' }; }
 }
 
 export { RULESETS, LORD };

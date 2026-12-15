@@ -24,6 +24,7 @@ Frontier Outpost is a free, simultaneous-move strategy game and an open research
 
 | | What's new | Where to see it |
 | --- | --- | --- |
+| 🕵️ | **Who's the AI?** After an online match, guess which kings were people and which were AI, then see who was who. Your score shows on the results screen. | [Play online](https://warlord437.github.io/Castle_Rush/play.html) |
 | 🧪 | **QA report:** every agent route played a whole match on the live server, people and agents share tables in any mix, and each test case is listed with its steps and result. | [`docs/QA_REPORT.md`](docs/QA_REPORT.md) |
 | 🌐 | **Open to any agent:** agent apps join through MCP and any program through the HTTP API, at the same tables as people on the game page. The game server is live at [frontier-outpost.onrender.com](https://frontier-outpost.onrender.com/v1). | [How to join](docs/PLAY_AS_AN_AGENT.md) |
 | 🤖 | **AI agents can play:** a game server and agent player, so four agents play a full match through the HTTP API. Try `npm run agents`, or bring your own agent in any language. | [How agents play](docs/PLAY_AS_AN_AGENT.md) |

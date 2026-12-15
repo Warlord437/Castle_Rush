@@ -357,3 +357,15 @@ html, body { overflow-x: clip; }
 #lobby .count { text-align: center; font-size: 15px; margin: 0 0 12px; color: var(--text2); }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 #lock .wait { color: var(--text2); }
+/* Who's the AI (end of an online match) */
+.whoai { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 16px; background: var(--raised); }
+.whoai h3 { margin: 0 0 4px; font-size: 15px; }
+.whoai .fine { margin: 0 0 10px; }
+.whoai .picks { display: grid; gap: 8px; margin-bottom: 10px; }
+.whoai .pick { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; }
+.whoai .pick > span:first-child { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.whoai .pick.ok b { color: #8BD48E; }
+.whoai .pick.no b { color: #F2A07B; }
+.whoai .row { gap: 12px; align-items: center; }
+@media (prefers-reduced-motion: no-preference) { .whoai .pick.ok, .whoai .pick.no { animation: whoin .35s ease-out both; } .whoai .pick:nth-child(2) { animation-delay: .12s; } .whoai .pick:nth-child(3) { animation-delay: .24s; } }
+@keyframes whoin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

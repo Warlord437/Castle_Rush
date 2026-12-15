@@ -35,7 +35,7 @@ const ROOM_TTL_MS = 30 * 60e3;
 /**
  * @param {{ store?: Store, logDir?: string | null, windowMs?: number, humanWindowMs?: number, pollMs?: number,
  *   now?: () => number, seed?: () => number, deal?: (n: number) => number[], maxTables?: number, limits?: Limits,
- *   publicUrl?: string | null, onRecord?: ((rec: any, shareable: boolean) => void) | null, trustProxy?: boolean }} [o]
+ *   publicUrl?: string | null, onRecord?: ((rec: any, shareable: boolean) => void) | null, trustProxy?: boolean, guessWaitMs?: number }} [o]
  */
 export function createApp(o = {}) {
   const now = o.now ?? Date.now;
@@ -45,6 +45,8 @@ export function createApp(o = {}) {
   const pollMs = o.pollMs ?? POLL_MS;
   const logDir = o.logDir ?? null;
   const maxTables = o.maxTables ?? 200;
+  // After a match with people in it, the record waits this long for their Who's the AI guesses before it is sent.
+  const guessWaitMs = o.guessWaitMs ?? 180e3;
   const limits = o.limits ?? new Limits({ now });
   const newSeed = o.seed ?? (() => randomInt(1, 2 ** 31 - 1));
   const deal = o.deal ?? ((n) => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = randomInt(0, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; });
@@ -72,8 +74,13 @@ export function createApp(o = {}) {
     store.addMatch({ id, ruleset, seed, kind: entries.length < 4 ? 'sandbox' : humans ? 'mixed' : 'headless', condition: 'unlabelled',
       seats: seats.map((st) => ({ kind: st.kind, tokenHash: st.tokenHash ?? null, controller: st.kind === 'house-bot' ? `bot:${st.strategy}` : `${st.kind}:${st.handle}`, handle: st.handle })) });
     const log = new MatchLog({ matchId: id, dir: logDir, now });
-    const t = new Table({ id, ruleset, seed, seats, windowMs: humans ? humanWindowMs : windowMs, log, now, onEnd: (tb) => {
-      store.endMatch(tb.id, tb.result());
+    const people = seats.map((st, i) => (st.kind === 'human' ? i : -1)).filter((i) => i >= 0);
+    let sent = false, wait = null;
+    // The record is written and sent once: straight away with no people at the table, else when every person has
+    // guessed who the AI was or the wait runs out.
+    const send = (tb) => {
+      if (sent) return;
+      sent = true; clearTimeout(wait);
       const rec = tb.record();
       if (logDir) {
         log.finish();
@@ -82,8 +89,15 @@ export function createApp(o = {}) {
       }
       // A match goes to the research collector only if no person at the table said no.
       try { o.onRecord?.(rec, seats.every((st) => st.kind !== 'human' || st.share)); } catch { /* the record is on disk */ }
-      setTimeout(() => tables.delete(tb.id), 3600e3).unref?.();
-    } });
+    };
+    const t = new Table({ id, ruleset, seed, seats, windowMs: humans ? humanWindowMs : windowMs, log, now,
+      onEnd: (tb) => {
+        store.endMatch(tb.id, tb.result());
+        if (!people.length || guessWaitMs <= 0) send(tb);
+        else { wait = setTimeout(() => send(tb), guessWaitMs); wait.unref?.(); }
+        setTimeout(() => tables.delete(tb.id), 3600e3).unref?.();
+      },
+      onGuess: (tb) => { if (people.every((i) => tb.guesses.has(i))) send(tb); } });
     tables.set(id, t);
     for (const e of entries) { queue.delete(e.session.hash); e.wake.forEach((f) => f()); }
     return t;
@@ -292,6 +306,12 @@ export function createApp(o = {}) {
       return ok(/** @type {any} */ (f).t.result());
     },
 
+    guess(session, id, body) {
+      const f = seatOf(session, id); if (f.error) return f.error;
+      const { t, i } = /** @type {{ t: Table, i: number }} */ (f);
+      return t.guess(i, body?.picks, body?.skip === true);
+    },
+
     record(session, id) {
       const f = seatOf(session, id); if (f.error) return f.error;
       const t = /** @type {any} */ (f).t;
@@ -354,13 +374,14 @@ export function createApp(o = {}) {
     if (req.method === 'POST' && tm?.[2] === 'join') return send(res, await api.joinTable(session, tm[1], (await readBody(req)) ?? {}));
     if (req.method === 'POST' && tm?.[2] === 'start') return send(res, api.startTable(session, tm[1]));
     if (req.method === 'POST' && tm?.[2] === 'leave') return send(res, api.leaveTable(session, tm[1]));
-    const m = p.match(/^\/v1\/matches\/([\w-]+)(?:\/(observation|actions|result|record))?$/);
+    const m = p.match(/^\/v1\/matches\/([\w-]+)(?:\/(observation|actions|result|record|guess))?$/);
     if (m) {
       if (req.method === 'GET' && !m[2]) return send(res, api.match(session, m[1]));
       if (req.method === 'GET' && m[2] === 'observation') return send(res, await api.observation(session, m[1], Number(url.searchParams.get('after') ?? 0), url.searchParams.get('format') ?? 'json'));
       if (req.method === 'POST' && m[2] === 'actions') return send(res, api.act(session, m[1], await readBody(req)));
       if (req.method === 'GET' && m[2] === 'result') return send(res, api.result(session, m[1]));
       if (req.method === 'GET' && m[2] === 'record') return send(res, api.record(session, m[1]));
+      if (req.method === 'POST' && m[2] === 'guess') return send(res, api.guess(session, m[1], await readBody(req)));
     }
     return send(res, err('not_found', `no route ${req.method} ${p}`));
   }

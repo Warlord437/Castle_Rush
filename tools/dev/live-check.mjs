@@ -146,15 +146,22 @@ async function webPerson() {
       let t;
       do t = await call('POST', `/v1/tables/${table.code}/join`, { share: false }, token); while (t.status !== 'started');
       const id = t.match_id;
-      let after = 0;
+      let after = 0, me = null;
       for (;;) {
         const o = await call('GET', `/v1/matches/${id}/observation?after=${after}`, null, token);
         if (o.status === 'no_change') continue;
         if (o.status === 'over') break;
+        me = o.you?.name ?? me;
         await call('POST', `/v1/matches/${id}/actions`, { round: o.round, rules_hash: o.rules_hash, action: { option: o.options[0].id } }, token);
         after = o.round;
       }
-      return call('GET', `/v1/matches/${id}/record`, null, token);
+      // Who's the AI: the person guesses "AI" for every other king, as the end screen would send it.
+      const others = (await call('GET', `/v1/matches/${id}/result`, null, token)).rows.map((r) => r.name).filter((n) => n !== me);
+      const g = await call('POST', `/v1/matches/${id}/guess`, { picks: Object.fromEntries(others.map((n) => [n, 'ai'])) }, token);
+      if (g.of !== 3 || g.kings.length !== 3) throw new Error(`the guess came back wrong: ${JSON.stringify(g)}`);
+      const rec = await call('GET', `/v1/matches/${id}/record`, null, token);
+      if (rec.guesses?.length !== 1) throw new Error('the record does not hold the guess');
+      return rec;
     },
   };
 }
@@ -171,7 +178,7 @@ const routes = {
     const [rec] = await Promise.all([p.play(), runner('cmd:python3 apps/runner/examples/agent.py', {}, p.code), runner('cmd:node apps/runner/examples/agent.mjs', {}, p.code), mcpMatch(http, 'table', p.code)]);
     const people = rec.kings.filter((k) => k.kind === 'human' && k.via === 'web-page').length, agents = rec.kings.filter((k) => k.kind === 'agent').length;
     if (people !== 1 || agents !== 3) throw new Error(`expected 1 person and 3 agents, got ${seatsOf(rec)}`);
-    return `table ${p.code}: ${seatsOf(rec)}, ${Array.isArray(rec.rounds) ? rec.rounds.length : "?"} rounds, ${rec.defaults ?? 0} missed moves`;
+    return `table ${p.code}: ${seatsOf(rec)}, ${Array.isArray(rec.rounds) ? rec.rounds.length : "?"} rounds, ${rec.defaults ?? 0} missed moves, guess ${rec.guesses[0].right} of 3`;
   },
   'table-start': async () => {
     const p = await webPerson();

@@ -11,6 +11,7 @@ import { optionsFor } from '../../../packages/engine/options.js';
 import { Rng } from '../../../packages/engine/rng.js';
 import { rulesFor } from '../../../packages/protocol/src/rules.js';
 import { checkSubmit } from '../../../packages/protocol/src/submit.js';
+import { errorBody } from '../../../packages/protocol/src/schemas.js';
 
 export const CONFIGS = { ...CONFIGS_QUICK, ...CONFIGS_FINAL };
 export const MISSES_BEFORE_FALLBACK = 3;
@@ -26,9 +27,12 @@ const CONTACT = /https?:\/\/|www\.|\b[\w.+-]+@[\w-]+\.[\w.]+|\+?\d[\d\s().-]{7,}
 export class Table {
   /**
    * @param {{ id: string, ruleset: string, seed: number, seats: SeatSpec[], windowMs: number, log: any,
-   *   now: () => number, onEnd?: (t: Table) => void, setTimer?: typeof setTimeout, clearTimer?: typeof clearTimeout }} o
+   *   now: () => number, onEnd?: (t: Table) => void, onGuess?: (t: Table) => void, setTimer?: typeof setTimeout, clearTimer?: typeof clearTimeout }} o
    */
-  constructor({ id, ruleset, seed, seats, windowMs, log, now, onEnd = () => {}, setTimer = setTimeout, clearTimer = clearTimeout }) {
+  constructor({ id, ruleset, seed, seats, windowMs, log, now, onEnd = () => {}, onGuess = () => {}, setTimer = setTimeout, clearTimer = clearTimeout }) {
+    /** Who's the AI: each person's guess about the other three kings, by seat. */
+    this.guesses = new Map();
+    this.onGuess = onGuess;
     this.id = id; this.ruleset = ruleset; this.seed = seed; this.seats = seats; this.windowMs = windowMs;
     this.log = log; this.now = now; this.onEnd = onEnd; this.setTimer = setTimer; this.clearTimer = clearTimer;
     this.config = CONFIGS[ruleset];
@@ -182,12 +186,47 @@ export class Table {
       winner: s.winner === LORD ? 'the foreign lord' : s.winner >= 0 ? NAMES[s.winner] : null, reason: s.endReason ?? null };
   }
 
+  /**
+   * Who's the AI: once the match is over, a person says which of the other three kings were people and which were AI
+   * (an agent or a house bot), and only then learns how each king joined. One guess per person, kept with the record.
+   * A person may also skip: they still see who was who, and the record notes that they passed.
+   * @param {number} i @param {any} picks { Oak: 'person' | 'ai', ... } for the three other kings @param {boolean} [skip]
+   */
+  guess(i, picks, skip = false) {
+    if (!this.over) return errorBody('wrong_round', 'guessing opens when the match is over');
+    if (this.seats[i].kind !== 'human') return errorBody('illegal', 'only people guess who the AI was');
+    if (this.guesses.has(i)) return errorBody('illegal', 'you already guessed in this match');
+    const others = [0, 1, 2, 3].filter((j) => j !== i);
+    const was = (/** @type {number} */ j) => { const k = this.seats[j].kind; return k === 'human' ? 'person' : k === 'agent' ? 'agent' : 'house-bot'; };
+    if (skip === true) {
+      const rec = { seat: i, name: NAMES[i], skipped: true, at: new Date(this.now()).toISOString() };
+      this.guesses.set(i, rec);
+      try { this.log.write({ t: 'guess', ...rec }); } catch { /* the log may already be closed */ }
+      this.onGuess(this);
+      return { status: 200, body: { skipped: true, right: null, of: others.length, kings: others.map((j) => ({ name: NAMES[j], said: null, was: was(j), right: null })) } };
+    }
+    if (!picks || typeof picks !== 'object') return errorBody('bad_schema', 'picks: { King: "person" or "ai" } for the other three kings', { field: 'picks' });
+    for (const j of others) {
+      if (!['person', 'ai'].includes(picks[NAMES[j]])) return errorBody('bad_schema', `picks.${NAMES[j]} must be "person" or "ai"`, { field: `picks.${NAMES[j]}` });
+    }
+    const kings = others.map((j) => {
+      const said = picks[NAMES[j]];
+      return { name: NAMES[j], said, was: was(j), right: said === (was(j) === 'person' ? 'person' : 'ai') };
+    });
+    const rec = { seat: i, name: NAMES[i], picks: Object.fromEntries(kings.map((k) => [k.name, k.said])), right: kings.filter((k) => k.right).length, of: kings.length, at: new Date(this.now()).toISOString() };
+    this.guesses.set(i, rec);
+    try { this.log.write({ t: 'guess', ...rec }); } catch { /* the log may already be closed */ }
+    this.onGuess(this);
+    return { status: 200, body: { right: rec.right, of: rec.of, kings } };
+  }
+
   /** The whole match in the same record format the web page shares, with every seat labelled by how it joined. */
   record() {
     return {
       format: 'frontier-outpost-match/v1', source: 'agent-server', match: this.id, ruleset: this.ruleset, seed: this.seed, rulesHash: this.rulesHash,
       kings: this.seats.map((_, i) => ({ ...this.label(i), takenOver: this.fallback[i] })),
       rounds: this.rounds, over: this.over, result: this.over ? this.result() : null, defaults: this.defaults,
+      guesses: [...this.guesses.values()],
     };
   }
 }

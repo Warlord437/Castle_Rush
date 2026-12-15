@@ -222,6 +222,9 @@ function fresh() {
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 const collector = makeCollector({ url: COLLECT_URL, store, send: typeof fetch === 'function' ? browserSend : null, now: () => Date.now(), rand: Math.random });
 let share = false, shared = false;
+/** Who's the AI picks for the current online match. @type {Record<string, 'person' | 'ai'>} */
+let picks = {};
+let guessing = false;
 /** Send a finished match once, if the player agreed. */
 function shareMatch() {
   if (game?.online || !collector.enabled || !share || shared || !game?.over) return;
@@ -284,7 +287,7 @@ function newGame(rs, train = false) {
   training = train ? { len: TRAIN_ROUNDS, done: false, shown: false } : null;
   coachCache = null;
   roundShownAt = Date.now();
-  ui = fresh(); rounds = []; changed = new Set(); shared = false; tour = null; tourShown = -1; $('#tour').hidden = true;
+  ui = fresh(); rounds = []; changed = new Set(); shared = false; picks = {}; tour = null; tourShown = -1; $('#tour').hidden = true;
   const line = $('#sharestatus');
   if (line) line.hidden = true;
   render();
@@ -375,7 +378,7 @@ async function beginOnline(matchId, rs, run) {
   while (run === online.run && !(await g.next(0))) { /* the first round opens */ }
   if (run !== online.run) return;
   game = g; training = null; coachCache = null; roundShownAt = Date.now();
-  ui = fresh(); rounds = []; changed = new Set(); shared = false; tour = null; tourShown = -1; $('#tour').hidden = true;
+  ui = fresh(); rounds = []; changed = new Set(); shared = false; picks = {}; tour = null; tourShown = -1; $('#tour').hidden = true;
   online.sent = 0; online.move = [];
   document.body.classList.add('online');
   say('#sharestatus', '');
@@ -959,9 +962,67 @@ function showEnd() {
   $('#endtitle').textContent = r.lordWon ? 'The foreign lord won' : me.place === 1 ? 'You won' : `You placed ${['', 'first', 'second', 'third', 'fourth'][me.place]}`;
   const how = r.reason === 'coronation' || r.reason === 'sudden' ? 'by coronation' : r.lordWon ? '' : 'on Prestige';
   $('#endline').textContent = `${r.winner ? `${cap(r.winner)} won ${how}`.trim() : 'No winner'} after round ${r.round}.${r.lordWon ? ' Every king’s rank bonus is halved.' : ''}`;
-  $('#endrows').innerHTML = r.rows.map((x) => `<tr class="${x.you ? 'me' : ''}"><td>${x.place}</td><td>${tok(x.name)} ${esc(x.name)}${x.you ? ' (you)' : ''}</td><td>${x.prestige}</td><td>${x.you ? 'You' : game.online ? 'Another player' : esc(BOT[x.bot] ?? x.bot)}</td></tr>`).join('');
+  const shown = /** @type {any} */ (game).reveal?.kings ?? [];
+  const played = (/** @type {any} */ x) => {
+    if (x.you) return 'You';
+    if (!game.online) return esc(BOT[x.bot] ?? x.bot);
+    const k = shown.find((/** @type {any} */ y) => y.name === x.name);
+    return k ? WAS[k.was] ?? esc(k.was) : 'Another player';
+  };
+  $('#endrows').innerHTML = r.rows.map((x) => `<tr class="${x.you ? 'me' : ''}"><td>${x.place}</td><td>${tok(x.name)} ${esc(x.name)}${x.you ? ' (you)' : ''}</td><td>${x.prestige}</td><td>${played(x)}</td></tr>`).join('');
+  renderWhoAI();
   openDlg('#end');
 }
+
+// ---------- who's the AI ----------
+// After an online match the person guesses which of the other three kings were people and which were AI. Only then
+// does the page fetch the record that says how each king joined. One guess a match, kept with the record for the study.
+const WAS = /** @type {Record<string, string>} */ ({ person: 'Person', agent: 'AI agent', 'house-bot': 'House bot' });
+function renderWhoAI() {
+  const box = $('#whoai');
+  if (!game?.online || !game.over) { box.hidden = true; return; }
+  box.hidden = false;
+  const g = /** @type {any} */ (game), rev = g.reveal, me = game.result().rows.find((x) => x.you)?.name;
+  const others = game.result().rows.map((x) => x.name).filter((n) => n !== me);
+  $('#whoaido').hidden = !!rev;
+  if (!rev) {
+    $('#whoailine').textContent = 'Some kings at this table may have been people and some AI. Guess each one, then see who was who.';
+    $('#whoaipicks').innerHTML = others.map((n) => `<div class="pick"><span>${tok(n)} ${esc(n)}</span><div class="seg" role="group" aria-label="${esc(n)}">${
+      [['person', 'Person'], ['ai', 'AI']].map(([v, l]) => `<button type="button" data-g="${esc(n)}" data-v="${v}" aria-pressed="${picks[n] === v}">${l}</button>`).join('')}</div></div>`).join('');
+    /** @type {HTMLButtonElement} */ ($('#whoaigo')).disabled = guessing || others.some((n) => !picks[n]);
+    return;
+  }
+  const people = rev.kings.filter((/** @type {any} */ k) => k.was === 'person').length;
+  const cheer = rev.skipped ? '' : rev.right === rev.of ? ' Sharp eyes.' : rev.right === 0 ? ' They fooled you every time.' : '';
+  $('#whoailine').textContent = rev.skipped
+    ? `Here is who was who: ${people ? `${people} other ${people === 1 ? 'king was a person' : 'kings were people'}` : 'every other king was AI'}.`
+    : `You spotted ${rev.right} of ${rev.of}.${cheer}`;
+  $('#whoaipicks').innerHTML = rev.kings.map((/** @type {any} */ k) => `<div class="pick ${k.right === true ? 'ok' : k.right === false ? 'no' : ''}"><span>${tok(k.name)} ${esc(k.name)}</span><span>${
+    k.said ? `You said ${k.said === 'ai' ? 'AI' : 'Person'}. ` : ''}<b>${WAS[k.was] ?? esc(k.was)}</b>${k.right === true ? ' ✓' : k.right === false ? ' ✗' : ''}</span></div>`).join('');
+}
+/** Send the guess (or a skip); then the results table and the reveal show how each king really joined. */
+async function sendGuess(/** @type {boolean} */ skip) {
+  if (!game?.online || guessing) return;
+  guessing = true;
+  renderWhoAI();
+  try {
+    await /** @type {any} */ (game).guess(skip ? null : picks);
+    showEnd();
+  } catch (e) {
+    $('#whoailine').textContent = `${/** @type {Error} */ (e).message} Try again in a moment.`;
+  } finally {
+    guessing = false;
+    if (!(/** @type {any} */ (game).reveal)) renderWhoAI();
+  }
+}
+$('#whoaipicks').addEventListener('click', (e) => {
+  const b = /** @type {HTMLElement} */ (e.target).closest('[data-g]');
+  if (!b || /** @type {any} */ (game)?.reveal) return;
+  picks[b.dataset.g] = /** @type {'person' | 'ai'} */ (b.dataset.v);
+  renderWhoAI();
+});
+$('#whoaigo').addEventListener('click', () => sendGuess(false));
+$('#whoaiskip').addEventListener('click', () => sendGuess(true));
 
 // ---------- walkthrough ----------
 // The first Quick match opens with a walkthrough on the real page: a spotlight on one thing at a time, a short note
@@ -1178,8 +1239,10 @@ $('#train').addEventListener('close', () => { if (training?.done) { training = n
 $('#trainkeep').addEventListener('click', () => $('#train').close());
 $('#trainnew').addEventListener('click', () => { training = null; $('#train').close(); store.set('fo-ruleset', 'quick'); newGame('quick'); });
 $('#start').addEventListener('cancel', (e) => { if (!game) e.preventDefault(); });
-$('#savejson').addEventListener('click', () => {
+$('#savejson').addEventListener('click', async () => {
   if (!game) return;
+  // Online, the record says who was who, so asking for it before guessing counts as skipping the guess.
+  if (game.online && game.over && !(/** @type {any} */ (game)).reveal) await sendGuess(true);
   const json = JSON.stringify(game.record());
   /** @type {HTMLTextAreaElement} */ ($('#jsontext')).value = json;
   $('#jsonbox').hidden = false;

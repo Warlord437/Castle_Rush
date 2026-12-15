@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.js';
+import { NAMES } from '../../../packages/engine/view.js';
 import { Limits } from '../src/limits.js';
 import { envelope } from '../src/collect.js';
 import { simpleBrain } from '../../runner/src/brains.js';
@@ -35,8 +36,27 @@ test('a person from the game page plays a full match against house bots, seated 
     const token = (await post(`${s.base}/v1/players`, { handle: 'Tester', via: 'web' })).body.token;
     const q = await post(`${s.base}/v1/queue`, { queue: 'sandbox', share: false }, { authorization: `Bearer ${token}` });
     assert.equal(q.body.status, 'seated');
-    assert.equal(await personPlays(s.base, token, q.body.match_id), 8);
+    const id = q.body.match_id;
+    assert.equal(await personPlays(s.base, token, id), 8);
+    assert.equal(records.length, 0, 'the record waits for the person\'s Who\'s the AI guess');
+    // Who's the AI: the person guesses the other three kings, then learns how each joined.
+    const H = { authorization: `Bearer ${token}` };
+    const res = await (await fetch(`${s.base}/v1/matches/${id}/result`, { headers: H })).json();
+    const mine = NAMES[s.tables.get(id).seats.findIndex((x) => x.kind === 'human')];
+    const others = res.rows.map((r) => r.name).filter((n) => n !== mine);
+    assert.equal(others.length, 3);
+    const bad = await post(`${s.base}/v1/matches/${id}/guess`, { picks: { [others[0]]: 'robot' } }, H);
+    assert.equal(bad.status, 400);
+    const picks = { [others[0]]: 'person', [others[1]]: 'ai', [others[2]]: 'ai' };
+    const g = await post(`${s.base}/v1/matches/${id}/guess`, { picks }, H);
+    assert.equal(g.status, 200, JSON.stringify(g.body));
+    assert.equal(g.body.of, 3);
+    assert.equal(g.body.right, 2, 'all three were house bots, so two AI picks are right');
+    assert.deepEqual(g.body.kings.map((k) => k.was), ['house-bot', 'house-bot', 'house-bot']);
+    assert.equal((await post(`${s.base}/v1/matches/${id}/guess`, { picks }, H)).status, 422, 'one guess per person');
+    assert.equal(records.length, 1, 'the record goes as soon as every person has guessed');
     const rec = records[0].rec;
+    assert.deepEqual(rec.guesses.map((x) => [x.name, x.right, x.of]), [[mine, 2, 3]]);
     const me = rec.kings.find((k) => k.kind === 'human');
     assert.equal(me.via, 'web-page');
     assert.equal(me.handle, 'Tester');
@@ -122,7 +142,7 @@ test('the collector envelope matches what the collector checks', () => {
 
 test('a table code seats people and agents together in any mix, bots only for empty seats', async () => {
   const records = [];
-  const s = await start({ onRecord: (rec) => records.push(rec) });
+  const s = await start({ onRecord: (rec) => records.push(rec), guessWaitMs: 0 });
   try {
     const H = (t) => ({ authorization: `Bearer ${t}` });
     const person = (await post(`${s.base}/v1/players`, { handle: 'Web Person', via: 'web' })).body.token;
@@ -199,5 +219,33 @@ test('the host starts a table early and house bots take the empty seats; only th
     const code2 = (await post(`${s.base}/v1/tables`, { bots_after_ms: 0 }, H(c2))).body.code;
     await new Promise((ok) => setTimeout(ok, 20));
     assert.equal((await (await fetch(`${s.base}/v1/tables/${code2}`)).json()).status, 'started', 'bots_after_ms starts it by itself');
+  } finally { s.stop(); }
+});
+
+test("Who's the AI: agents can't guess, and a person who skips the guess still gets the record sent after the wait", async () => {
+  const records = [];
+  const s = await start({ onRecord: (rec) => records.push(rec), guessWaitMs: 50 });
+  try {
+    const person = (await post(`${s.base}/v1/players`, { handle: 'Skipper', via: 'web' })).body.token;
+    const id = (await post(`${s.base}/v1/queue`, { queue: 'sandbox', share: false }, { authorization: `Bearer ${person}` })).body.match_id;
+    const early = await post(`${s.base}/v1/matches/${id}/guess`, { picks: {} }, { authorization: `Bearer ${person}` });
+    assert.equal(early.status, 409, 'no guessing while the match is on');
+    await personPlays(s.base, person, id);
+    assert.equal(records.length, 0);
+    await new Promise((ok) => setTimeout(ok, 120));
+    assert.equal(records.length, 1, 'the record goes once the wait runs out');
+    assert.deepEqual(records[0].guesses, []);
+    // Skipping still shows who was who, and sends the record at once.
+    const s2 = await post(`${s.base}/v1/matches/${id}/guess`, { skip: true }, { authorization: `Bearer ${person}` });
+    assert.equal(s2.status, 200);
+    assert.equal(s2.body.skipped, true);
+    assert.deepEqual(s2.body.kings.map((k) => k.was), ['house-bot', 'house-bot', 'house-bot']);
+
+    const agent = (await post(`${s.base}/v1/agents`, { handle: 'bot-app', contact: 'test', model: 'test', driven_by_person: false, transport: 'http', mode: 'agent' })).body.token;
+    const aid = (await post(`${s.base}/v1/queue`, { queue: 'sandbox' }, { authorization: `Bearer ${agent}` })).body.match_id;
+    await personPlays(s.base, agent, aid);
+    const g = await post(`${s.base}/v1/matches/${aid}/guess`, { picks: {} }, { authorization: `Bearer ${agent}` });
+    assert.equal(g.status, 422, 'only people guess');
+    assert.equal(records.length, 2, 'a match with no people sends its record straight away');
   } finally { s.stop(); }
 });

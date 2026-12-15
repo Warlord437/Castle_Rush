@@ -129,6 +129,12 @@
   <h2 id="endtitle">The match is over</h2>
   <p id="endline" class="lede"></p>
   <table class="results"><thead><tr><th>Place</th><th>King</th><th>Prestige</th><th>Played as</th></tr></thead><tbody id="endrows"></tbody></table>
+  <section id="whoai" class="whoai" hidden aria-labelledby="whoaihead">
+    <h3 id="whoaihead">Who's the AI?</h3>
+    <p id="whoailine" class="fine">Some kings at this table may have been people and some AI. Guess each one, then see who was who.</p>
+    <div id="whoaipicks" class="picks"></div>
+    <div id="whoaido" class="row wrap"><button class="btn pri" id="whoaigo" type="button" disabled>Guess</button><button class="linkbtn" id="whoaiskip" type="button">Skip and show me</button></div>
+  </section>
   <p class="fine" id="sharestatus" hidden></p>
   <div class="row end wrap"><button class="btn sec" id="savejson" type="button">Download match data</button><button class="btn sec" data-close>Look at the board</button><button class="btn pri" id="again">Play again</button></div>
   <div id="jsonbox" hidden><p class="fine">The match data is below too, if you want to copy it.</p><textarea id="jsontext" readonly rows="6"></textarea></div>
