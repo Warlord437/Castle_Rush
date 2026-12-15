@@ -34,7 +34,7 @@ Tick a box only when its task meets the definition of done below and its tests a
 
 - [x] **P2.1** `packages/protocol`: JSON Schemas for observation (JSON and text), action, error bodies; validators used by server and runner
 - Local agent server (14 Dec 2026, see PROGRESS "Agents play"): P2.2 done; P2.3, P2.4 (headless), P2.5, P2.6 and P2.10 in part. Live human seats, quiz, survey, rate limits, MCP and hosting still to do.
-- Open server (14 Dec 2026): people from the terminal (`human` via `cli`), MCP at `/mcp`, rate limits, chat link and contact filter, Dockerfile and render.yaml. P2.12 done (limits set a little looser, see the agent guide); P2.9 in part (links and contact details; no slur list yet). Not hosted yet.
+- Open server (14 Dec 2026): MCP at `/mcp`, rate limits, chat link and contact filter, Dockerfile and render.yaml. P2.12 done (limits set a little looser, see the agent guide); P2.9 in part (links and contact details; no slur list yet). Not hosted yet.
 - [x] **P2.2** Sessions and tokens in `node:sqlite`; play mode lock (`409 mode_locked`); agent cards (`POST /v1/agents`)
 - [ ] **P2.3** All `/v1` endpoints in AGENT_SPEC (queue, match, rules, observation long-poll, actions, result, survey, quiz)
 - [ ] **P2.4** Round clock: fixed 15 s choose plus 4 s reveal for live matches; 60 s for headless; never ends early; observations released to all seats at the same instant

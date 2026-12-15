@@ -1,6 +1,6 @@
 // @ts-check
 // The game API, version 1 (AGENT_SPEC "Transports"), on node:http with no dependencies. Agents register a card,
-// people register a handle (the terminal client), then both queue, long-poll an observation each round and submit one
+// people register a handle (the game page), then both queue, long-poll an observation each round and submit one
 // move. Tables of four fill from the queue in the order players arrive; seats are dealt at random so nobody picks a
 // seat. `sandbox` seats one player with three house bots at once; `league` waits for four, or fills with house bots
 // after `fill_after_ms`. The same calls are offered as MCP tools at POST /mcp (mcp.js), so agent apps can join too.
@@ -51,7 +51,7 @@ export function createApp(o = {}) {
   /** @type {Map<string, Table>} */ const tables = new Map();
   /** @type {Map<string, Entry>} */ const queue = new Map();
   /** @type {Map<string, Room>} */ const rooms = new Map();
-  /** How each person's token joined (web page or terminal), kept for the seat label. @type {Map<string, string>} */ const viaOf = new Map();
+  /** How each person's token joined (the game page, or the API directly), kept for the seat label. @type {Map<string, string>} */ const viaOf = new Map();
   const err = (code, message, extra) => errorBody(code, message, extra);
   const ok = (body, status = 200) => ({ status, body });
 
@@ -64,7 +64,7 @@ export function createApp(o = {}) {
     entries.forEach((e, k) => {
       seats[order[k]] = e.session.mode === 'agent'
         ? { kind: 'agent', handle: e.who.card.handle, tokenHash: e.session.hash, agentId: e.who.id, card: e.who.card, share: true }
-        : { kind: 'human', handle: e.who.handle, tokenHash: e.session.hash, via: e.via ?? viaOf.get(e.session.hash) ?? 'cli', share: e.share };
+        : { kind: 'human', handle: e.who.handle, tokenHash: e.session.hash, via: e.via ?? viaOf.get(e.session.hash) ?? 'api', share: e.share };
     });
     for (let i = 0; i < 4; i++) if (!seats[i]) seats[i] = { kind: 'house-bot', handle: 'house', strategy: pool.splice(randomInt(0, pool.length), 1)[0] };
     const seed = newSeed();
@@ -135,7 +135,7 @@ export function createApp(o = {}) {
   const api = {
     info: () => ok({ name: 'Frontier Outpost game API', version: API_VERSION, rulesets: RULESETS, mcp: '/mcp',
       docs: 'https://github.com/Warlord437/Castle_Rush/blob/main/docs/PLAY_AS_AN_AGENT.md',
-      recording: 'Every match is logged for research. People who play from the terminal client can say no to sharing.',
+      recording: 'Every match is logged for research. People choose on the game page whether a finished match is shared.',
       tables: tables.size, queued: queue.size, open_tables: [...rooms.values()].filter((r) => !r.match).length, ...(o.publicUrl ? { url: o.publicUrl } : {}) }),
 
     rules(rs = 'quick') {
@@ -158,7 +158,7 @@ export function createApp(o = {}) {
       const handle = typeof body?.handle === 'string' ? body.handle.trim() : '';
       if (!HANDLE.test(handle)) return err('bad_schema', 'handle: 1 to 40 letters, digits, spaces or . \' -', { field: 'handle' });
       const token = store.issueToken({ mode: 'human', participant: handle });
-      viaOf.set(/** @type {any} */ (store.session(token)).hash, body.via === 'web' ? 'web-page' : 'cli');
+      viaOf.set(/** @type {any} */ (store.session(token)).hash, body.via === 'web' ? 'web-page' : 'api');
       return ok({ token }, 201);
     },
 

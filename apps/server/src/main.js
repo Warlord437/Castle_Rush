@@ -23,7 +23,7 @@ const { server } = createApp({
 server.listen(port, host, () => {
   const where = publicUrl ?? `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`;
   console.log(`Frontier Outpost game server on ${where}/v1 (MCP at ${where}/mcp), round window ${windowMs / 1000}s, logs in ${logDir}/`);
-  console.log(`Play in the terminal: npm run play -- --server ${where}    Four agents: npm run agents -- --server ${where}`);
+  console.log(`Four agents: npm run agents -- --server ${where}`);
   if (collect) console.log('Finished matches go to the research collector (FO_COLLECT_URL).');
 });
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { server.closeAllConnections(); server.close(() => process.exit(0)); });

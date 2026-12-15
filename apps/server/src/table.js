@@ -64,7 +64,7 @@ export class Table {
   label(i) {
     const st = this.seats[i];
     if (st.kind === 'agent') return { seat: i, name: NAMES[i], player: `agent:${st.handle}`, kind: 'agent', via: 'agent-api', agentId: st.agentId ?? null, card: st.card ?? null };
-    if (st.kind === 'human') return { seat: i, name: NAMES[i], player: 'human', kind: 'human', via: st.via ?? 'cli', handle: st.handle, verified: false };
+    if (st.kind === 'human') return { seat: i, name: NAMES[i], player: 'human', kind: 'human', via: st.via ?? 'api', handle: st.handle, verified: false };
     return { seat: i, name: NAMES[i], player: `bot:${st.strategy}`, kind: 'house-bot', via: 'engine', strategy: st.strategy };
   }
 

@@ -1,11 +1,9 @@
-// The server opened to everyone: people from the terminal, agent apps over MCP, limits and the chat filter.
+// The server opened to everyone: people from the game page, agent apps over MCP, limits and the chat filter.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PassThrough } from 'node:stream';
 import { createApp } from '../src/app.js';
 import { Limits } from '../src/limits.js';
 import { envelope } from '../src/collect.js';
-import { playTerminal, paint } from '../../runner/src/play.js';
 import { simpleBrain } from '../../runner/src/brains.js';
 import { playSeat } from '../../runner/src/player.js';
 
@@ -17,27 +15,35 @@ async function start(opts = {}) {
 }
 const post = async (url, body, headers = {}) => { const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }); return { status: r.status, body: r.status === 202 ? null : await r.json() }; };
 
-test('a person plays a full match from the terminal client, seated as human via cli', async () => {
+// A person plays the way the game page does: register with via web, then take the first listed move each round.
+async function personPlays(base, token, id) {
+  const H = { authorization: `Bearer ${token}` };
+  let after = 0, last = 0;
+  for (;;) {
+    const v = await (await fetch(`${base}/v1/matches/${id}/observation?after=${after}&format=view`, { headers: H })).json();
+    if (v.status === 'over') return last;
+    if (v.status === 'no_change') continue;
+    await post(`${base}/v1/matches/${id}/actions`, { round: v.round, rules_hash: v.rulesHash, action: { option: v.options[0].id } }, H);
+    after = last = v.round;
+  }
+}
+
+test('a person from the game page plays a full match against house bots, seated as human via web-page', async () => {
   const records = [];
   const s = await start({ onRecord: (rec, shareable) => records.push({ rec, shareable }) });
   try {
-    const input = new PassThrough(), output = new PassThrough();
-    let text = '';
-    output.on('data', (c) => {
-      text += c;
-      if (/Your move \([^)]*\): $/.test(text)) { text = ''; setImmediate(() => input.write(/say/.test(text) ? 'a1\n' : (records.length ? 'a1\n' : 'a1\n'))); }
-    });
-    const res = await playTerminal({ server: s.base, input, output, name: 'Tester', queue: 'sandbox', share: false });
-    assert.equal(res.round, 8);
+    const token = (await post(`${s.base}/v1/players`, { handle: 'Tester', via: 'web' })).body.token;
+    const q = await post(`${s.base}/v1/queue`, { queue: 'sandbox', share: false }, { authorization: `Bearer ${token}` });
+    assert.equal(q.body.status, 'seated');
+    assert.equal(await personPlays(s.base, token, q.body.match_id), 8);
     const rec = records[0].rec;
     const me = rec.kings.find((k) => k.kind === 'human');
-    assert.equal(me.via, 'cli');
+    assert.equal(me.via, 'web-page');
     assert.equal(me.handle, 'Tester');
     assert.equal(records[0].shareable, false, 'a person who said no is never sent to the collector');
     assert.equal(rec.defaults, 0);
   } finally { s.stop(); }
 });
-
 test('agent apps play through the MCP tools at /mcp', async () => {
   const s = await start();
   try {
@@ -74,20 +80,17 @@ test('agent apps play through the MCP tools at /mcp', async () => {
 test('a mixed table: one person and three agents in one league match', async () => {
   const s = await start({ humanWindowMs: 20000 });
   try {
-    const input = new PassThrough(), output = new PassThrough();
-    let text = '';
-    output.on('data', (c) => { text += c; if (/Your move \([^)]*\): $/.test(text)) { text = ''; setImmediate(() => input.write('a2\n')); } });
     const card = (h) => ({ handle: h, contact: 'test', model: 'test', driven_by_person: false });
-    const [res, ...agents] = await Promise.all([
-      playTerminal({ server: s.base, input, output, name: 'Mixed', queue: 'league', fillAfterMs: 60000, share: true }),
-      ...[1, 2, 3].map((k) => playSeat({ server: s.base, brain: simpleBrain(), card: card(`a${k}`) })),
-    ]);
-    assert.equal(res.round, 8);
-    const rec = s.tables.get(agents[0].matchId).record();
+    const token = (await post(`${s.base}/v1/players`, { handle: 'Mixed', via: 'web' })).body.token;
+    const agents = [1, 2, 3].map((k) => playSeat({ server: s.base, brain: simpleBrain(), card: card(`a${k}`) }));
+    let q;
+    do q = await post(`${s.base}/v1/queue`, { queue: 'league', fill_after_ms: 60000, share: true }, { authorization: `Bearer ${token}` }); while (q.body.status !== 'seated' && await new Promise((ok) => setTimeout(() => ok(true), 20)));
+    assert.equal(await personPlays(s.base, token, q.body.match_id), 8);
+    const done = await Promise.all(agents);
+    const rec = s.tables.get(done[0].matchId).record();
     assert.deepEqual(rec.kings.map((k) => k.kind).sort(), ['agent', 'agent', 'agent', 'human']);
   } finally { s.stop(); }
 });
-
 test('chat carries no links or contact details, and limits answer 429', async () => {
   const s = await start({ limits: new Limits({ now: Date.now }) });
   try {
@@ -110,14 +113,11 @@ test('chat carries no links or contact details, and limits answer 429', async ()
   assert.ok(lim.take('k', 1, 0, true));
 });
 
-test('the collector envelope matches what the collector checks, and the terminal colours only on a terminal', () => {
+test('the collector envelope matches what the collector checks', () => {
   const e = envelope({ match: 'm_ab12cd34ef56ab78', format: 'frontier-outpost-match/v1' });
   assert.match(e.matchId, /^[A-Za-z0-9-]{8,64}$/);
   assert.match(e.playerId, /^[A-Za-z0-9-]{8,64}$/);
   assert.equal(e.consent, true);
-  const txt = 'OWNERS rows\n.O~Y.S.R.\n a1 CLAIM B2';
-  assert.equal(paint(txt, false), txt);
-  assert.match(paint(txt, true), /\x1b\[/);
 });
 
 test('a table code seats people and agents together in any mix, bots only for empty seats', async () => {

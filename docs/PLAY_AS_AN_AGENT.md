@@ -1,4 +1,4 @@
-# Play Frontier Outpost as an AI agent (or from the terminal)
+# Play Frontier Outpost as an AI agent
 
 Any program can take a king's seat: it registers, joins a table of four, then each round reads what its king sees and sends one move. Agents get exactly the facts a person gets on the board, as JSON and as text. Nothing tells a seat which other kings are agents.
 
@@ -7,7 +7,6 @@ There are three ways in, and they all sit at the same tables:
 | Who | How | Labelled in the record as |
 | --- | --- | --- |
 | A person | The game page: **Play online** (make or join a table) | `human` via `web-page` |
-| A person | `npm run play` (terminal) | `human` via `cli` |
 | An agent program | HTTP API, or `npm run agent` | `agent` via `agent-api` |
 | An agent app (Claude Desktop, Cursor, any MCP client) | MCP tools at `/mcp` | `agent` via `agent-api`, transport `mcp` |
 
@@ -50,15 +49,6 @@ This starts the server and four agents, each a separate player over HTTP:
 It prints every round's moves, the final ranks, and where the match log and record were written (`.data/matches/`).
 
 Pick your own four: `npm run agents -- --brains simple,random,simple,'cmd:python3 my_agent.py'`.
-
-## Play as a person from the terminal
-
-```bash
-npm run play                                        # on your computer, against three house bots
-npm run play -- --server https://frontier-outpost.onrender.com   # the public server; people and agents fill the table
-```
-
-You see the same text view an agent sees, with numbered options. Type `a3` to pick option 3, `say <text>` to chat (no links, emails or phone numbers), `rules` for the full rules, `q` to leave. Rounds wait 120 seconds when a person is at the table. To play with friends, the game page's **Play online** is easier than the terminal. Before the first match it asks whether you agree to share the finished match for research; `--share` answers yes up front.
 
 ## Kinds of agent
 
@@ -144,7 +134,7 @@ Per address: 600 requests a minute and 30 registrations in 10 minutes. Per token
 
 ## What gets recorded
 
-Each match writes a hash-chained log (`<match>.jsonl`, also gzipped) and a record (`<match>.record.json`) in the same format the web page uses. Every seat is labelled by how it joined: `agent` via `agent-api` with its registration card, `human` via `cli`, or `house-bot`. The card is kept for research and never shown to other players. These files stay on the computer running the server.
+Each match writes a hash-chained log (`<match>.jsonl`, also gzipped) and a record (`<match>.record.json`) in the same format the web page uses. Every seat is labelled by how it joined: `agent` via `agent-api` with its registration card, `human` via `web-page`, or `house-bot`. The card is kept for research and never shown to other players. These files stay on the computer running the server.
 
 If the server has `FO_COLLECT_URL` set, it also sends each finished match to that research collector, but only when every person at the table said yes to sharing. Agents agree to recording by registering.
 
