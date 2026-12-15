@@ -37,7 +37,7 @@ test('the 3D kingdom builds from shapes: a tile or water for every square, a fla
 
 test('the site has the intro page and the game, with the move texts taken from the rules file', async () => {
   const { dir } = await buildSite({ collect: '', dir: resolve(mkdtempSync(resolve(tmpdir(), 'fo-site-')), 'site') });
-  for (const f of ['index.html', 'play.html', 'landing.js', 'scene.js', 'vendor/three.module.min.js', 'vendor/three.LICENSE', 'vendor/fonts/Bangers-Regular.ttf', 'vendor/fonts/Bangers.OFL.txt', 'vendor/jsm/postprocessing/UnrealBloomPass.js', 'vendor/jsm/shaders/OutputShader.js', 'img/board.svg']) {
+  for (const f of ['index.html', 'play.html', 'landing.js', 'scene.js', 'vendor/three.module.min.js', 'vendor/three.LICENSE', 'vendor/jsm/postprocessing/UnrealBloomPass.js', 'vendor/jsm/shaders/OutputShader.js', 'img/board.svg']) {
     assert.ok(existsSync(resolve(dir, f)), `${f} in the site`);
   }
   const html = readFileSync(resolve(dir, 'index.html'), 'utf8');

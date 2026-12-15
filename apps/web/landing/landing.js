@@ -105,6 +105,13 @@ async function start() {
   });
   addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { tiltX = (e.clientX / innerWidth - 0.5) * 0.12; tiltY = (e.clientY / innerHeight - 0.5) * 0.06; } });
 
+  // Opening shot: the camera flies down from high above while the sun comes up over the kingdom, so the board
+  // arrives as the title does. Skipped for people who ask for less motion.
+  const intro = still ? 1 : 0, INTRO = 3.2;
+  const sunFull = sun.intensity, hemi = scene.children.find((o) => o.isHemisphereLight), hemiFull = hemi?.intensity ?? 0, rimFull = rim.intensity;
+  const ease = (k) => 1 - Math.pow(1 - k, 3);
+  let since = intro ? INTRO : 0;
+
   const clock = new THREE.Clock();
   let running = true, t = 0, zoom = 1;
   function frame() {
@@ -116,11 +123,15 @@ async function start() {
     const dt = Math.min(clock.getDelta(), 0.05);
     if (!still) t += dt;
     idle += dt;
-    if (!dragging && !still && idle > 1.5) yaw += dt * 0.08;
+    if (!dragging && !still && idle > 1.5 && since >= INTRO) yaw += dt * 0.08;
     // Scrolling down the page pulls the camera back and raises it a little.
     const sc = Math.min(1, scrollY / Math.max(1, innerHeight));
     zoom += ((1 + sc * 0.35) - zoom) * 0.08;
-    const r = (wide ? 15 : 16.5) * zoom, p = Math.min(1.25, pitch + tiltY + sc * 0.25), y = yaw + tiltX;
+    since = Math.min(INTRO, since + dt);
+    const k = ease(since / INTRO), dawn = ease(Math.min(1, since / (INTRO * 0.8)));
+    sun.intensity = sunFull * (0.15 + 0.85 * dawn); rim.intensity = rimFull * (0.4 + 0.6 * dawn);
+    if (hemi) hemi.intensity = hemiFull * (0.25 + 0.75 * dawn);
+    const r = (wide ? 15 : 16.5) * zoom * (1 + (1 - k) * 0.9), p = Math.min(1.35, pitch + tiltY + sc * 0.25 + (1 - k) * 0.55), y = yaw + tiltX - (1 - k) * 1.1;
     camera.position.set(Math.sin(y) * Math.cos(p) * r, Math.sin(p) * r, Math.cos(y) * Math.cos(p) * r);
     camera.lookAt(0, 0, 0);
     if (torch.intensity) {
