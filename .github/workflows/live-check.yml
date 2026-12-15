@@ -23,13 +23,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Wake the server and wait for the newest version
+      # Render deploys a commit only after its checks pass, and this run is one of them, so it never waits for a
+      # deploy: run it once the newest server is live (GET /v1 lists open_tables).
+      - name: Wake the server
         run: |
-          for i in $(seq 1 60); do
-            if curl -fsS --max-time 30 "$SERVER/v1" | grep -q open_tables; then echo "server is up with tables"; exit 0; fi
-            sleep 15
+          for i in $(seq 1 12); do
+            if out=$(curl -fsS --max-time 30 "$SERVER/v1"); then
+              echo "$out"
+              echo "$out" | grep -q open_tables || { echo "This server is older than the table checks; run again after it redeploys."; exit 1; }
+              exit 0
+            fi
+            sleep 10
           done
-          echo "Server did not answer with the newest version"; exit 1
+          echo "Server did not answer"; exit 1
       - name: Install the official MCP client (for the sdk check only, not part of the game)
         run: npm install --no-save @modelcontextprotocol/sdk
       - name: Every agent route and both table checks
