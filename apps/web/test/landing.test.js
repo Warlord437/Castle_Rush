@@ -44,7 +44,7 @@ test('the site has the intro page and the game, with the move texts taken from t
   assert.ok(!/<!--[A-Z]+-->/.test(html), 'every placeholder filled');
   const r = quickRulesText(RULES.rulesets.quick.card);
   for (const s of [r.claim, r.fortify, r.harvest, r.goal]) assert.ok(html.includes(s), `quotes: ${s}`);
-  assert.equal((html.match(/href="play\.html"/g) ?? []).length, 2, 'two Start buttons go to the game');
+  assert.equal((html.match(/href="play\.html"/g) ?? []).length, 3, 'two Start buttons and the Play together tab go to the game');
   assert.equal(JSON.parse(html.match(/<script type="application\/json" id="map">([\s\S]*?)<\/script>/)[1]).tiles.length, 81);
   // Only the GitHub repo and the game server are linked off-site; the 3D library is served from the site itself.
   const hosts = new Set([...html.matchAll(/(?:href|src)="https?:\/\/([^/"]+)/g)].map((m) => m[1]));
