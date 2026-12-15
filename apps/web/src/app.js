@@ -869,7 +869,7 @@ function renderLock(v) {
   const s = summary(v);
   const needTile = ui.type && !ui.option;
   const step = v.you.waylaid ? 'You were waylaid and lose your action this round. End the round when ready.'
-    : quick() ? (ui.option ? 'Ready. Press End round.' : 'Pick a tile on the map first.')
+    : quick() ? (ui.option ? 'Ready. Press End round.' : optsOf(v, 'harvest').length ? 'Pick a tile on the map, or Harvest.' : 'Pick a tile on the map first.')
     : !ui.type ? 'Step 1: tap a tile with a dot, or pick an action.'
     : needTile ? 'Step 2: tap a tile with a dot on the map, or pick from the list.'
     : 'Ready. Add a signal if you like, then end the round.';
@@ -1122,10 +1122,12 @@ $('#board').addEventListener('pointerover', (e) => {
   if (!t || !game || e.pointerType === 'touch' || ui.picked || ui.hover === t.dataset.t) return;
   ui.hover = t.dataset.t; renderTileCard(view());
 });
-$('#board').addEventListener('pointerleave', () => { if (!game || ui.hover == null) return; ui.hover = null; renderTileCard(view()); });
+// While a tile is picked its card does not follow the pointer, so leaving the board must not rebuild the card's buttons
+// (a rebuild between moving to a move button and clicking it swallowed the first click).
+$('#board').addEventListener('pointerleave', () => { if (!game || ui.hover == null) return; ui.hover = null; if (!ui.picked) renderTileCard(view()); });
 $('#board').addEventListener('focusin', (e) => {
   const t = /** @type {HTMLElement} */ (e.target).closest('.tile');
-  if (t && game) { ui.hover = t.dataset.t; renderTileCard(view()); }
+  if (t && game) { ui.hover = t.dataset.t; if (!ui.picked) renderTileCard(view()); }
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || !game || !ui.picked || document.querySelector('dialog[open]')) return;

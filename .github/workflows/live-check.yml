@@ -24,13 +24,16 @@ jobs:
         with:
           node-version: 24
       # Render deploys a commit only after its checks pass, and this run is one of them, so it never waits for a
-      # deploy: run it once the newest server is live (GET /v1 lists open_tables).
+      # deploy. A server older than tables (GET /v1 has no open_tables) still gets every agent route checked.
       - name: Wake the server
         run: |
           for i in $(seq 1 12); do
             if out=$(curl -fsS --max-time 30 "$SERVER/v1"); then
               echo "$out"
-              echo "$out" | grep -q open_tables || { echo "This server is older than the table checks; run again after it redeploys."; exit 1; }
+              if echo "$out" | grep -q open_tables; then echo "ONLY=" >> "$GITHUB_ENV"; else
+                echo "::warning::This server is older than tables, so the two table checks are skipped. Run again after it redeploys."
+                echo "ONLY=--only http-node,http-python,mcp,bridge,sdk" >> "$GITHUB_ENV"
+              fi
               exit 0
             fi
             sleep 10
@@ -39,7 +42,7 @@ jobs:
       - name: Install the official MCP client (for the sdk check only, not part of the game)
         run: npm install --no-save @modelcontextprotocol/sdk
       - name: Every agent route and both table checks
-        run: node --disable-warning=ExperimentalWarning tools/dev/live-check.mjs --server "$SERVER"
+        run: node --disable-warning=ExperimentalWarning tools/dev/live-check.mjs --server "$SERVER" $ONLY
       - name: Four agents play one match (as the intro page shows)
         run: npm run agents -- --server "$SERVER"
 
