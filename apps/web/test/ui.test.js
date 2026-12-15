@@ -271,6 +271,8 @@ test('Full rules is tile first too: dots before any action, and a king\'s tile o
   const king = theirs.attrs['aria-label'].match(/held by (\w+)/)[1];
   fire(theirs, 'click');
   assert.match($('tilecard').textContent, new RegExp(`Toward ${king}`));
+  // Round 1: no king's land touches yours yet, so the card must not offer Raid (it would pick a move with no target).
+  assert.doesNotMatch($('tilecard').textContent, /Raid a neighbour/);
   const ally = $('tilecard').querySelectorAll('button').find((b) => b.attrs['data-dip'] === `stance:ally:${king}`);
   fire(ally, 'click');
   assert.match($('lock').textContent, new RegExp(`Ally toward ${king}`));

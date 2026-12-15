@@ -116,7 +116,7 @@ export function optionsFor(s, me, opts = {}) {
       add('scheme', { act: 'scheme', kind: 'sabotage', tile: t }, `SABOTAGE ${label(t)} (${who(o)}): strips fortification, defence -1 this round`, { gold: cfg.sabotageCost }, { tile: label(t), breaksPact: wp && t !== b.throne });
       if (s.kind[t] === K.village) add('scheme', { act: 'scheme', kind: 'incite', tile: t }, `INCITE ${label(t)} (${who(o)}): turns neutral unless fortified`, { gold: cfg.inciteCost }, { tile: label(t), breaksPact: wp });
     }
-    for (let k = 0; k < 4; k++) if (k !== me) add('scheme', { act: 'scheme', kind: 'waylay', king: k }, `WAYLAY ${who(k)}: his next action becomes a wait unless on guard`, { gold: cfg.waylayCost }, { king: who(k), breaksPact: partners(s, me, k) });
+    for (let k = 0; k < 4; k++) if (k !== me) add('scheme', { act: 'scheme', kind: 'waylay', king: k }, `WAYLAY ${who(k)}: their next action becomes a wait unless on guard`, { gold: cfg.waylayCost }, { king: who(k), breaksPact: partners(s, me, k) });
   }
 
   add('harvest', { act: 'harvest' }, 'HARVEST: your linked land pays twice this round', {});
