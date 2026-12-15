@@ -42,6 +42,7 @@ export class OnlineClient {
     } catch { return { status: 0, body: { error: 'offline', message: 'The game server did not answer. It may be waking up; try again in a minute.' } }; }
     let data = null;
     try { data = await r.json(); } catch { data = { error: 'bad_reply', message: `The game server answered ${r.status}.` }; }
+    if (data?.error === 'not_found' && /^no route/.test(data.message ?? '')) data = { ...data, message: 'The game server is being updated and cannot hold tables yet. Try again in a few minutes.' };
     return { status: r.status, body: data };
   }
 

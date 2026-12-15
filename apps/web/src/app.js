@@ -410,6 +410,7 @@ async function sendOnline(v) {
   } catch (e) { say('#errbar', `The game server refused that move: ${/** @type {any} */ (e).message}`); }
   renderLock(view());
 }
+$('#toonline').addEventListener('click', (e) => { e.preventDefault(); $('#onlinehead').scrollIntoView?.({ behavior: 'smooth', block: 'start' }); /** @type {HTMLElement} */ ($('#mktable')).focus(); });
 $('#mktable').addEventListener('click', () => goOnline(null));
 $('#jointable').addEventListener('click', () => {
   const code = /** @type {HTMLInputElement} */ ($('#joincode')).value.trim().toUpperCase();
