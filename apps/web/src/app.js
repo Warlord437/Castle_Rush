@@ -7,6 +7,10 @@ import { revealCards, marchFrom, clashTiles, cardText, outcomeText } from './rev
 // Where finished matches are sent when the player agrees. The build fills this in from FO_COLLECT_URL; empty means
 // the page sends nothing anywhere.
 const COLLECT_URL = /*FO_COLLECT_URL*/'';
+// The public site, when this copy of the game is served somewhere else (the itch.io build). The header then links to
+// the intro page there, and table invites point at the game there, since an embedded page's own address is not one
+// a friend can open. Empty means this page is the site's own copy.
+const HOME = /*FO_HOME*/'';
 
 const $ = (s) => document.querySelector(s);
 /** Open a dialog unless it is already open (showModal on an open dialog throws). */
@@ -219,7 +223,11 @@ function fresh() {
 
 // ---------- start ----------
 // Served beside the intro page (as play.html on the site), the header links back to it; as a lone file it does not.
-{ const home = document.getElementById('homelink'); if (home && /\/play\.html$/.test(globalThis.location?.pathname ?? "")) home.hidden = false; }
+{
+  const home = document.getElementById('homelink');
+  if (home && HOME) { home.setAttribute('href', HOME); home.setAttribute('target', '_blank'); home.setAttribute('rel', 'noopener'); home.hidden = false; }
+  else if (home && /\/play\.html$/.test(globalThis.location?.pathname ?? "")) home.hidden = false;
+}
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 const collector = makeCollector({ url: COLLECT_URL, store, send: typeof fetch === 'function' ? browserSend : null, now: () => Date.now(), rand: Math.random });
 let share = false, shared = false;
@@ -318,7 +326,7 @@ function pickedRuleset() {
 }
 function inviteLink(code) {
   const loc = /** @type {any} */ (globalThis).location;
-  const base = loc ? `${loc.origin}${loc.pathname}` : 'play.html';
+  const base = HOME ? `${HOME}play.html` : loc ? `${loc.origin}${loc.pathname}` : 'play.html';
   return `${base}?table=${code}${SERVER !== serverFrom('') ? `&server=${encodeURIComponent(SERVER)}` : ''}`;
 }
 const agentCommand = (code) => `npm run agent -- --brain "cmd:python3 apps/runner/examples/agent.py" --server ${SERVER} --table ${code}`;

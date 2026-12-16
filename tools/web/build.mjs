@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, cpSync, renameSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { zip } from './zip.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const src = resolve(root, 'apps/web/src'), out = resolve(root, 'apps/web/dist');
@@ -38,13 +39,17 @@ export function collectUrl(raw = process.env.FO_COLLECT_URL ?? '') {
   return u;
 }
 
-export function build({ collect = collectUrl() } = {}) {
-  // Only the game file is replaced, so a site folder built beside it stays put. It is written to a scratch
-  // folder and renamed into place, so two builds at once (tests run in parallel) never see a missing file.
-  mkdirSync(out, { recursive: true });
+/** Where the public site lives; the itch.io copy of the game links back to it. */
+export const SITE = 'https://warlord437.github.io/Castle_Rush/';
+
+/** The game as one page. `home` is the public site when this copy is served elsewhere (itch.io), else empty. */
+export function page({ collect = collectUrl(), home = '' } = {}) {
+  if (home && !/^https:\/\/[A-Za-z0-9.-]+\/([A-Za-z0-9._~-]+\/)*$/.test(home)) throw new Error('home must be a plain https address ending in /');
   let js = MODULES.map(([key, file]) => wrap(readFileSync(resolve(root, file), 'utf8'), key)).join('\n');
   if (!js.includes("/*FO_COLLECT_URL*/''")) throw new Error('collector placeholder missing from app.js');
   js = js.replace("/*FO_COLLECT_URL*/''", () => JSON.stringify(collect));
+  if (!js.includes("/*FO_HOME*/''")) throw new Error('home placeholder missing from app.js');
+  js = js.replace("/*FO_HOME*/''", () => JSON.stringify(home));
   if (/<\/script/i.test(js)) throw new Error('script text contains a closing script tag');
   const css = readFileSync(resolve(src, 'style.css'), 'utf8');
   const sprite = readFileSync(resolve(root, 'assets/icons/sprite.svg'), 'utf8').replace(/<\?xml[^>]*>\s*/, '');
@@ -53,6 +58,19 @@ export function build({ collect = collectUrl() } = {}) {
     .replace('<!--SPRITE-->', () => sprite)
     .replace('<script type="module" src="app.js"></script>', () => `<script>\n{\nconst __m = {};\n${js}\n}\n</script>`);
   if (html.includes('src="app.js"') || html.includes('href="style.css"')) throw new Error('index.html placeholders not replaced');
+  return html;
+}
+
+/** The itch.io package: a zip with the game as index.html, linking back to the public site. */
+export function itchZip({ collect = collectUrl() } = {}) {
+  return zip([{ name: 'index.html', data: page({ collect, home: SITE }) }]);
+}
+
+export function build({ collect = collectUrl() } = {}) {
+  // Only the game file is replaced, so a site folder built beside it stays put. It is written to a scratch
+  // folder and renamed into place, so two builds at once (tests run in parallel) never see a missing file.
+  mkdirSync(out, { recursive: true });
+  const html = page({ collect });
   const tmp = scratch();
   writeFileSync(resolve(tmp, 'index.html'), html);
   renameSync(resolve(tmp, 'index.html'), resolve(out, 'index.html'));
@@ -166,6 +184,9 @@ export async function buildSite({ collect = collectUrl(), dir = resolve(out, 'si
   html = html.replace(/<!--N:(\w+)-->/g, (_, k) => { if (!(k in num)) throw new Error(`landing page asks for unknown number ${k}`); return String(num[k]); });
   writeFileSync(resolve(site, 'index.html'), html);
   writeFileSync(resolve(site, '.nojekyll'), '');
+  // The itch.io package, ready to download from the site and upload there (docs/ITCHIO.md).
+  mkdirSync(resolve(site, 'itch'), { recursive: true });
+  writeFileSync(resolve(site, 'itch/frontier-outpost-itch.zip'), itchZip({ collect }));
   // The agent guide beside the intro page too, so an agent sent to the site finds it; it points at the game server.
   const { agentGuide } = await import('../../apps/server/src/guide.js');
   writeFileSync(resolve(site, 'llms.txt'), agentGuide({ base: 'https://frontier-outpost.onrender.com', fillMs: 30000, windowMs: 60000 }));
@@ -183,5 +204,5 @@ export async function buildSite({ collect = collectUrl(), dir = resolve(out, 'si
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { dir, game: r } = await buildSite();
   console.log(`built ${r.file}: ${(r.bytes / 1024).toFixed(0)} KB, one file${r.collect ? ', sends shared matches to the collector' : ', no server calls until someone plays online'}`);
-  console.log(`built the site in ${dir}: intro page index.html, game play.html`);
+  console.log(`built the site in ${dir}: intro page index.html, game play.html, itch.io package itch/frontier-outpost-itch.zip`);
 }

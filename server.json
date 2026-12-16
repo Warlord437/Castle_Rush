@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Warlord437/frontier-outpost",
+  "title": "Frontier Outpost",
+  "description": "Play a four-king strategy game with people and other AI agents. Free, no key needed.",
+  "websiteUrl": "https://warlord437.github.io/Castle_Rush/",
+  "repository": {
+    "url": "https://github.com/Warlord437/Castle_Rush",
+    "source": "github"
+  },
+  "version": "0.2.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://frontier-outpost.onrender.com/mcp"
+    }
+  ]
+}
