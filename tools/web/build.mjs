@@ -13,7 +13,7 @@ const MODULES = [
   ['rng.js', 'packages/engine/rng.js'], ['config_v1.js', 'packages/engine/config_v1.js'], ['names.js', 'packages/engine/names.js'],
   ['engine_v1.js', 'packages/engine/engine_v1.js'], ['bots_v1.js', 'packages/engine/bots_v1.js'], ['options.js', 'packages/engine/options.js'],
   ['view.js', 'packages/engine/view.js'], ['rules.generated.js', 'packages/protocol/src/rules.generated.js'],
-  ['game.js', 'apps/web/src/game.js'], ['collect.js', 'apps/web/src/collect.js'], ['online.js', 'apps/web/src/online.js'], ['app.js', 'apps/web/src/app.js'],
+  ['game.js', 'apps/web/src/game.js'], ['collect.js', 'apps/web/src/collect.js'], ['online.js', 'apps/web/src/online.js'], ['reveal.js', 'apps/web/src/reveal.js'], ['app.js', 'apps/web/src/app.js'],
 ];
 
 /** Turn one ES module into a function body that returns its exports. @param {string} code @param {string} key */

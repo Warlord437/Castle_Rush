@@ -2,6 +2,7 @@
 import { LocalGame, RULESETS, NAMES, TRAIN_ROUNDS, TRAIN_UNLOCK } from './game.js';
 import { makeCollector, browserSend } from './collect.js';
 import { OnlineClient, OnlineGame, serverFrom, tableFrom } from './online.js';
+import { revealCards, marchFrom, clashTiles, cardText, outcomeText } from './reveal.js';
 
 // Where finished matches are sent when the player agrees. The build fills this in from FO_COLLECT_URL; empty means
 // the page sends nothing anywhere.
@@ -899,6 +900,7 @@ function endRound() {
   finishRound(v, was, before);
 }
 function finishRound(v, was, before) {
+  const g = game;
   roundShownAt = Date.now();
   shareMatch();
   const nv = view();
@@ -907,9 +909,125 @@ function finishRound(v, was, before) {
   ui = { ...fresh(), sig: 'none' };
   if (inTraining() && v.round >= training.len) { training.done = true; store.set('fo-training-done', '1'); }
   render();
-  showRecap(v, nv, was, before);
-  if (training?.done && !training.shown) $('#recapnext').textContent = 'Finish training';
-  syncTour();
+  playReveal(nv, before, () => {
+    if (game !== g) return;
+    showRecap(v, nv, was, before);
+    if (training?.done && !training.shown) $('#recapnext').textContent = 'Finish training';
+    syncTour();
+  });
+}
+
+// ---------- round reveal ----------
+// After End round, all four moves flip over at once, each claim marches to its tile, and clashes spark, before the
+// round results open. It only plays the view's own last-round lines (reveal.js). A tap or a key skips it; with
+// reduced motion, or where the page cannot animate, the results open straight away.
+/** @type {{ finish: () => void }|null} */
+let revealing = null;
+const canAnimate = () => typeof window.matchMedia === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  && typeof document.body?.animate === 'function' && typeof document.body?.getBoundingClientRect === 'function';
+const RV = { flip: 130, hold: 1050, march: 560, settle: 1650, end: 2350 };
+/** @param {any} nv @param {Map<string, string|null>} before @param {() => void} done */
+function playReveal(nv, before, done) {
+  revealing?.finish();
+  const wrap = /** @type {HTMLElement|null} */ ($('.boardwrap')), boardEl = /** @type {HTMLElement|null} */ ($('#board'));
+  if (!canAnimate() || !wrap || !boardEl) { done(); return; }
+  const cards = revealCards(nv.kings.map((k) => k.name), nv.lastRound);
+  const T = nv.board.tiles;
+  const wr = wrap.getBoundingClientRect();
+  const centre = (/** @type {string} */ t) => { const r = tileEl(t)?.getBoundingClientRect(); return r ? { x: r.left - wr.left + r.width / 2, y: r.top - wr.top + r.height / 2, w: r.width } : null; };
+  const layer = document.createElement('div');
+  layer.className = 'rv'; layer.setAttribute('aria-hidden', 'true');
+  const me = nv.you.name;
+  layer.innerHTML = `<div class="rvcards">${cards.map((c, i) => `<div class="rvcard${c.name === me ? ' me' : ''}" style="--d:${i * RV.flip}ms;--c:${SEATS[c.name]?.c ?? '#999'}">
+    <div class="rvback">${icon('lock')}</div>
+    <div class="rvface">${tok(c.name)}<b>${esc(c.name === me ? 'You' : c.name)}</b><span>${c.act ? icon(c.act) : ''}${esc(cardText(c))}</span></div></div>`).join('')}</div>
+    <button class="rvskip" type="button">Skip</button>`;
+  wrap.appendChild(layer);
+  document.body.classList.add('revealing');
+  // Tiles that changed hands keep their old colour until the march arrives.
+  const held = [...changed].map((t) => {
+    const el = tileEl(t);
+    if (!el) return null;
+    const keep = el.getAttribute('style') ?? '', was = SEATS[before.get(t) ?? ''];
+    el.classList.remove('changed'); el.classList.add('rvhold');
+    el.setAttribute('style', was ? `background:${was.t}` : '');
+    return { el, keep };
+  }).filter(Boolean);
+  const timers = [];
+  const at = (ms, f) => timers.push(setTimeout(f, ms));
+  const settle = () => {
+    for (const h of held) { if (!h) continue; h.el.setAttribute('style', h.keep); h.el.classList.remove('rvhold'); void h.el.offsetWidth; h.el.classList.add('changed'); }
+    held.length = 0;
+  };
+  let over = false;
+  const finish = () => {
+    if (over) return;
+    over = true;
+    timers.forEach(clearTimeout);
+    settle();
+    layer.remove();
+    document.body.classList.remove('revealing');
+    document.removeEventListener('keydown', onKey, true);
+    revealing = null;
+    done();
+  };
+  const onKey = (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Tab') return; e.preventDefault(); finish(); };
+  document.addEventListener('keydown', onKey, true);
+  layer.addEventListener('pointerdown', (e) => { e.preventDefault(); finish(); });
+  layer.querySelector('.rvskip')?.addEventListener('click', finish);
+  revealing = { finish };
+
+  // Act 1: the cards flip, one king after another.
+  at(20, () => layer.classList.add('flip'));
+  // Act 2: the cards step aside and each move plays out on the map.
+  at(RV.hold, () => {
+    layer.classList.add('play');
+    for (const c of cards) {
+      const seat = SEATS[c.name];
+      if (!seat || !c.act) continue;
+      if (c.act === 'claim' && c.tile) {
+        const from = marchFrom(T, before, c.name, c.tile), a = from && centre(from), b = centre(c.tile);
+        if (!a || !b) continue;
+        const piece = document.createElement('div');
+        piece.className = 'rvtok';
+        piece.style.cssText = `left:${a.x}px;top:${a.y}px;width:${b.w * 0.62}px;height:${b.w * 0.62}px;color:${seat.c}`;
+        piece.innerHTML = `<svg aria-hidden="true"><use href="#i-seat-${seat.s}"/></svg>`;
+        layer.appendChild(piece);
+        const dx = b.x - a.x, dy = b.y - a.y, back = c.outcome !== 'took';
+        piece.animate(back
+          ? [{ transform: 'translate(-50%,-50%)' }, { transform: `translate(calc(-50% + ${dx * 0.72}px),calc(-50% + ${dy * 0.72}px))`, offset: 0.7 }, { transform: 'translate(-50%,-50%)', opacity: 0 }]
+          : [{ transform: 'translate(-50%,-50%)' }, { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`, offset: 0.8 }, { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1.5)`, opacity: 0 }],
+        { duration: back ? RV.march * 1.6 : RV.march * 1.25, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+      } else if (c.act !== 'wait') {
+        // Fortify, support and court pop up on their tile; harvest and raid on the king's castle.
+        const on = c.tile ?? T.find((t) => t.terrain === 'castle' && t.owner === c.name)?.tile;
+        const b = on && centre(on);
+        if (!b) continue;
+        const pop = document.createElement('div');
+        pop.className = `rvpop ${c.act}`;
+        pop.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w * 0.7}px;height:${b.w * 0.7}px;--c:${seat.c}`;
+        pop.innerHTML = icon(c.act);
+        layer.appendChild(pop);
+      }
+    }
+  });
+  // Act 3: land changes colour, and every clash sparks and shakes the map.
+  at(RV.hold + RV.march, () => {
+    settle();
+    const clash = clashTiles(cards);
+    for (const t of clash) {
+      const b = centre(t);
+      if (!b) continue;
+      const s = document.createElement('div');
+      s.className = 'rvspark';
+      s.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w * 1.6}px;height:${b.w * 1.6}px`;
+      s.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>';
+      layer.appendChild(s);
+    }
+    if (clash.length) boardEl.animate([{ transform: 'none' }, { transform: 'translate(-4px,1px)' }, { transform: 'translate(4px,-1px)' }, { transform: 'translate(-2px,0)' }, { transform: 'none' }], { duration: 320 });
+    layer.querySelectorAll('.rvcard').forEach((el, i) => { const o = outcomeText(cards[i]); if (o) el.querySelector('.rvface span')?.insertAdjacentHTML('afterend', `<em>${esc(o)}</em>`); });
+  });
+  at(RV.end, finish);
 }
 
 /** Training is over: how it went, then keep playing this match to the end or start a new Quick match. */
