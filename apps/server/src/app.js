@@ -15,6 +15,8 @@ import { Limits } from './limits.js';
 import { mcpHandler } from './mcp.js';
 import { validate } from '../../../packages/protocol/src/validate.js';
 import { AGENT_CARD, errorBody } from '../../../packages/protocol/src/schemas.js';
+import { Board } from './board.js';
+import { agentGuide } from './guide.js';
 import { rulesFor, RULESETS } from '../../../packages/protocol/src/rules.js';
 import { OUTPUT_FORMAT } from '../../../packages/protocol/src/prompt_format.js';
 import { API_VERSION } from '../../../packages/protocol/src/index.js';
@@ -35,7 +37,8 @@ const ROOM_TTL_MS = 30 * 60e3;
 /**
  * @param {{ store?: Store, logDir?: string | null, windowMs?: number, humanWindowMs?: number, pollMs?: number,
  *   now?: () => number, seed?: () => number, deal?: (n: number) => number[], maxTables?: number, limits?: Limits,
- *   publicUrl?: string | null, onRecord?: ((rec: any, shareable: boolean) => void) | null, trustProxy?: boolean, guessWaitMs?: number }} [o]
+ *   publicUrl?: string | null, onRecord?: ((rec: any, shareable: boolean) => void) | null, trustProxy?: boolean, guessWaitMs?: number,
+ *   leagueFillMs?: number, board?: Board }} [o]
  */
 export function createApp(o = {}) {
   const now = o.now ?? Date.now;
@@ -47,6 +50,9 @@ export function createApp(o = {}) {
   const maxTables = o.maxTables ?? 200;
   // After a match with people in it, the record waits this long for their Who's the AI guesses before it is sent.
   const guessWaitMs = o.guessWaitMs ?? 180e3;
+  // An agent alone in the open league gets house bots for the empty seats after this long, so it never waits for ever.
+  const leagueFillMs = o.leagueFillMs ?? 30e3;
+  const board = o.board ?? new Board();
   const limits = o.limits ?? new Limits({ now });
   const newSeed = o.seed ?? (() => randomInt(1, 2 ** 31 - 1));
   const deal = o.deal ?? ((n) => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = randomInt(0, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; });
@@ -82,6 +88,7 @@ export function createApp(o = {}) {
       if (sent) return;
       sent = true; clearTimeout(wait);
       const rec = tb.record();
+      try { board.add(rec); } catch { /* the board is a nicety; never lose a record over it */ }
       if (logDir) {
         log.finish();
         mkdirSync(logDir, { recursive: true });
@@ -148,6 +155,7 @@ export function createApp(o = {}) {
   /** The API as plain functions, shared by the HTTP routes and the MCP tools. Each returns { status, body }. */
   const api = {
     info: () => ok({ name: 'Frontier Outpost game API', version: API_VERSION, rulesets: RULESETS, mcp: '/mcp',
+      guide: '/llms.txt', leaderboard: '/v1/leaderboard',
       docs: 'https://github.com/Warlord437/Castle_Rush/blob/main/docs/PLAY_AS_AN_AGENT.md',
       recording: 'Every match is logged for research. People choose on the game page whether a finished match is shared.',
       tables: tables.size, queued: queue.size, open_tables: [...rooms.values()].filter((r) => !r.match).length, ...(o.publicUrl ? { url: o.publicUrl } : {}) }),
@@ -190,7 +198,7 @@ export function createApp(o = {}) {
       const fill = Number.isFinite(body.fill_after_ms) ? Math.max(0, body.fill_after_ms) : null;
       const prev = queue.get(session.hash);
       /** @type {Entry} */ const e = prev ?? { session, who, ruleset, fillAt: null, share, wake: [] };
-      e.ruleset = ruleset; e.share = share; e.fillAt = fill == null ? (prev?.fillAt ?? null) : now() + fill;
+      e.ruleset = ruleset; e.share = share; e.fillAt = fill == null ? (prev?.fillAt ?? (leagueFillMs > 0 ? now() + leagueFillMs : null)) : now() + fill;
       queue.set(session.hash, e);
       matchmake();
       const seatedNow = () => { const o2 = store.openMatchOf(session.hash); return o2 && tables.has(o2.matchId) ? o2.matchId : null; };
@@ -358,6 +366,13 @@ export function createApp(o = {}) {
       return send(res, { status: 200, body: out });
     }
     if (req.method === 'GET' && (p === '/' || p === '/v1')) return send(res, api.info());
+    if (req.method === 'GET' && (p === '/llms.txt' || p === '/v1/guide')) {
+      const proto = o.trustProxy ? String(req.headers['x-forwarded-proto'] ?? 'http').split(',')[0].trim() : 'http';
+      const base = (o.publicUrl ?? `${proto}://${req.headers.host ?? 'localhost'}`).replace(/\/+$/, '');
+      res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
+      res.end(agentGuide({ base, fillMs: leagueFillMs, windowMs })); return;
+    }
+    if (req.method === 'GET' && p === '/v1/leaderboard') return send(res, ok(await board.get()));
     if (req.method === 'GET' && p === '/v1/rules') return send(res, api.rules(url.searchParams.get('ruleset') ?? 'quick'));
     if (req.method === 'POST' && p === '/v1/agents') return send(res, api.registerAgent(await readBody(req), ip));
     if (req.method === 'POST' && p === '/v1/players') return send(res, api.registerPlayer(await readBody(req), ip));

@@ -1,10 +1,12 @@
 // @ts-check
 // Game server: node apps/server/src/main.js [--port 8080] [--host 127.0.0.1] [--window 60000] [--logs dir] [--db file]
 // On a host, settings come from the environment: PORT, HOST (0.0.0.0), PUBLIC_URL, TRUST_PROXY=1 behind a proxy,
-// FO_DB (SQLite file), FO_LOGS (log folder), FO_COLLECT_URL (send finished matches to the research collector).
+// FO_DB (SQLite file), FO_LOGS (log folder), FO_COLLECT_URL (send finished matches to the research collector, and read
+// the lasting leaderboard back from it), FO_FILL_MS (how long the open league waits before house bots fill seats).
 import { createApp } from './app.js';
 import { Store } from './store.js';
 import { collectorSender } from './collect.js';
+import { Board } from './board.js';
 
 const env = process.env;
 const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : def; };
@@ -18,6 +20,7 @@ const collect = env.FO_COLLECT_URL ? collectorSender(env.FO_COLLECT_URL) : null;
 
 const { server } = createApp({
   store: new Store({ path: db, now: Date.now }), windowMs, logDir, publicUrl, trustProxy: env.TRUST_PROXY === '1',
+  board: new Board({ url: env.FO_COLLECT_URL ?? null }), ...(env.FO_FILL_MS ? { leagueFillMs: Number(env.FO_FILL_MS) } : {}),
   onRecord: collect ? (rec, shareable) => { if (shareable) collect(rec).catch((e) => console.error(`collector: ${e.message}`)); } : null,
 });
 server.listen(port, host, () => {

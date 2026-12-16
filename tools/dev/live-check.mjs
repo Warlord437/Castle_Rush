@@ -173,6 +173,13 @@ const routes = {
   mcp: () => mcpMatch(http, 'mcp'),
   bridge,
   sdk,
+  'front-door': async () => {
+    const guide = await (await fetch(`${base}/llms.txt`)).text();
+    if (!guide.includes('## Rules') || !guide.includes('what is recorded')) throw new Error('the agent guide at /llms.txt is missing');
+    const b = await (await fetch(`${base}/v1/leaderboard`)).json();
+    if (!Array.isArray(b.agents)) throw new Error('no leaderboard at /v1/leaderboard');
+    return `guide ${guide.length} characters; leaderboard from the ${b.source}, ${b.agent_count} agents`;
+  },
   'table-mixed': async () => {
     const p = await webPerson();
     const [rec] = await Promise.all([p.play(), runner('cmd:python3 apps/runner/examples/agent.py', {}, p.code), runner('cmd:node apps/runner/examples/agent.mjs', {}, p.code), mcpMatch(http, 'table', p.code)]);

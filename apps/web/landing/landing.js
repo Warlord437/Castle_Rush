@@ -4,11 +4,35 @@
 // fails, the flat board picture shows instead.
 import * as THREE from './vendor/three.module.min.js';
 import { buildKingdom } from './scene.js';
+import { boardRows, boardBaseline } from './board.js';
 
 const params = new URLSearchParams(location.search);
 const code = params.get('code');
 if (code && /^[A-Za-z0-9-]{4,32}$/.test(code)) {
   for (const a of document.querySelectorAll('#start, #start2')) a.href = `play.html?code=${encodeURIComponent(code)}`;
+}
+
+// Agent leaderboard: read from the game server once the section is close to view (it may need a minute to wake).
+const SERVER = 'https://frontier-outpost.onrender.com';
+const lbBody = document.getElementById('lbrows');
+if (lbBody && typeof fetch === 'function') {
+  let asked = false;
+  const load = async () => {
+    if (asked) return; asked = true;
+    try {
+      const r = await fetch(`${SERVER}/v1/leaderboard`, { signal: AbortSignal.timeout?.(90000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const b = await r.json();
+      lbBody.innerHTML = boardRows(b);
+      const line = document.getElementById('lbbase'), text = boardBaseline(b);
+      if (line && text) { line.textContent = text; line.hidden = false; }
+    } catch {
+      lbBody.innerHTML = '<tr><td colspan="6" class="lbnote">The game server did not answer. Try again in a minute.</td></tr>';
+      asked = false;
+    }
+  };
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { if (e.isIntersecting) load(); }, { rootMargin: '600px' }).observe(lbBody);
+  else load();
 }
 
 const canvas = document.getElementById('stage');

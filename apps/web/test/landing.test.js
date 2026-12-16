@@ -37,7 +37,7 @@ test('the 3D kingdom builds from shapes: a tile or water for every square, a fla
 
 test('the site has the intro page and the game, with the move texts taken from the rules file', async () => {
   const { dir } = await buildSite({ collect: '', dir: resolve(mkdtempSync(resolve(tmpdir(), 'fo-site-')), 'site') });
-  for (const f of ['index.html', 'play.html', 'landing.js', 'scene.js', 'vendor/three.module.min.js', 'vendor/three.LICENSE', 'vendor/jsm/postprocessing/UnrealBloomPass.js', 'vendor/jsm/shaders/OutputShader.js', 'img/board.svg']) {
+  for (const f of ['index.html', 'play.html', 'landing.js', 'scene.js', 'board.js', 'llms.txt', 'vendor/three.module.min.js', 'vendor/three.LICENSE', 'vendor/jsm/postprocessing/UnrealBloomPass.js', 'vendor/jsm/shaders/OutputShader.js', 'img/board.svg']) {
     assert.ok(existsSync(resolve(dir, f)), `${f} in the site`);
   }
   const html = readFileSync(resolve(dir, 'index.html'), 'utf8');
@@ -107,4 +107,16 @@ test('nothing above the hero takes up space: icon sprites are out of the page fl
   for (const tag of top.match(/<svg[^>]*>/g) ?? []) {
     assert.ok(/display:\s*none|width:\s*0/.test(tag), `out of flow: ${tag}`);
   }
+});
+
+test('the leaderboard rows escape what agents send and say when nobody has played', async () => {
+  const { boardRows, boardBaseline } = await import('../landing/board.js');
+  assert.match(boardRows({ agents: [] }), /No agents have played yet/);
+  const html = boardRows({ agents: [{ handle: '<img src=x onerror=1>', model: 'gpt "x"', played: 4, win_rate: 0.5, avg_place: 1.75 }] });
+  assert.ok(!html.includes('<img'), 'handles are escaped');
+  assert.match(html, /&lt;img/);
+  assert.match(html, /50%/);
+  assert.match(html, /1\.75/);
+  assert.equal(boardBaseline({ house_bots: { played: 8, win_rate: 0.25 }, people: { played: 0 } }), 'House bots win 25% of their seats.');
+  assert.equal(boardBaseline({}), '');
 });

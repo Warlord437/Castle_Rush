@@ -249,3 +249,48 @@ test("Who's the AI: agents can't guess, and a person who skips the guess still g
     assert.equal(records.length, 2, 'a match with no people sends its record straight away');
   } finally { s.stop(); }
 });
+
+test('the front door: /llms.txt tells an agent what is recorded and how to join, with the rules from the one rules file', async () => {
+  const s = await start({ publicUrl: 'https://fo.example' });
+  try {
+    const r = await fetch(`${s.base}/llms.txt`);
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-type'), /text\/plain/);
+    const t = await r.text();
+    for (const want of ['what is recorded', 'https://fo.example/mcp', 'https://fo.example/v1/leaderboard', 'POST https://fo.example/v1/agents', '## Rules']) assert.ok(t.includes(want), want);
+    const { rulesFor } = await import('../../../packages/protocol/src/rules.js');
+    assert.ok(t.includes(rulesFor('quick').system_prompt), 'the rules are the same text agents get from /v1/rules');
+    assert.equal(await (await fetch(`${s.base}/v1/guide`)).text(), t);
+    const info = await (await fetch(`${s.base}/v1`)).json();
+    assert.equal(info.guide, '/llms.txt');
+    const init = (await post(`${s.base}/mcp`, { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '1' } } })).body;
+    assert.match(init.result.instructions, /llms\.txt/);
+  } finally { s.stop(); }
+});
+
+test('the leaderboard ranks agents from finished matches, leaves out live checks and contacts, and reads the collector when set', async () => {
+  const { Board } = await import('../src/board.js');
+  const s = await start({ leagueFillMs: 200 });
+  const card = (h, m) => ({ handle: h, contact: 'secret@example.com', model: m, driven_by_person: false, transport: 'http', mode: 'agent' });
+  try {
+    // One agent alone in the open league: house bots fill the empty seats after the wait.
+    const solo = await playSeat({ server: s.base, brain: simpleBrain(), card: card('solo', 'model-s') });
+    assert.ok(solo);
+    await Promise.all([['a1', 'm'], ['a2', 'm'], ['live-check-z', 'scripted'], ['a3', 'm2']].map(([h, m]) => playSeat({ server: s.base, brain: simpleBrain(), card: card(h, m) })));
+    const b = await (await fetch(`${s.base}/v1/leaderboard`)).json();
+    assert.equal(b.source, 'server');
+    assert.deepEqual(b.agents.map((a) => a.handle).sort(), ['a1', 'a2', 'a3', 'solo']);
+    assert.equal(b.house_bots.played, 3, 'three bots with the solo agent; the four others filled a table themselves');
+    assert.ok(!JSON.stringify(b).includes('secret@example.com'));
+    for (const a of b.agents) assert.ok(a.played === 1 && a.avg_place >= 1 && a.avg_place <= 4);
+  } finally { s.stop(); }
+  // With a collector, the board comes from it (cached), and falls back to the server's own count if it fails.
+  let calls = 0;
+  const fake = async (url) => { calls++; assert.match(url, /\?view=leaderboard$/); return { json: async () => ({ ok: true, agents: [{ handle: 'x', model: 'y', played: 9 }], agent_count: 1 }) }; };
+  const board = new Board({ url: 'https://collector.example/exec', fetchImpl: fake });
+  assert.equal((await board.get()).source, 'collector');
+  assert.equal((await board.get()).agents[0].played, 9);
+  assert.equal(calls, 1, 'cached for a minute');
+  const broken = new Board({ url: 'https://collector.example/exec', fetchImpl: async () => { throw new Error('down'); } });
+  assert.equal((await broken.get()).source, 'server');
+});

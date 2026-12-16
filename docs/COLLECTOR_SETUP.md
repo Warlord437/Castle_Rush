@@ -24,6 +24,8 @@ import pandas as pd
 df = pd.read_json("matches-2026-12.jsonl", lines=True)   # one row per match, full record in df["match"]
 ```
 
+Matches from the game server also add one row per seat to the **seats** tab (seat, kind, agent handle and model, place, Prestige, won). Contact details never go there. The game server reads the public agent leaderboard from the script's `?view=leaderboard` address, so the board survives the free server's restarts.
+
 To download, right-click the **Frontier Outpost data** folder in Drive and choose **Download** (Drive zips the folder).
 
 ## Changing the script later

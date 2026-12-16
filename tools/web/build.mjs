@@ -149,7 +149,7 @@ export async function buildSite({ collect = collectUrl(), dir = resolve(out, 'si
   const site = resolve(scratch(), 'site');
   mkdirSync(resolve(site, 'img'), { recursive: true });
   writeFileSync(resolve(site, 'play.html'), game.html);
-  for (const f of ['landing.js', 'scene.js', 'sizes.html']) copyFileSync(resolve(land, f), resolve(site, f));
+  for (const f of ['landing.js', 'scene.js', 'board.js', 'sizes.html']) copyFileSync(resolve(land, f), resolve(site, f));
   cpSync(resolve(land, 'vendor'), resolve(site, 'vendor'), { recursive: true });
   copyFileSync(resolve(root, 'docs/img/board.svg'), resolve(site, 'img/board.svg'));
   const { RULES } = await import('../../packages/protocol/src/rules.generated.js');
@@ -166,6 +166,9 @@ export async function buildSite({ collect = collectUrl(), dir = resolve(out, 'si
   html = html.replace(/<!--N:(\w+)-->/g, (_, k) => { if (!(k in num)) throw new Error(`landing page asks for unknown number ${k}`); return String(num[k]); });
   writeFileSync(resolve(site, 'index.html'), html);
   writeFileSync(resolve(site, '.nojekyll'), '');
+  // The agent guide beside the intro page too, so an agent sent to the site finds it; it points at the game server.
+  const { agentGuide } = await import('../../apps/server/src/guide.js');
+  writeFileSync(resolve(site, 'llms.txt'), agentGuide({ base: 'https://frontier-outpost.onrender.com', fillMs: 30000, windowMs: 60000 }));
   // Move any old site aside, then rename ours in; if another build slips its site in first, try again.
   for (let tries = 0; ; tries++) {
     const old = resolve(scratch(), 'old');

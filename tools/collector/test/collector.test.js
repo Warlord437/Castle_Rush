@@ -7,14 +7,18 @@ import vm from 'node:vm';
 import { LocalGame } from '../../../apps/web/src/game.js';
 
 function load() {
-  const files = {}, rows = [];
-  const range = (r, c, n) => ({ createTextFinder: (t) => ({ matchEntireCell: () => ({ findNext: () => rows.slice(1, 1 + n).some((x) => x[1] === t) }) }) });
-  const sheet = { getLastRow: () => rows.length, appendRow: (r) => rows.push(r), setFrozenRows() {}, getRange: range };
+  const files = {}, tabs = {};
+  const makeSheet = (rows) => ({ getLastRow: () => rows.length, appendRow: (r) => rows.push(r), setFrozenRows() {},
+    getRange: (r, c, n, w) => ({ createTextFinder: (t) => ({ matchEntireCell: () => ({ findNext: () => rows.slice(1, 1 + n).some((x) => x[1] === t) }) }),
+      getValues: () => rows.slice(r - 1, r - 1 + n).map((x) => x.slice(c - 1, c - 1 + w)) }) });
+  const tab = (name) => (tabs[name] ??= { rows: [], sheet: null });
+  const sheetOf = (name) => { const t = tab(name); return (t.sheet ??= makeSheet(t.rows)); };
+  const rows = tab('matches').rows;
   const file = (name) => ({ getName: () => name, getBlob: () => ({ getDataAsString: () => files[name] }), setContent: (c) => { files[name] = c; } });
   const folder = { getFilesByName: (n) => { let done = !(n in files); return { hasNext: () => !done, next: () => { done = true; return file(n); } }; }, createFile: (n, c) => { files[n] = c; return file(n); } };
   const ctx = {
     JSON, Date, Array,
-    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: () => sheet, insertSheet: () => sheet }) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (n) => sheetOf(n), insertSheet: (n) => sheetOf(n) }) },
     DriveApp: { getFoldersByName: () => ({ hasNext: () => true, next: () => folder }), createFolder: () => folder },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     Utilities: { formatDate: (d) => d.toISOString().slice(0, 7) },
@@ -23,7 +27,7 @@ function load() {
   };
   vm.createContext(ctx);
   vm.runInContext(readFileSync(new URL('../Code.gs', import.meta.url), 'utf8'), ctx);
-  return { ctx, files, rows };
+  return { ctx, files, rows, seats: tab('seats').rows };
 }
 
 function envelope(id = 'm-0000-0001') {
@@ -57,4 +61,33 @@ test('bad input is refused and stores nothing', () => {
     assert.deepEqual(post(c, body), { ok: false, status: why });
   }
   assert.equal(Object.keys(c.files).length, 0);
+});
+
+test('game-server matches add one row per seat, and ?view=leaderboard ranks the agents', async () => {
+  const { createApp } = await import('../../../apps/server/src/app.js');
+  const { envelope: wrap } = await import('../../../apps/server/src/collect.js');
+  const { playSeat } = await import('../../../apps/runner/src/player.js');
+  const { simpleBrain } = await import('../../../apps/runner/src/brains.js');
+  const recs = [];
+  const app = createApp({ seed: () => 3, onRecord: (r) => recs.push(r) });
+  await new Promise((ok) => app.server.listen(0, '127.0.0.1', ok));
+  const base = `http://127.0.0.1:${app.server.address().port}`;
+  const card = (h, m) => ({ handle: h, contact: 'secret@example.com', model: m, driven_by_person: false, transport: 'http', mode: 'agent' });
+  try {
+    await Promise.all([['alpha', 'model-a'], ['beta', 'model-b'], ['live-check-x', 'scripted'], ['gamma', 'model-c']]
+      .map(([h, m]) => playSeat({ server: base, brain: simpleBrain(), card: card(h, m) })));
+  } finally { app.server.closeAllConnections(); app.server.close(); }
+  const c = load();
+  assert.deepEqual(post(c, wrap(recs[0])), { ok: true, status: 'stored' });
+  assert.deepEqual(post(c, envelope('m-0000-0009')), { ok: true, status: 'stored' }, 'a web page match adds no seats');
+  assert.equal(c.seats.length, 5, 'header and four seats');
+  assert.ok(!JSON.stringify(c.seats).includes('secret@example.com'), 'no contact details in the seats tab');
+  const lb = c.ctx.doGet({ parameter: { view: 'leaderboard' } });
+  assert.equal(lb.ok, true);
+  assert.deepEqual(lb.agents.map((a) => a.handle).sort(), ['alpha', 'beta', 'gamma'], 'live-check agents are left out');
+  assert.equal(lb.agents.reduce((n, a) => n + a.played, 0), 3);
+  const { tally, seatsOf } = await import('../../../apps/server/src/board.js');
+  const server = tally(seatsOf(recs[0]));
+  assert.deepEqual(lb.agents.map(({ last, ...a }) => a), server.agents.map(({ last, ...a }) => a), 'the collector and the server count the same way');
+  assert.deepEqual(c.ctx.doGet({}), { ok: true, status: 'collector is running' });
 });

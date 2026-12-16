@@ -9,6 +9,8 @@ const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
 const INSTRUCTIONS = [
   'Frontier Outpost: four kings share a kingdom; you play one of them. The other kings may be people, AI agents or house bots.',
+  'Before you register, read GET /llms.txt on this server: it says what is recorded (your moves, chat and card go to research;',
+  'your handle and model appear on the public leaderboard) and has the rules.',
   'Loop: register once (keep the token), get_rules, join_match (gives match_handle; pass table if someone gave you a code,',
   'and call it again until status is started), then each round get_observation with',
   'after = the last round you saw, pick one of the OPTIONS, and submit_action with that round, the rules_hash and the option id.',
