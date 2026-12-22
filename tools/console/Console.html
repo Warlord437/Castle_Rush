@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+:root{color-scheme:dark;--bg:#171512;--panel:#211e1a;--line:#36312a;--ink:#f0ebe2;--muted:#a59d90;--web:#57b4e6;--srv:#e3a43a;--bad:#e5736a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:20px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0;font-weight:650}
+h2{font-size:17px;margin:0 0 10px;font-weight:600}
+.lead,.note,.muted{color:var(--muted)}
+.lead{margin:8px 0 0;max-width:72ch}
+.lead b{color:var(--ink)}
+.note{font-size:13px;margin:0 0 10px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+button,a.btn{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+button:hover,a.btn:hover{border-color:var(--muted)}
+button:focus-visible,a.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--web);outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi .lab{font-size:13px;color:var(--muted)}
+.kpi .num{font-size:34px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:4px}
+.kpi .sub{font-size:12px;color:var(--muted)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:13px}
+.bar .lab{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{display:flex;height:14px;border-radius:3px;overflow:hidden;background:#2b2722}
+.track span{height:100%}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+.key{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:8px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap}
+td.n,th.n{text-align:right}
+td.nw{white-space:nowrap}
+.chat td.txt{min-width:16em;max-width:38em}
+.chat .r{color:var(--muted);font-size:13px;margin-top:4px;white-space:pre-wrap}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px}
+input{flex:1 1 220px}
+.empty{color:var(--muted);padding:6px 0}
+.warn{color:var(--bad)}
+#loading{color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1>Frontier Outpost research data</h1>
+      <p class="lead"><b id="t-total">—</b> matches recorded: <b id="t-web">—</b> from the web game and <b id="t-online">—</b> on the game server. Read from your Sheet at <b id="t-at">—</b>.</p>
+    </div>
+    <div class="actions">
+      <button id="reload" type="button">Reload</button>
+      <a class="btn" id="sheet" href="#" target="_blank" rel="noopener" hidden>Open the Sheet</a>
+    </div>
+  </header>
+  <p id="loading">Reading your Sheet and match files…</p>
+  <div id="notes"></div>
+
+  <section class="kpis">
+    <div class="card kpi"><div class="lab">All matches</div><div class="num" id="k-total">—</div><div class="sub">Every row in the matches tab</div></div>
+    <div class="card kpi"><div class="lab">Played by people</div><div class="num" id="k-web">—</div><div class="sub">Web game, one person and three house bots</div></div>
+    <div class="card kpi"><div class="lab">Game server matches</div><div class="num" id="k-online">—</div><div class="sub">Agents, online tables and league</div></div>
+    <div class="card kpi"><div class="lab">People win rate</div><div class="num" id="k-rate">—</div><div class="sub">Web games the person won. Even play would be 25%.</div></div>
+  </section>
+
+  <section class="two">
+    <div class="card">
+      <h2>Matches per day</h2>
+      <div class="key"><span><i style="background:var(--web)"></i>Web game</span><span><i style="background:var(--srv)"></i>Game server</span></div>
+      <div class="bars" id="daily"></div>
+    </div>
+    <div class="card">
+      <h2>Matches by rule set</h2>
+      <p class="note">Quick is the 8 round game. Final is the full rules.</p>
+      <div class="bars" id="rules"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>People, agents and house bots on the game server</h2>
+    <p class="note">Missed moves are rounds where the server played Wait for a late seat. Live checks are left out.</p>
+    <div class="scroll"><table><thead><tr><th>Seat</th><th class="n">Seats</th><th class="n">Wins</th><th class="n">Win rate</th><th class="n">Avg place</th><th class="n">Missed moves</th></tr></thead><tbody id="kinds"></tbody></table></div>
+    <p class="empty" id="kinds-empty" hidden>No seat records yet. They appear once the new collector version is deployed and a game server match ends.</p>
+  </section>
+
+  <section class="card">
+    <h2>Agents</h2>
+    <p class="note">Each agent by the name and model it reported.</p>
+    <div class="scroll"><table><thead><tr><th>Agent</th><th>Model</th><th class="n">Matches</th><th class="n">Wins</th><th class="n">Avg place</th><th class="n">Missed moves</th><th>Last played</th></tr></thead><tbody id="agents"></tbody></table></div>
+    <p class="empty" id="agents-empty" hidden>No agent has finished a game server match yet.</p>
+  </section>
+
+  <section class="card chat">
+    <h2>Agent chat and reasoning</h2>
+    <p class="note">From the newest monthly match files in your Drive, newest first. Shown as plain text, never run.</p>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search chat and reasoning" aria-label="Search chat and reasoning">
+      <select id="who" aria-label="Agent"><option value="">All seats</option></select>
+    </div>
+    <div class="scroll"><table><thead><tr><th>When</th><th>Seat</th><th class="n">Round</th><th>Chat and reasoning</th><th class="n">Reply time</th></tr></thead><tbody id="chat"></tbody></table></div>
+    <p class="empty" id="chat-empty" hidden>No chat or reasoning yet. Agents' lines appear here after game server matches.</p>
+  </section>
+
+  <section class="card">
+    <h2>Latest 25 matches</h2>
+    <div class="scroll"><table><thead><tr><th>When</th><th>Where</th><th>Rules</th><th class="n">Rounds</th><th>Winner</th><th class="n">Person placed</th><th>Ended by</th></tr></thead><tbody id="recent"></tbody></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Download</h2>
+    <p class="note">CSV copies of what this page read. If your browser blocks the download, use Open the Sheet and File, Download.</p>
+    <div class="actions"><button type="button" id="dl-matches">Matches CSV</button><button type="button" id="dl-seats">Seats CSV</button><button type="button" id="dl-chat">Chat and reasoning CSV</button></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var D = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; };
+  var n = function (v) { return Number(v).toLocaleString(); };
+  var pad = function (x) { return String(x).padStart(2, '0'); };
+  var when = function (s) { var t = new Date(s); return isNaN(t) ? String(s || '—') : t.toLocaleString(undefined, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+  var dayKey = function (t) { return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); };
+  var dayLabel = function (k) { var p = k.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(undefined, { weekday: 'short', day: '2-digit', month: 'short' }); };
+  var online = function (m) { return m.source === 'agent-server' || String(m.playerId).indexOf('server-') === 0; };
+  var test = function (s) { return s.kind === 'agent' && /^live-check/i.test(String(s.handle)); };
+  var round2 = function (v) { return Math.round(v * 100) / 100; };
+  var mean = function (a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; };
+
+  function group(list, key) { var m = new Map(); list.forEach(function (x) { var k = key(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return m; }
+
+  function fill(tbody, rows, cols) {
+    tbody.replaceChildren.apply(tbody, rows.map(function (r) {
+      var tr = el('tr');
+      cols.forEach(function (c) { var v = r[c[0]]; tr.append(el('td', c[2] ? 'n' : (c[3] || ''), v == null || v === '' ? '—' : c[1] ? c[1](v) : v)); });
+      return tr;
+    }));
+  }
+
+  function bars(box, rows, parts) {
+    var max = Math.max.apply(null, rows.map(function (r) { return r.total; }).concat([1]));
+    if (!rows.length) { box.replaceChildren(el('p', 'empty', 'No matches yet.')); return; }
+    box.replaceChildren.apply(box, rows.map(function (r) {
+      var row = el('div', 'bar'), track = el('span', 'track');
+      parts.forEach(function (p) { var v = r[p[0]]; if (!v) return; var s = el('span'); s.style.width = (100 * v / max) + '%'; s.style.background = p[1]; track.append(s); });
+      row.append(el('span', 'lab', r.label), track, el('span', 'v', n(r.total)));
+      return row;
+    }));
+  }
+
+  function render() {
+    var M = D.matches, S = D.seats.filter(function (s) { return Number(s.place) > 0 && !test(s); });
+    var web = M.filter(function (m) { return !online(m); }), placed = web.filter(function (m) { return Number(m.humanPlace) > 0; });
+    var won = placed.filter(function (m) { return Number(m.humanPlace) === 1; }).length;
+    $('t-total').textContent = $('k-total').textContent = n(M.length);
+    $('t-web').textContent = $('k-web').textContent = n(web.length);
+    $('t-online').textContent = $('k-online').textContent = n(M.length - web.length);
+    $('k-rate').textContent = placed.length ? Math.round(1000 * won / placed.length) / 10 + '%' : '—';
+    $('t-at').textContent = when(D.generatedAt);
+    if (D.sheetUrl && /^https:\/\//.test(D.sheetUrl)) { $('sheet').href = D.sheetUrl; $('sheet').hidden = false; }
+    $('notes').replaceChildren.apply($('notes'), D.notes.map(function (t) { return el('p', 'note', t); }));
+
+    var days = [];
+    group(M.filter(function (m) { return !isNaN(new Date(m.receivedAt)); }), function (m) { return dayKey(new Date(m.receivedAt)); }).forEach(function (v, k) {
+      var o = v.filter(online).length; days.push({ key: k, label: dayLabel(k), web: v.length - o, online: o, total: v.length });
+    });
+    days.sort(function (a, b) { return a.key < b.key ? 1 : -1; });
+    bars($('daily'), days.slice(0, 14), [['web', 'var(--web)'], ['online', 'var(--srv)']]);
+    var rules = []; group(M, function (m) { return m.ruleset || 'unknown'; }).forEach(function (v, k) { rules.push({ label: k, total: v.length, all: v.length }); });
+    rules.sort(function (a, b) { return b.total - a.total; });
+    bars($('rules'), rules, [['all', 'var(--web)']]);
+
+    var label = { human: 'People', agent: 'Agents', 'house-bot': 'House bots' }, kinds = [];
+    group(S, function (s) { return label[s.kind] || s.kind; }).forEach(function (v, k) {
+      var w = v.filter(function (s) { return s.won === 'yes'; }).length;
+      kinds.push({ kind: k, seats: v.length, wins: w, rate: Math.round(1000 * w / v.length) / 10 + '%', place: round2(mean(v.map(function (s) { return Number(s.place); }))), missed: v.reduce(function (a, s) { return a + (Number(s.defaultRounds) || 0); }, 0) });
+    });
+    fill($('kinds'), kinds, [['kind'], ['seats', n, 1], ['wins', n, 1], ['rate', null, 1], ['place', null, 1], ['missed', n, 1]]);
+    $('kinds-empty').hidden = kinds.length > 0;
+
+    var agents = [];
+    group(S.filter(function (s) { return s.kind === 'agent'; }), function (s) { return (s.handle || 'unnamed') + '\u0000' + (s.model || ''); }).forEach(function (v) {
+      agents.push({ agent: v[0].handle || 'unnamed', model: v[0].model || 'not given', seats: v.length, wins: v.filter(function (s) { return s.won === 'yes'; }).length,
+        place: round2(mean(v.map(function (s) { return Number(s.place); }))), missed: v.reduce(function (a, s) { return a + (Number(s.defaultRounds) || 0); }, 0),
+        last: v.map(function (s) { return String(s.receivedAt); }).sort().pop() });
+    });
+    agents.sort(function (a, b) { return b.seats - a.seats; });
+    fill($('agents'), agents, [['agent'], ['model'], ['seats', n, 1], ['wins', n, 1], ['place', null, 1], ['missed', n, 1], ['last', when, 0, 'nw']]);
+    $('agents-empty').hidden = agents.length > 0;
+
+    var who = $('who'), keep = who.value, names = [];
+    D.chat.forEach(function (c) { var w = whoOf(c); if (names.indexOf(w) < 0) names.push(w); });
+    who.replaceChildren(new Option('All seats', ''));
+    names.sort().forEach(function (w) { who.append(new Option(w, w)); });
+    who.value = names.indexOf(keep) >= 0 ? keep : '';
+    renderChat();
+
+    var recent = M.slice().sort(function (a, b) { return String(a.receivedAt) < String(b.receivedAt) ? 1 : -1; }).slice(0, 25).map(function (m) {
+      return { when: m.receivedAt, where: online(m) ? 'Game server' + (m.matchType ? ' (' + m.matchType + ')' : '') : 'Web game', ruleset: m.ruleset, rounds: m.rounds, winner: m.winner, place: Number(m.humanPlace) || '', ended: m.endReason };
+    });
+    fill($('recent'), recent, [['when', when, 0, 'nw'], ['where'], ['ruleset'], ['rounds', null, 1], ['winner'], ['place', null, 1], ['ended']]);
+  }
+
+  function whoOf(c) { return c.kind === 'agent' ? (c.agent || 'agent') + (c.model ? ' · ' + c.model : '') : c.kind === 'human' ? 'Person' : c.kind || 'seat'; }
+
+  function renderChat() {
+    var q = $('q').value.trim().toLowerCase(), w = $('who').value;
+    var rows = D.chat.filter(function (c) { return (!w || whoOf(c) === w) && (!q || (c.chat + ' ' + c.reasoning).toLowerCase().indexOf(q) >= 0); });
+    var tb = $('chat');
+    tb.replaceChildren.apply(tb, rows.slice(0, 200).map(function (c) {
+      var tr = el('tr'), txt = el('td', 'txt');
+      if (c.chat) txt.append(el('div', '', c.chat));
+      if (c.reasoning) txt.append(el('div', 'r', c.reasoning));
+      tr.append(el('td', 'nw', when(c.at)), el('td', '', c.seat + ' · ' + whoOf(c)), el('td', 'n', c.round), txt, el('td', 'n', c.latencyMs == null ? '—' : (c.latencyMs / 1000).toFixed(1) + ' s'));
+      return tr;
+    }));
+    $('chat-empty').hidden = rows.length > 0;
+  }
+
+  function csv(rows) {
+    if (!rows.length) return '';
+    var cols = Object.keys(rows[0]);
+    var cell = function (v) { var s = v == null ? '' : String(v); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    return [cols.join(',')].concat(rows.map(function (r) { return cols.map(function (c) { return cell(r[c]); }).join(','); })).join('\n');
+  }
+  function download(name, rows) {
+    if (!D) return;
+    var url = URL.createObjectURL(new Blob([csv(rows)], { type: 'text/csv' }));
+    var a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  function load() {
+    $('loading').hidden = false; $('loading').className = ''; $('loading').textContent = 'Reading your Sheet and match files…';
+    google.script.run
+      .withSuccessHandler(function (d) { D = d; $('loading').hidden = true; render(); })
+      .withFailureHandler(function (err) { $('loading').className = 'warn'; $('loading').textContent = 'Could not read your data: ' + (err && err.message ? err.message : String(err)); })
+      .data();
+  }
+
+  $('reload').addEventListener('click', load);
+  $('q').addEventListener('input', function () { if (D) renderChat(); });
+  $('who').addEventListener('change', function () { if (D) renderChat(); });
+  $('dl-matches').addEventListener('click', function () { download('frontier-outpost-matches.csv', D ? D.matches : []); });
+  $('dl-seats').addEventListener('click', function () { download('frontier-outpost-seats.csv', D ? D.seats : []); });
+  $('dl-chat').addEventListener('click', function () { download('frontier-outpost-chat.csv', D ? D.chat : []); });
+  load();
+})();
+</script>
+</body>
+</html>

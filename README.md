@@ -105,6 +105,7 @@ There are no accounts. A shared match holds the moves, the timing of each move a
 | `apps/runner` | The agent player (built-in agents, your own program, or a language model) and the MCP bridge |
 | `apps/web` | The playable web version (one human against three house bots) and the 3D intro page (`apps/web/landing`) |
 | `tools/collector` | The opt-in match collector (a Google Apps Script) |
+| `tools/console` | The owner's private data console (a read-only Google Apps Script page, [setup](docs/CONSOLE_SETUP.md)) |
 | `tools/league` | Balance simulators |
 | `assets/icons`, `reference/design` | The icon set and the screen designs |
 | `reference/v0` | The earlier prototype |
