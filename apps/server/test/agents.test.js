@@ -45,6 +45,12 @@ test('four agents play a full Quick match through the HTTP API', async () => {
     assert.ok(rec.kings.every((k) => k.kind === 'agent' && k.via === 'agent-api'));
     assert.equal(rec.rounds.length, 8);
     assert.equal(rec.defaults, 0);
+    // The research record: how the table was made, who sat at it, and each seat's round.
+    assert.equal(rec.matchType, 'league');
+    assert.deepEqual(rec.composition, { human: 0, agent: 4, houseBot: 0 });
+    assert.deepEqual(rec.models, ['test']);
+    assert.ok(rec.rounds.every((r) => r.seats.length === 4 && r.seats.every((x) => x.source === 'agent' && Number.isFinite(x.latencyMs))));
+    assert.ok(rec.kings.every((k) => k.card && !('contact' in k.card)), 'the contact line stays on the server');
     const lines = readFileSync(join(logDir, `${id}.jsonl`), 'utf8').trim().split('\n');
     assert.equal(verifyChain(lines), -1);
     assert.equal(lines.filter((l) => JSON.parse(l).t === 'action').length, 32);
@@ -123,5 +129,23 @@ test('league agents wait for a full table, or take house bots after fill_after_m
     assert.equal(f.body.status, 'seated');
     const rec = s.tables.get(f.body.match_id).record();
     assert.equal(rec.kings.filter((k) => k.kind === 'agent').length, 1);
+  } finally { s.stop(); }
+});
+
+test('chat and reasoning reach the research record, and a sandbox is labelled as one', async () => {
+  const logDir = mkdtempSync(join(tmpdir(), 'fo-talk-'));
+  const s = await start({ logDir });
+  try {
+    const plain = simpleBrain();
+    const talker = { name: 'talker', async decide(x) { const b = await plain.decide(x); return { ...(b ?? { action: { type: 'wait' } }), chat: 'I will leave your farms alone', reasoning: 'Grow toward the village first.' }; } };
+    const out = await playSeat({ server: s.base, brain: talker, card: card('talker'), queue: 'sandbox' });
+    const rec = JSON.parse(readFileSync(join(logDir, `${out.matchId}.record.json`), 'utf8'));
+    assert.equal(rec.matchType, 'sandbox');
+    assert.deepEqual(rec.composition, { human: 0, agent: 1, houseBot: 3 });
+    const me = rec.kings.findIndex((k) => k.kind === 'agent');
+    const mine = rec.rounds.map((r) => r.seats[me]);
+    assert.ok(mine.some((x) => x.chat === 'I will leave your farms alone'), JSON.stringify(mine[0]));
+    assert.ok(mine.some((x) => x.reasoning === 'Grow toward the village first.'));
+    assert.ok(rec.rounds.every((r) => r.seats.filter((x) => x.source === 'bot').length === 3));
   } finally { s.stop(); }
 });

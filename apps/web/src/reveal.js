@@ -19,7 +19,7 @@ export function revealCards(names, lines) {
   /** @type {[RegExp, (m: RegExpMatchArray) => object][]} */
   const forms = [
     [new RegExp(`^${K} took ${T}(?: from (\\S+(?: lord)?))?:`), (m) => ({ act: 'claim', tile: m[2], target: m[3] ?? null, outcome: 'took' })],
-    [new RegExp(`^${K} claimed ${T}(?: from (\\S+(?: lord)?))?: .*, held`), (m) => ({ act: 'claim', tile: m[2], target: m[3] ?? null, outcome: 'held' })],
+    [new RegExp(`^${K} claimed ${T}(?: from (\\S+(?: lord)?))?: .*, (?:held|the attack failed)`), (m) => ({ act: 'claim', tile: m[2], target: m[3] ?? null, outcome: 'held' })],
     [new RegExp(`^${K} claimed ${T}: .*tied with a rival`), (m) => ({ act: 'claim', tile: m[2], outcome: 'tied' })],
     [new RegExp(`^${K} fortified ${T}`), (m) => ({ act: 'fortify', tile: m[2] })],
     [new RegExp(`^${K} supported (\\S+) on ${T}`), (m) => ({ act: 'support', target: m[2], tile: m[3] })],
@@ -81,5 +81,5 @@ export function cardText(c) {
 
 /** The result word under a card once the round settles. @param {ReturnType<typeof revealCards>[number]} c */
 export function outcomeText(c) {
-  return { took: 'Taken', held: 'Held off', tied: 'Tie, nobody took it', failed: 'Failed' }[c.outcome ?? ''] ?? '';
+  return { took: 'Taken', held: 'Attack failed', tied: 'Tie, nobody took it', failed: 'Failed' }[c.outcome ?? ''] ?? '';
 }

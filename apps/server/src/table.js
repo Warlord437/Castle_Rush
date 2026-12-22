@@ -27,9 +27,12 @@ const CONTACT = /https?:\/\/|www\.|\b[\w.+-]+@[\w-]+\.[\w.]+|\+?\d[\d\s().-]{7,}
 export class Table {
   /**
    * @param {{ id: string, ruleset: string, seed: number, seats: SeatSpec[], windowMs: number, log: any,
-   *   now: () => number, onEnd?: (t: Table) => void, onGuess?: (t: Table) => void, setTimer?: typeof setTimeout, clearTimer?: typeof clearTimeout }} o
+   *   now: () => number, onEnd?: (t: Table) => void, onGuess?: (t: Table) => void, setTimer?: typeof setTimeout, clearTimer?: typeof clearTimeout,
+   *   matchType?: string }} o
    */
-  constructor({ id, ruleset, seed, seats, windowMs, log, now, onEnd = () => {}, onGuess = () => {}, setTimer = setTimeout, clearTimer = clearTimeout }) {
+  constructor({ id, ruleset, seed, seats, windowMs, log, now, onEnd = () => {}, onGuess = () => {}, setTimer = setTimeout, clearTimer = clearTimeout, matchType = 'table' }) {
+    /** How the table was made, for the research record: league (open queue), sandbox (one seat and house bots) or table (a code). */
+    this.matchType = matchType;
     /** Who's the AI: each person's guess about the other three kings, by seat. */
     this.guesses = new Map();
     this.onGuess = onGuess;
@@ -42,7 +45,7 @@ export class Table {
     this.state = beginRound(createMatch({ config: this.config, seed }));
     this.mems = seats.map(() => ({}));
     this.rngs = seats.map((_, i) => new Rng((seed * 131 + i * 7 + 1) >>> 0));
-    /** @type {{ round: number, revealed: any[], events: any[] }[]} */ this.rounds = [];
+    /** @type {{ round: number, revealed: any[], events: any[], seats?: any[] }[]} */ this.rounds = [];
     this.revealed = [];
     /** @type {(any | null)[]} */ this.pending = seats.map(() => null);
     this.notes = seats.map(() => '');
@@ -125,7 +128,7 @@ export class Table {
       this.log.write({ t: 'reject', round: this.round, seat: i, error: r.body.error, latency_ms: latency });
       return { status: r.status, body: r.body };
     }
-    this.pending[i] = r;
+    this.pending[i] = { ...r, latencyMs: latency };
     this.log.write({ t: 'action', round: this.round, seat: i, option: r.log.option, tile: r.log.tile, sentence: r.sentence,
       chat: r.log.chat, notes: r.log.notes, reasoning: r.log.reasoning, shown: r.log.shown, latency_ms: latency });
     if (this.live().every((k) => this.pending[k])) queueMicrotask(() => this.resolve('all_acted'));
@@ -152,7 +155,19 @@ export class Table {
     });
     const res = step(s, acts);
     this.revealed = res.effective;
-    this.rounds.push({ round: r, revealed: res.effective, events: res.events });
+    // For the study, each seat's round: who decided (agent, default, fallback, bot), how fast, and what it said.
+    // Chat and reasoning live only on the server's own log otherwise, which a free host wipes on restart.
+    const seatsOut = this.seats.map((_, i) => {
+      const p = this.pending[i], out = /** @type {any} */ ({ source: sources[i] });
+      if (p && sources[i] === 'agent') {
+        out.latencyMs = p.latencyMs;
+        if (p.log.chat) out.chat = p.log.chat;
+        if (typeof p.log.reasoning === 'string' && p.log.reasoning) out.reasoning = p.log.reasoning.slice(0, 500);
+        if (p.log.shown) out.signal = p.log.shown;
+      }
+      return out;
+    });
+    this.rounds.push({ round: r, revealed: res.effective, events: res.events, seats: seatsOut });
     // Chat and pings are shown to everyone next round; notes go back only to their writer.
     this.signals = [];
     this.pending.forEach((p, i) => {
@@ -222,9 +237,15 @@ export class Table {
 
   /** The whole match in the same record format the web page shares, with every seat labelled by how it joined. */
   record() {
+    const kinds = this.seats.map((st) => st.kind);
+    const models = [...new Set(this.seats.filter((st) => st.kind === 'agent').map((st) => String(st.card?.model ?? '')).filter(Boolean))];
     return {
       format: 'frontier-outpost-match/v1', source: 'agent-server', match: this.id, ruleset: this.ruleset, seed: this.seed, rulesHash: this.rulesHash,
-      kings: this.seats.map((_, i) => ({ ...this.label(i), takenOver: this.fallback[i] })),
+      promptVersion: this.rules.prompt_version ?? null, matchType: this.matchType,
+      composition: { human: kinds.filter((k) => k === 'human').length, agent: kinds.filter((k) => k === 'agent').length, houseBot: kinds.filter((k) => k === 'house-bot').length },
+      models,
+      // The agent card's contact line stays on the server: the research record never carries it.
+      kings: this.seats.map((_, i) => { const l = /** @type {any} */ (this.label(i)); if (l.card) { const { contact, ...card } = l.card; void contact; l.card = card; } return { ...l, takenOver: this.fallback[i] }; }),
       rounds: this.rounds, over: this.over, result: this.over ? this.result() : null, defaults: this.defaults,
       guesses: [...this.guesses.values()],
     };

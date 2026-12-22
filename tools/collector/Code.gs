@@ -8,11 +8,12 @@
 
 var FOLDER_NAME = 'Frontier Outpost data';
 var SHEET_NAME = 'matches';
-var MAX_BYTES = 200000;
+var MAX_BYTES = 500000;
 var SEATS_NAME = 'seats';
-var SEAT_HEADERS = ['receivedAt', 'matchId', 'ruleset', 'seat', 'kind', 'handle', 'model', 'transport', 'place', 'prestige', 'won'];
+var SEAT_HEADERS = ['receivedAt', 'matchId', 'ruleset', 'seat', 'kind', 'handle', 'model', 'transport', 'place', 'prestige', 'won', 'matchType', 'drivenByPerson', 'defaultRounds'];
 var TEST_HANDLE = /^live-check/i;
-var HEADERS = ['receivedAt', 'matchId', 'playerId', 'ruleset', 'seed', 'rounds', 'humanSeat', 'humanPlace', 'winner', 'endReason', 'verified', 'participantCode', 'file'];
+var HEADERS = ['receivedAt', 'matchId', 'playerId', 'ruleset', 'seed', 'rounds', 'humanSeat', 'humanPlace', 'winner', 'endReason', 'verified', 'participantCode', 'file',
+  'source', 'matchType', 'people', 'agents', 'houseBots', 'coachedRounds'];
 
 function doPost(e) {
   var body = (e && e.postData && e.postData.contents) || '';
@@ -54,9 +55,27 @@ function seatRows_(env, now) {
     out.push([now.toISOString(), env.matchId, m.ruleset, k.name, k.kind,
       agent ? String(card.handle || String(k.player || '').replace(/^agent:/, '')).slice(0, 40) : '',
       agent ? String(card.model || '').slice(0, 80) : '', agent ? String(card.transport || '') : '',
-      row ? row.place : '', row ? row.prestige : '', row && !res.lord_won && row.place === 1 ? 'yes' : 'no']);
+      row ? row.place : '', row ? row.prestige : '', row && !res.lord_won && row.place === 1 ? 'yes' : 'no',
+      m.matchType || '', agent ? (card.driven_by_person === true ? 'yes' : card.driven_by_person === false ? 'no' : '') : '', defaults_(m, i)]);
   }
   return out;
+}
+
+/** How many rounds a seat's move was filled in for it (it sent none in time, or the server took the seat over). */
+function defaults_(m, seat) {
+  var n = 0;
+  for (var r = 0; r < m.rounds.length; r++) {
+    var s = (m.rounds[r].seats || [])[seat];
+    if (s && (s.source === 'default' || s.source === 'fallback')) n++;
+  }
+  return n;
+}
+
+/** How many rounds the person played the move the guide suggested (web page matches). */
+function coached_(m) {
+  var n = 0;
+  for (var r = 0; r < m.rounds.length; r++) if (m.rounds[r].coached === true) n++;
+  return n;
 }
 
 /** The agent leaderboard from the seats tab, with people and house bots as baselines. */
@@ -97,7 +116,7 @@ function done_(t) {
 function seatsSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName(SEATS_NAME) || ss.insertSheet(SEATS_NAME);
-  if (sh.getLastRow() === 0) { sh.appendRow(SEAT_HEADERS); sh.setFrozenRows(1); }
+  if (sh.getLastRow() === 0) { sh.appendRow(SEAT_HEADERS); sh.setFrozenRows(1); } else headers_(sh, SEAT_HEADERS);
   return sh;
 }
 
@@ -134,13 +153,26 @@ function row_(env, now, fileName) {
   for (var j = 0; j < rows.length; j++) if (rows[j].you) mine = rows[j];
   return [now.toISOString(), env.matchId, env.playerId, m.ruleset, m.seed, m.rounds.length,
     human ? human.name : '', mine ? mine.place : '', res.winner || '', res.reason || '',
-    human && human.verified ? 'yes' : 'no', (human && human.participantCode) || '', fileName];
+    human && human.verified ? 'yes' : 'no', (human && human.participantCode) || '', fileName,
+    m.source || 'web-page', m.matchType || '', count_(m, 'human'), count_(m, 'agent'), count_(m, 'house-bot'), coached_(m)];
+}
+
+function count_(m, kind) {
+  var n = 0;
+  for (var i = 0; i < m.kings.length; i++) if (m.kings[i].kind === kind || (kind === 'human' && m.kings[i].player === 'human')) n++;
+  return n;
+}
+
+/** Older sheets were made with fewer columns: name any new ones in the header row. */
+function headers_(sh, names) {
+  var have = sh.getLastColumn();
+  if (have < names.length) sh.getRange(1, have + 1, 1, names.length - have).setValues([names.slice(have)]);
 }
 
 function sheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
-  if (sh.getLastRow() === 0) { sh.appendRow(HEADERS); sh.setFrozenRows(1); }
+  if (sh.getLastRow() === 0) { sh.appendRow(HEADERS); sh.setFrozenRows(1); } else headers_(sh, HEADERS);
   return sh;
 }
 

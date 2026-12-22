@@ -121,6 +121,13 @@ export function buildView(s, me, ctx = {}) {
   };
 }
 
+/** How a match was won, in plain words (the engine's tie-break level names). */
+const WIN_BY = {
+  vp: 'on Prestige', throne: 'on the tie-break: more rounds on the Throne', tiles: 'on the tie-break: more land',
+  resources: 'on the tie-break: more Grain and Gold', coin: 'on the tie-break: a draw by lot', initiative: 'on the tie-break token',
+  chaos: 'after the chaos round', coronation: 'by coronation',
+};
+
 /** The same sentences the human feed shows, for the last resolved round. */
 function feed(events, revealed, me, who) {
   const ev = visibleEvents(events ?? [], me);
@@ -132,9 +139,9 @@ function feed(events, revealed, me, who) {
     const a = e.actor != null ? who(e.actor) : 'someone';
     switch (e.type) {
       case 'claim': out.push(`${a} took ${label(e.tile)}${e.target >= 0 ? ` from ${who(e.target)}` : ''}: ${e.attack} vs ${e.defence}${sup(e.actor, e.tile)}`); told.add(e.actor); break;
-      case 'claim_failed': out.push(`${a} claimed ${label(e.tile)}${e.target >= 0 ? ` from ${who(e.target)}` : ''}: ${e.attack} vs ${e.defence}, held${sup(e.actor, e.tile)}`); told.add(e.actor); break;
+      case 'claim_failed': out.push(`${a} claimed ${label(e.tile)}${e.target >= 0 ? ` from ${who(e.target)}` : ''}: ${e.attack} vs ${e.defence}, the attack failed${sup(e.actor, e.tile)}`); told.add(e.actor); break;
       case 'standoff': out.push(`${a} claimed ${label(e.tile)}: ${e.attack}, tied with a rival, nobody took it`); told.add(e.actor); break;
-      case 'initiative_tiebreak': out.push(`Initiative: ${a} contested ${label(e.tile)} alone (token with ${who(e.holder)})`); break;
+      case 'initiative_tiebreak': out.push(`Tie on ${label(e.tile)}: ${a} won the tie-break, because the tie-break token sat closest to ${a} (it was with ${who(e.holder)})`); break;
       case 'fortify': out.push(`${a} fortified ${label(e.tile)}`); told.add(e.actor); break;
       case 'raid': out.push(`${a} raided ${who(e.target)}: took ${e.grain} Grain${e.gold ? ` and ${e.gold} Gold` : ''}`); told.add(e.actor); break;
       case 'raid_failed': out.push(`${a} raided ${who(e.target)}: failed (${e.reason})`); told.add(e.actor); break;
@@ -154,7 +161,7 @@ function feed(events, revealed, me, who) {
       case 'waylaid_skip': out.push('You were waylaid and lost your action'); break;
       case 'fizzled': out.push(`Your move was invalid (${e.reason}) and became a wait`); break;
       case 'chaos_round_next': out.push(`Tied: ${e.tied.map(who).join(', ')} play a chaos round`); break;
-      case 'match_end': out.push(`${a} wins (${e.level})`); break;
+      case 'match_end': out.push(`${a} wins ${WIN_BY[e.level] ?? `on the tie-break (${e.level})`}`); break;
       case 'lord_wins': out.push(`The foreign lord wins (${e.how})`); break;
       default: break;
     }

@@ -56,7 +56,8 @@ export class LocalGame {
   /**
    * Resolve the round with your action. Bots decide from the same observation they would get anywhere.
    * @param {any} action engine action: { act, tile?, king?, ... , signal?, accept?, wedding? }
-   * @param {{ thinkMs?: number }} [meta] how long the person took to lock in, measured by the page
+   * @param {{ thinkMs?: number, coached?: boolean }} [meta] how long the person took to lock in, measured by the page,
+   *   and, when the guide suggested a move, whether the person played it
    */
   play(action, meta = {}) {
     if (this.over) return null;
@@ -65,7 +66,8 @@ export class LocalGame {
     const res = step(s, acts);
     this.revealed = res.effective;
     const t = Number(meta.thinkMs);
-    this.log.push({ round: s.round, revealed: res.effective, events: res.events, ...(Number.isFinite(t) && t >= 0 ? { humanThinkMs: Math.min(Math.round(t), 86400000) } : {}) });
+    this.log.push({ round: s.round, revealed: res.effective, events: res.events, ...(Number.isFinite(t) && t >= 0 ? { humanThinkMs: Math.min(Math.round(t), 86400000) } : {}),
+      ...(typeof meta.coached === 'boolean' ? { coached: meta.coached } : {}) });
     this.state = res.state.over ? res.state : beginRound(res.state);
     return res;
   }
@@ -88,6 +90,8 @@ export class LocalGame {
   record() {
     return {
       format: 'frontier-outpost-match/v1', ruleset: this.ruleset, seed: this.seed, rulesHash: this.view().rulesHash,
+      // Same labels as the game server's record: a match on this page is one person and three house bots.
+      matchType: 'local', composition: { human: 1, agent: 0, houseBot: 3 },
       // Each seat is labelled by how it joined, never by what it says about itself: the web page gives a human seat,
       // the engine runs the house bots, and (with the agent server) the agent API gives an agent seat.
       kings: NAMES.slice(0, 4).map((name, i) => (i === this.me

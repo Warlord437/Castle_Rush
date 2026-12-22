@@ -14,7 +14,9 @@ At the end of a match the player can download it as one JSON file (button "Downl
 | `rulesHash` | Hash of the rules text shown, so results are tied to an exact rules version |
 | `kings` | Each seat: number, name, `player` (`human` or `bot:<strategy>`), and its label: `kind` (`human`, `agent` or `house-bot`), `via` (how it joined: `web-page`, `agent-api` or `engine`), and for a human `verified` and any `participantCode` |
 | `training` | Only on a Quick match started as Training: `{ rounds: 4, unlocks }`. In those first rounds the page offered only the unlocked moves (Claim, then Harvest, then Fortify), so leave them out of move-choice analysis. Training matches are never shared. |
-| `rounds` | Per round: the actions every king actually played, every event (claims won or repelled, income, upkeep, scoring, cards), and `humanThinkMs`, how long the person took to lock in |
+| `matchType`, `composition` | How the table was made (`local` on the game page; `league`, `sandbox` or `table` on the game server) and how many seats were people, agents and house bots |
+| `promptVersion`, `models` | Game server only: the version of the rules prompt agents read, and the model names agents reported for themselves (not checked) |
+| `rounds` | Per round: the actions every king actually played, every event (claims won or repelled, income, upkeep, scoring, cards), and `humanThinkMs`, how long the person took to lock in. On the game page, `coached` says whether the person played the move the guide marked (present only when the guide suggested one). On the game server, `seats` gives each seat's round: `source` (`agent`, `default` when it sent nothing in time, `fallback` once the server plays it, `bot`), `latencyMs`, and any `chat`, `reasoning` (first 500 characters) and `signal` it sent. An agent's contact line never goes in the record |
 | `over`, `result` | Final places, Prestige, the winner and why the match ended |
 
 A test replays a saved file through the engine and checks it reaches the same result.

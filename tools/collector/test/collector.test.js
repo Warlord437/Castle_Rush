@@ -8,8 +8,8 @@ import { LocalGame } from '../../../apps/web/src/game.js';
 
 function load() {
   const files = {}, tabs = {};
-  const makeSheet = (rows) => ({ getLastRow: () => rows.length, appendRow: (r) => rows.push(r), setFrozenRows() {},
-    getRange: (r, c, n, w) => ({ createTextFinder: (t) => ({ matchEntireCell: () => ({ findNext: () => rows.slice(1, 1 + n).some((x) => x[1] === t) }) }),
+  const makeSheet = (rows) => ({ getLastRow: () => rows.length, getLastColumn: () => (rows[0] ?? []).length, appendRow: (r) => rows.push(r), setFrozenRows() {},
+    getRange: (r, c, n, w) => ({ setValues: (v) => { v.forEach((line, k) => { const row = rows[r - 1 + k]; line.forEach((x, j) => { row[c - 1 + j] = x; }); }); }, createTextFinder: (t) => ({ matchEntireCell: () => ({ findNext: () => rows.slice(1, 1 + n).some((x) => x[1] === t) }) }),
       getValues: () => rows.slice(r - 1, r - 1 + n).map((x) => x.slice(c - 1, c - 1 + w)) }) });
   const tab = (name) => (tabs[name] ??= { rows: [], sheet: null });
   const sheetOf = (name) => { const t = tab(name); return (t.sheet ??= makeSheet(t.rows)); };
@@ -51,13 +51,23 @@ test('a match is stored once: one JSON line and one sheet row', () => {
   assert.equal(c.rows.length, 3, 'header and two rows');
   assert.equal(c.rows[1][3], 'quick');
   assert.equal(c.rows[1][10], 'no');
+  const col = (name) => c.rows[1][c.rows[0].indexOf(name)];
+  assert.deepEqual([col('source'), col('matchType'), col('people'), col('agents'), col('houseBots')], ['web-page', 'local', 1, 0, 3]);
+});
+
+test('an older sheet gets the new columns named in its header row', () => {
+  const c = load();
+  c.rows.push(['receivedAt', 'matchId', 'playerId', 'ruleset', 'seed', 'rounds', 'humanSeat', 'humanPlace', 'winner', 'endReason', 'verified', 'participantCode', 'file']);
+  assert.deepEqual(post(c, envelope()), { ok: true, status: 'stored' });
+  assert.equal(c.rows[0].length, c.rows[1].length, 'every value has a column name');
+  assert.ok(c.rows[0].includes('matchType') && c.rows[0].includes('coachedRounds'));
 });
 
 test('bad input is refused and stores nothing', () => {
   const c = load();
   const e = envelope();
   for (const [body, why] of [['not json', 'bad_json'], [{ ...e, format: 'x' }, 'bad_format'], [{ ...e, matchId: 'a b' }, 'bad_ids'], [{ ...e, consent: false }, 'no_consent'],
-    [{ ...e, match: { ...e.match, kings: [] } }, 'bad_match'], ['x'.repeat(200001), 'too_big']]) {
+    [{ ...e, match: { ...e.match, kings: [] } }, 'bad_match'], ['x'.repeat(500001), 'too_big']]) {
     assert.deepEqual(post(c, body), { ok: false, status: why });
   }
   assert.equal(Object.keys(c.files).length, 0);
@@ -82,6 +92,10 @@ test('game-server matches add one row per seat, and ?view=leaderboard ranks the 
   assert.deepEqual(post(c, envelope('m-0000-0009')), { ok: true, status: 'stored' }, 'a web page match adds no seats');
   assert.equal(c.seats.length, 5, 'header and four seats');
   assert.ok(!JSON.stringify(c.seats).includes('secret@example.com'), 'no contact details in the seats tab');
+  assert.ok(!JSON.stringify(Object.values(c.files)).includes('secret@example.com'), 'no contact details in the Drive file either');
+  const head = c.seats[0], agentRow = c.seats.find((r) => r[4] === 'agent');
+  assert.equal(agentRow[head.indexOf('matchType')], 'league');
+  assert.equal(agentRow[head.indexOf('drivenByPerson')], 'no');
   const lb = c.ctx.doGet({ parameter: { view: 'leaderboard' } });
   assert.equal(lb.ok, true);
   assert.deepEqual(lb.agents.map((a) => a.handle).sort(), ['alpha', 'beta', 'gamma'], 'live-check agents are left out');

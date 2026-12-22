@@ -215,6 +215,7 @@ let guided = true;
 let ui = fresh();
 let rounds = []; // [{ round, lines }] for the match log
 let changed = new Set();
+let gains = ''; // Quick: your last round in one line, shown on your reveal card and atop the Last round panel
 let focusTile = 40;
 
 function fresh() {
@@ -266,8 +267,19 @@ function openStart() {
   shareShown(cur);
   /** @type {HTMLInputElement} */ ($('#share')).checked = collector.enabled && store.get('fo-share') === '1';
   const invited = tableFrom(globalThis.location?.search ?? '');
+  // Online play sits behind its own link, so the start sheet is one choice and one button.
+  showOnline(!!invited);
   if (invited && !game) { /** @type {HTMLInputElement} */ ($('#joincode')).value = invited; say('#onlinemsg', `You were invited to table ${invited}. Press Join.`); }
   openDlg('#start');
+}
+/** @param {boolean} on */
+function showOnline(on) {
+  /** @type {HTMLElement} */ ($('#onlinebox')).hidden = !on;
+  /** @type {HTMLElement} */ ($('#toonline')).hidden = on;
+}
+/** First visit (nothing played yet, no invite): skip the start sheet and go straight into Training with the guide on. */
+function firstVisit() {
+  return !store.get('fo-ruleset') && !store.get('fo-training-done') && !tableFrom(globalThis.location?.search ?? '');
 }
 $('#startform').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -282,8 +294,8 @@ $('#startform').addEventListener('submit', (e) => {
   // Training teaches the moves itself, so it replaces the walkthrough and the first How to play.
   if (train) { store.set('fo-tour-done', '1'); store.set('fo-help-seen-quick', '1'); newGame('quick', true); return; }
   newGame(rs);
-  if (rs === 'quick' && !store.get('fo-tour-done')) { store.set('fo-help-seen-quick', '1'); startTour(); }
-  else if (!store.get(`fo-help-seen-${rs}`)) { store.set(`fo-help-seen-${rs}`, '1'); openHelp(0); }
+  // Quick has no walkthrough any more: Training teaches it. Someone who skips Training gets How to play once.
+  if (!store.get(`fo-help-seen-${rs}`)) { store.set(`fo-help-seen-${rs}`, '1'); openHelp(0); }
 });
 /** A participant code from the study link (?code=…), if any. */
 function participantCode() {
@@ -296,7 +308,7 @@ function newGame(rs, train = false) {
   training = train ? { len: TRAIN_ROUNDS, done: false, shown: false } : null;
   coachCache = null;
   roundShownAt = Date.now();
-  ui = fresh(); rounds = []; changed = new Set(); shared = false; picks = {}; tour = null; tourShown = -1; $('#tour').hidden = true;
+  ui = fresh(); rounds = []; changed = new Set(); gains = ''; shared = false; picks = {}; tour = null; tourShown = -1; $('#tour').hidden = true;
   const line = $('#sharestatus');
   if (line) line.hidden = true;
   render();
@@ -387,7 +399,7 @@ async function beginOnline(matchId, rs, run) {
   while (run === online.run && !(await g.next(0))) { /* the first round opens */ }
   if (run !== online.run) return;
   game = g; training = null; coachCache = null; roundShownAt = Date.now();
-  ui = fresh(); rounds = []; changed = new Set(); shared = false; picks = {}; tour = null; tourShown = -1; $('#tour').hidden = true;
+  ui = fresh(); rounds = []; changed = new Set(); gains = ''; shared = false; picks = {}; tour = null; tourShown = -1; $('#tour').hidden = true;
   online.sent = 0; online.move = [];
   document.body.classList.add('online');
   say('#sharestatus', '');
@@ -422,7 +434,7 @@ async function sendOnline(v) {
   } catch (e) { say('#errbar', `The game server refused that move: ${/** @type {any} */ (e).message}`); }
   renderLock(view());
 }
-$('#toonline').addEventListener('click', (e) => { e.preventDefault(); $('#onlinehead').scrollIntoView?.({ behavior: 'smooth', block: 'start' }); /** @type {HTMLElement} */ ($('#mktable')).focus(); });
+$('#toonline').addEventListener('click', (e) => { e.preventDefault(); showOnline(true); $('#onlinehead').scrollIntoView?.({ behavior: 'smooth', block: 'start' }); /** @type {HTMLElement} */ ($('#mktable')).focus(); });
 $('#mktable').addEventListener('click', () => goOnline(null));
 $('#jointable').addEventListener('click', () => {
   const code = /** @type {HTMLInputElement} */ ($('#joincode')).value.trim().toUpperCase();
@@ -534,7 +546,8 @@ function quickStep(v) {
   if (ui.option) return { n: 3, title: `Step 3 of 3 · Press End round ${v.round}`, body: `You chose: ${nice(ui.option.text)}. ${extra}`.trim() };
   if (picked) return { n: 2, title: `Step 2 of 3 · What do you want to do on ${picked}?`, body: 'Pick a move in the box under the map.' };
   const g = coachMove(v);
-  if (g) return { n: 1, title: 'Step 1 of 3 · Which tile do you want?', body: `Guide: I'd ${nice(g.text).replace(/^./, (x) => x.toLowerCase())}${g.tile ? `, marked on the map` : ''}. ${extra}`.trim(), use: true };
+  // After Training the guide still marks a tile, but the choice is yours: no one-tap button.
+  if (g) return { n: 1, title: 'Step 1 of 3 · Which tile do you want?', body: `Guide: I'd ${nice(g.text).replace(/^./, (x) => x.toLowerCase())}${g.tile ? `, marked on the map` : ''}. ${extra}`.trim() };
   return { n: 1, title: 'Step 1 of 3 · Which tile do you want?', body: `Tap a tile with a dot to claim it, or one of yours to fortify it. Or Harvest for double Grain. ${extra}`.trim() };
 }
 
@@ -585,10 +598,11 @@ function renderKings(v) {
 function renderFeed(v) {
   $('#feedhead').textContent = v.round > 1 || v.status === 'over' ? `Last round (${v.status === 'over' ? v.round : v.round - 1})` : 'Last round';
   const lines = v.lastRound;
-  $('#feed').innerHTML = lines.length ? lines.map((l) => {
+  const mine = quick() && gains && v.round > 1 ? `<li class="gain">${icon('prestige', 'tok')}<span>${esc(gains)}</span></li>` : '';
+  $('#feed').innerHTML = mine + (lines.length ? lines.map((l) => {
     const who = Object.keys(SEATS).find((n) => l.startsWith(n)) ?? (/lord/i.test(l) ? 'the lord' : '');
     return `<li class="${l.startsWith(v.you.name) || /^You /.test(l) ? 'mine' : ''}">${who ? tok(who) : icon('info', 'tok')}<span>${esc(cap(l))}</span></li>`;
-  }).join('') : '<li class="empty">Nothing has happened yet. Pick a move and end the round.</li>';
+  }).join('') : '<li class="empty">Nothing has happened yet. Pick a move and end the round.</li>');
 }
 
 function optsOf(v, type) { return v.options.filter((o) => o.type === type); }
@@ -762,7 +776,8 @@ function coachTips(v) {
 }
 function renderCoach(v) {
   const el = $('#coach');
-  if (!guided || v.status === 'over') { el.hidden = true; return; }
+  // Quick has one guide, in the step banner above the map, so this box only shows in the fuller rule sets.
+  if (!guided || v.status === 'over' || quick()) { el.hidden = true; return; }
   el.hidden = false;
   const o = coachMove(v), locked = !!ui.option;
   const tips = coachTips(v).slice(0, quick() ? 1 : 99).map((t) => `<li>${esc(t)}</li>`).join('');
@@ -904,7 +919,9 @@ function endRound() {
   const v = view();
   if (game.online) { sendOnline(v); return; }
   const { was, before } = snapOf(v);
-  game.play(draftAction(v), { thinkMs: Date.now() - roundShownAt });
+  // For the study: whether the guide suggested a move this round, and whether the person played that same move.
+  const g = coachMove(v);
+  game.play(draftAction(v), { thinkMs: Date.now() - roundShownAt, ...(g ? { coached: ui.option?.id === g.id } : {}) });
   finishRound(v, was, before);
 }
 function finishRound(v, was, before) {
@@ -917,12 +934,38 @@ function finishRound(v, was, before) {
   ui = { ...fresh(), sig: 'none' };
   if (inTraining() && v.round >= training.len) { training.done = true; store.set('fo-training-done', '1'); }
   render();
+  // Quick and Training: the reveal is the round's result, so no results pop-up follows it. What changed for you is
+  // on your reveal card and stays in the Last round panel beside the map. The fuller rule sets keep the pop-up.
+  if (quick()) gains = gainLine(nv, was, before, v.round);
   playReveal(nv, before, () => {
     if (game !== g) return;
+    if (quick()) {
+      renderFeed(view());
+      flashFeed();
+      if (training?.done && !training.shown) { training.shown = true; showTrain(); }
+      else if (game.over && !$('#end').open) showEnd();
+      syncTour();
+      return;
+    }
     showRecap(v, nv, was, before);
     if (training?.done && !training.shown) $('#recapnext').textContent = 'Finish training';
     syncTour();
   });
+}
+
+/** Quick: what last round changed for you, in one line ("You: +1 tile, +3 Grain. Round 3 was scored."). */
+function gainLine(nv, was, before, round) {
+  const me = nv.kings.find((k) => k.you);
+  const d = (n, one, many = one) => (n === 0 ? '' : `${n > 0 ? '+' : '−'}${Math.abs(n)} ${Math.abs(n) === 1 ? one : many}`);
+  const parts = [d(me.tiles - was.tiles, 'tile', 'tiles'), d(me.grain - was.grain, 'Grain'), d(me.prestige - was.prestige, 'Prestige')].filter(Boolean);
+  const lost = nv.board.tiles.filter((t) => before.get(t.tile) === me.name && t.owner !== me.name).map((t) => t.tile);
+  const why = scoreRounds().includes(round) ? `Round ${round} was scored${round === game.config.rounds ? ', counted double' : ''}.` : '';
+  return [parts.length ? `You: ${parts.join(', ')}.` : 'You: no change.', lost.length ? `You lost ${lost.join(', ')}.` : '', why].filter(Boolean).join(' ');
+}
+function flashFeed() {
+  const el = /** @type {HTMLElement|null} */ ($('#feed'));
+  if (!el) return;
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
 }
 
 // ---------- round reveal ----------
@@ -1033,9 +1076,15 @@ function playReveal(nv, before, done) {
       layer.appendChild(s);
     }
     if (clash.length) boardEl.animate([{ transform: 'none' }, { transform: 'translate(-4px,1px)' }, { transform: 'translate(4px,-1px)' }, { transform: 'translate(-2px,0)' }, { transform: 'none' }], { duration: 320 });
-    layer.querySelectorAll('.rvcard').forEach((el, i) => { const o = outcomeText(cards[i]); if (o) el.querySelector('.rvface span')?.insertAdjacentHTML('afterend', `<em>${esc(o)}</em>`); });
+    layer.querySelectorAll('.rvcard').forEach((el, i) => {
+      const o = outcomeText(cards[i]);
+      if (o) el.querySelector('.rvface span')?.insertAdjacentHTML('afterend', `<em>${esc(o)}</em>`);
+      // Quick: your own card also says what the round gave you, since no results pop-up follows.
+      if (cards[i].name === me && gains) el.querySelector('.rvface')?.insertAdjacentHTML('beforeend', `<small class="rvgain">${esc(gains.replace(/^You: /, ''))}</small>`);
+    });
   });
-  at(RV.end, finish);
+  // Quick holds the cards a little longer, since your card now carries what the round gave you.
+  at(quick() ? RV.end + 900 : RV.end, finish);
 }
 
 /** Training is over: how it went, then keep playing this match to the end or start a new Quick match. */
@@ -1395,5 +1444,10 @@ $('#key').innerHTML = [['castle', 'Castle'], ['farm', 'Farm'], ['mine', 'Mine'],
   .map(([i, l]) => `<li>${icon(i)}${l}</li>`).join('') + '<li>Plains: blank</li><li><button class="linkbtn" id="keymore" type="button">What do these mean?</button></li>';
 $('#keymore').addEventListener('click', () => { renderIcons(); openDlg('#icons'); });
 
-openStart();
+if (firstVisit()) {
+  // The same as picking Training with the guide on in the start sheet.
+  guided = true; store.set('fo-guided', '1'); store.set('fo-ruleset', 'quick');
+  store.set('fo-tour-done', '1'); store.set('fo-help-seen-quick', '1');
+  newGame('quick', true);
+} else openStart();
 if (collector.enabled && collector.pending()) collector.flush().catch(() => {});

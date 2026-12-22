@@ -17,28 +17,23 @@ function playPage(html, seed, ruleset) {
   const doc = makeDocument(html.replace(/<script>[\s\S]*?<\/script>/, ''));
   const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } };
   doc.parentNode = win;
-  const store = {};
+  const store = { 'fo-training-done': '1' }; // a returning player, so the start sheet opens
   const g = { document: doc, window: win, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, Math: Object.create(Math, { random: { value: rand } }), Date: { now: () => 1700000000000 + seed } };
   new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
   const $ = (id) => doc.getElementById(id);
   assert.ok($('start').open, 'start dialog opens');
   for (const i of doc.querySelectorAll('input[name=rs]')) { if (i.attrs.value === ruleset) i.attrs.checked = ''; else delete i.attrs.checked; }
   fire($('startform'), 'submit');
-  if (ruleset === 'quick') {
-    assert.ok(!$('tour').hidden && !$('help').open, 'the first Quick game opens the walkthrough on the page');
-    fire($('tourskip'), 'click');
-    assert.ok($('tour').hidden, 'the walkthrough can be skipped');
-  } else {
-    assert.ok($('help').open, 'How to play opens on the first game');
-    for (let n = 0; $('help').open && n < 20; n++) fire($('helpnext'), 'click');
-    assert.ok(!$('help').open, 'How to play can be finished');
-  }
+  assert.ok($('tour').hidden, 'no walkthrough: Training teaches the game');
+  assert.ok($('help').open, 'How to play opens on the first game of a rule set');
+  for (let n = 0; $('help').open && n < 20; n++) fire($('helpnext'), 'click');
+  assert.ok(!$('help').open, 'How to play can be finished');
   fire($('iconsbtn'), 'click');
   assert.ok($('icons').open && $('iconlist').querySelectorAll('li').length > 30, 'icon guide lists the icons');
   $('icons').close();
   let ended = 0;
   for (let clicks = 0; !$('end').open && clicks < 6000; clicks++) {
-    if ($('recap').open) { assert.match($('recapbody').textContent, /You chose/); fire($('recapnext'), 'click'); continue; }
+    if ($('recap').open) { assert.notEqual(ruleset, 'quick', 'Quick has no results pop-up'); assert.match($('recapbody').textContent, /You chose/); fire($('recapnext'), 'click'); continue; }
     for (const id of ['icons', 'rules', 'log', 'help']) if ($(id).open) $(id).close();
     const x = rand();
     if (x < 0.15) { fire($('suggest'), 'click'); continue; }
@@ -90,35 +85,53 @@ test('whole matches play through the page in both rulesets', () => {
   // (more than 19 end-round presses: a crown can end the match from round 19)
 });
 
-test('Quick mode plays through the page, and the guide plays a whole match', () => {
+test('Quick mode plays through the page: one guide in the step bar, no one-tap move, no results pop-up', () => {
   execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe' });
   const html = readFileSync(resolve(root, 'apps/web/dist/index.html'), 'utf8');
   for (const seed of [4, 5]) assert.ok(playPage(html, seed, 'quick').ended >= 8);
   const doc = makeDocument(html.replace(/<script>[\s\S]*?<\/script>/, ''));
   const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } };
   doc.parentNode = win;
-  const store = {};
+  const store = { 'fo-training-done': '1', 'fo-help-seen-quick': '1' };
   const g = { document: doc, window: win, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, Math, Date: { now: () => 1700000000011 } };
   new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
   const $ = (id) => doc.getElementById(id);
-  assert.equal(doc.querySelector('input[name=rs]:checked').attrs.value, 'training', 'a new player starts on Training');
-  for (const i of doc.querySelectorAll('input[name=rs]')) { if (i.attrs.value === 'quick') i.attrs.checked = ''; else delete i.attrs.checked; }
+  assert.equal(doc.querySelector('input[name=rs]:checked').attrs.value, 'quick', 'after Training, Quick is the default');
   assert.ok($('guided').checked, 'the guide is on by default');
   fire($('startform'), 'submit');
-  if (!$('tour').hidden) fire($('tourskip'), 'click');
-  assert.ok(!$('coach').hidden, 'the guide shows');
+  assert.ok($('tour').hidden && !$('help').open, 'no walkthrough and no How to play in the way');
+  assert.ok($('coach').hidden, 'Quick has one guide: the step bar, not a second box');
   assert.ok($('signal').hidden && $('offers').hidden && $('peace').hidden, 'Quick hides signals, offers and the peace count');
   const acts = [...doc.querySelectorAll('[data-act]')].map((b) => b.dataset.act);
   assert.ok(acts.every((a) => ['claim', 'fortify', 'harvest', 'wait'].includes(a)), `only the Quick moves show: ${acts}`);
   let rounds = 0;
   for (let i = 0; i < 40 && !$('end').open; i++) {
-    if ($('recap').open) { fire($('recapnext'), 'click'); continue; }
-    assert.ok($('coach').querySelectorAll('li').length > 0, 'the guide gives advice every round');
-    const use = $('coachuse');
-    if (use) { fire(use, 'click'); assert.match($('lock').textContent, /Ready/); }
+    assert.ok(!$('recap').open, 'no results pop-up between rounds');
+    if (rounds > 0 && rounds < 8) assert.match($('feed').textContent, /^You: /, 'the Last round panel leads with what the round gave you');
+    if (!$('lock').textContent.includes('over')) {
+      assert.match($('banner').textContent, /Guide: I(&#39;|')d/, 'the guide still names a move');
+      assert.equal(doc.querySelector('[data-coachuse]'), null, 'but after Training there is no one-tap Use this move');
+    }
     fire($('endround'), 'click'); rounds++;
   }
-  assert.ok($('end').open && rounds === 8, `guided match ends after 8 rounds (${rounds})`);
+  assert.ok($('end').open && rounds === 8, `the match ends after 8 rounds and the end screen opens (${rounds})`);
+  assert.ok($('errbar').hidden);
+});
+
+test('a first visit skips the start sheet and goes straight into Training with the guide', () => {
+  execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe' });
+  const html = readFileSync(resolve(root, 'apps/web/dist/index.html'), 'utf8');
+  const doc = makeDocument(html.replace(/<script>[\s\S]*?<\/script>/, ''));
+  const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } };
+  doc.parentNode = win;
+  const store = {};
+  const g = { document: doc, window: win, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, Math, Date: { now: () => 1700000000013 } };
+  new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
+  const $ = (id) => doc.getElementById(id);
+  assert.ok(!$('start').open, 'no start sheet on a first visit');
+  assert.match($('round').textContent, /Training round 1 of 3/);
+  assert.ok(doc.querySelector('[data-coachuse]'), 'Training keeps the one-tap guide move');
+  assert.ok($('tour').hidden && !$('help').open);
   assert.ok($('errbar').hidden);
 });
 
@@ -157,48 +170,6 @@ test('with a collector set, a match is shared only when the player ticks Share',
 });
 function game_over($) { return $('end').open || $('recap').open || /over/i.test($('round').textContent); }
 
-test('the walkthrough points at the real page: tap the tile, press Claim, end the round, then it hands over', () => {
-  execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe' });
-  const html = readFileSync(resolve(root, 'apps/web/dist/index.html'), 'utf8');
-  const doc = makeDocument(html.replace(/<script>[\s\S]*?<\/script>/, ''));
-  const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } };
-  doc.parentNode = win;
-  const store = { 'fo-training-done': '1' }; // a returning player, so Quick is picked and the walkthrough runs
-  const g = { document: doc, window: win, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, Math, Date: { now: () => 1700000000021 } };
-  new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
-  const $ = (id) => doc.getElementById(id);
-  fire($('startform'), 'submit');
-  const title = () => $('tourtitle').textContent;
-  assert.ok(!$('tour').hidden);
-  assert.equal(title(), 'Your castle');
-  fire($('tournext'), 'click');
-  assert.equal(title(), 'Grain');
-  fire($('tournext'), 'click');
-  assert.equal(title(), 'Pick a tile');
-  assert.ok($('tournext').hidden, 'no Next button: the player has to tap the tile');
-  const tile = $('tourtext').textContent.match(/Tap ([A-I][1-9])/)[1];
-  fire(doc.querySelector(`[data-t="${tile}"]`), 'click');
-  assert.equal(title(), 'Choose a move');
-  const claim = $('tilecard').querySelectorAll('[data-opt]').find((b) => /claim/i.test(b.textContent));
-  fire(claim, 'click');
-  assert.equal(title(), 'End the round');
-  assert.match($('lock').textContent, /Ready/);
-  fire($('endround'), 'click');
-  assert.ok($('recap').open && $('tour').hidden, 'the walkthrough waits while the round results show');
-  fire($('recapnext'), 'click');
-  assert.ok(!$('tour').hidden);
-  assert.match(title(), new RegExp(`${tile} is yours|A clash`));
-  fire($('tournext'), 'click');
-  assert.equal(title(), 'Your guide');
-  assert.equal($('tournext').textContent, 'Start playing');
-  fire($('tournext'), 'click');
-  assert.ok($('tour').hidden && store['fo-tour-done'] === '1', 'finished, and it does not come back next game');
-  assert.ok($('errbar').hidden);
-  fire($('newbtn'), 'click');
-  fire($('startform'), 'submit');
-  assert.ok($('tour').hidden && !$('help').open, 'second game: no walkthrough');
-});
-
 test('Training: moves unlock one a round, it ends after the first scoring, and the match can go on as Quick', () => {
   execFileSync(process.execPath, [resolve(root, 'tools/web/build.mjs')], { stdio: 'pipe' });
   const html = readFileSync(resolve(root, 'apps/web/dist/index.html'), 'utf8');
@@ -209,9 +180,7 @@ test('Training: moves unlock one a round, it ends after the first scoring, and t
   const g = { document: doc, window: win, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, Math, Date: { now: () => 1700000000023 } };
   new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
   const $ = (id) => doc.getElementById(id);
-  assert.equal(doc.querySelector('input[name=rs]:checked').attrs.value, 'training');
-  assert.match($('privacy').textContent, /Training stays in this page/);
-  fire($('startform'), 'submit');
+  assert.ok(!$('start').open, 'a first visit goes straight into Training');
   assert.ok($('tour').hidden && !$('help').open, 'Training replaces the walkthrough');
   const expect = [/claim/i, /harvest/i, /fortify/i];
   for (let r = 1; r <= 3; r++) {
@@ -220,14 +189,12 @@ test('Training: moves unlock one a round, it ends after the first scoring, and t
     if (r === 1) assert.match($('banner').textContent, /Claim/);
     if (r === 2) { assert.match($('banner').textContent, /New move: Harvest/); assert.match($('tilecard').textContent, /Harvest \(double income\)/, 'Harvest sits under the map, as the step bar says'); }
     if (r === 3) assert.match($('banner').textContent, /New move: Fortify/);
-    if (r <= 3) assert.match($('coach').textContent, expect[r - 1], `round ${r}: the guide suggests the new move`);
-    if (r === 1) assert.doesNotMatch($('tilecard').textContent + $('coach').textContent, /harvest \(double|No tile needed/i, 'no Harvest line in round 1');
+    if (r <= 3) assert.match($('banner').textContent, expect[r - 1], `round ${r}: the guide suggests the new move`);
+    if (r === 1) assert.doesNotMatch($('tilecard').textContent, /harvest \(double|No tile needed/i, 'no Harvest line in round 1');
     const use = doc.querySelector('[data-coachuse]');
     if (use) { fire(use, 'click'); assert.match($('lock').textContent, /Ready/); }
     fire($('endround'), 'click');
-    assert.ok($('recap').open);
-    if (r === 3) assert.equal($('recapnext').textContent, 'Finish training');
-    fire($('recapnext'), 'click');
+    assert.ok(!$('recap').open, 'no results pop-up');
   }
   assert.ok($('train').open, 'the Training done sheet opens after round 3');
   assert.match($('trainline').textContent, /After 3 rounds .*(You are in the lead|The leader has \d+)/);

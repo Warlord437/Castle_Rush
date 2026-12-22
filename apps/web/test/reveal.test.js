@@ -40,7 +40,7 @@ test('reading the lines: claims, clashes, raids, support and the words on the ca
   assert.equal(cardText(cards[0]), 'Claim E4');
   assert.equal(cardText(cards[3]), 'Raid Oak');
   assert.equal(outcomeText(cards[1]), 'Tie, nobody took it');
-  const held = revealCards(NAMES4, ['Oak claimed C2 from the lord: 2 vs 3, held', 'Yew supported Spruce on F6', 'Spruce harvested', 'Rowan waited']);
+  const held = revealCards(NAMES4, ['Oak claimed C2 from the lord: 2 vs 3, the attack failed', 'Yew supported Spruce on F6', 'Spruce harvested', 'Rowan waited']);
   assert.deepEqual(held.map(cardText), ['Claim C2', 'Support Spruce on F6', 'Harvest', 'Wait']);
   assert.equal(held[0].target, 'the lord');
   assert.deepEqual(clashTiles(held), ['C2']);

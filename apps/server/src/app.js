@@ -64,7 +64,8 @@ export function createApp(o = {}) {
   const ok = (body, status = 200) => ({ status, body });
 
   /** Start a table from up to four queued players; house bots take the rest. */
-  function seat(entries, ruleset) {
+  /** @param {any[]} entries @param {string} ruleset @param {string} [matchType] league, sandbox or table */
+  function seat(entries, ruleset, matchType = 'league') {
     const id = store.id('m');
     const order = deal(4);
     const pool = [...HOUSE];
@@ -97,7 +98,7 @@ export function createApp(o = {}) {
       // A match goes to the research collector only if no person at the table said no.
       try { o.onRecord?.(rec, seats.every((st) => st.kind !== 'human' || st.share)); } catch { /* the record is on disk */ }
     };
-    const t = new Table({ id, ruleset, seed, seats, windowMs: humans ? humanWindowMs : windowMs, log, now,
+    const t = new Table({ id, ruleset, seed, seats, windowMs: humans ? humanWindowMs : windowMs, log, now, matchType,
       onEnd: (tb) => {
         store.endMatch(tb.id, tb.result());
         if (!people.length || guessWaitMs <= 0) send(tb);
@@ -126,7 +127,7 @@ export function createApp(o = {}) {
   function startRoom(room) {
     if (room.match) return;
     clearTimeout(room.timer);
-    const t = seat(room.entries, room.ruleset);
+    const t = seat(room.entries, room.ruleset, 'table');
     room.match = t.id;
     const w = room.wake; room.wake = []; w.forEach((f) => f());
     setTimeout(() => rooms.delete(room.code), 3 * 3600e3).unref?.();
@@ -194,7 +195,7 @@ export function createApp(o = {}) {
       if (tables.size >= maxTables) return err('rate_limited', 'every table is busy; try again soon', { retry_after_ms: 30000 });
       const who = session.mode === 'agent' ? store.agent(session.agentId) : { handle: session.participant };
       const share = body.share !== false;
-      if (q === 'sandbox') { const t = seat([{ session, who, ruleset, fillAt: null, share, wake: [] }], ruleset); return ok({ status: 'seated', match_id: t.id }); }
+      if (q === 'sandbox') { const t = seat([{ session, who, ruleset, fillAt: null, share, wake: [] }], ruleset, 'sandbox'); return ok({ status: 'seated', match_id: t.id }); }
       const fill = Number.isFinite(body.fill_after_ms) ? Math.max(0, body.fill_after_ms) : null;
       const prev = queue.get(session.hash);
       /** @type {Entry} */ const e = prev ?? { session, who, ruleset, fillAt: null, share, wake: [] };

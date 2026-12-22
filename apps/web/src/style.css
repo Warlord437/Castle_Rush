@@ -342,7 +342,7 @@ html, body { overflow-x: clip; }
 .banner .stepn { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--gold, #e8b84a); color: #1a1612; font-weight: 800; }
 .clean #eras, .clean #eraline, .clean #peace, .clean #iconsbtn, .clean #logbtn, .clean #rulesbtn,
 .clean #acts, .clean #opts, .clean .panel > .head, .clean #key,
-.clean #feedhead, .clean #feed, .clean .king .rec, .clean .king .pills, .clean .king .pact { display: none !important; }
+.clean .king .rec, .clean .king .pills, .clean .king .pact { display: none !important; }
 .clean .banner p { -webkit-line-clamp: 3; display: block !important; }
 .banner.step > div { flex: 1; min-width: 0; }
 .banner.step .btn { flex: none; }
@@ -405,3 +405,10 @@ html, body { overflow-x: clip; }
 .tile.rvhold .own, .tile.rvhold .ltr { opacity: 0; }
 .revealing .tour, .revealing .tilecard.pop { visibility: hidden; }
 @media (max-width: 520px) { .rvcards { gap: 5px; padding: 0 4px; } .rvface .tok { width: 26px; height: 26px; } .rvface b { font-size: 12px; } .rvface span { font-size: 11px; } }
+
+/* Quick: the Last round panel replaces the results pop-up; your own line leads, and it flashes once when a round ends. */
+.feed li.gain { font-weight: 600; box-shadow: inset 2px 0 0 var(--gold, #e8b84a); padding-left: 6px; }
+.feed.flash { animation: feedflash 1.2s ease-out 1; }
+@keyframes feedflash { 0% { background: rgba(232, 184, 74, .22); } 100% { background: transparent; } }
+.rvface .rvgain { display: block; margin-top: 4px; font-size: 11px; line-height: 1.3; opacity: .9; }
+@media (prefers-reduced-motion: reduce) { .feed.flash { animation: none; } }

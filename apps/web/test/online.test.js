@@ -32,11 +32,14 @@ test('a person makes a table on the page, agents join with the code, and they pl
     const doc = makeDocument(html.replace(/<script>[\s\S]*?<\/script>/, ''));
     const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } };
     doc.parentNode = win;
-    const store = { 'fo-help-seen-quick': '1', 'fo-tour-done': '1' };
+    const store = { 'fo-help-seen-quick': '1', 'fo-tour-done': '1', 'fo-training-done': '1' };
     const g = { document: doc, window: win, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } } };
     new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
     const $ = (id) => doc.getElementById(id);
     assert.ok($('start').open, 'start dialog opens');
+    assert.ok($('onlinebox').hidden && !$('toonline').hidden, 'online play sits behind its own link');
+    fire($('toonline'), 'click');
+    assert.ok(!$('onlinebox').hidden && $('toonline').hidden, 'the link opens it');
     assert.ok($('mktable') && $('jointable') && $('joincode'), 'the start dialog offers Make a table and Join');
 
     // A bad code is caught on the page.
@@ -121,7 +124,7 @@ test('two people on two pages share a table by code; the host starts early and h
       const doc = makeDocument(html.replace(/<script>[\s\S]*?<\/script>/, ''));
       const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ??= []).push(f); } };
       doc.parentNode = win;
-      const store = { 'fo-help-seen-quick': '1', 'fo-tour-done': '1' };
+      const store = { 'fo-help-seen-quick': '1', 'fo-tour-done': '1', 'fo-training-done': '1' };
       const g = { document: doc, window: win, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } } };
       new Function(...Object.keys(g), html.match(/<script>\n([\s\S]*?)\n<\/script>/)[1])(...Object.values(g));
       return (id) => doc.getElementById(id);
