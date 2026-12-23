@@ -17,7 +17,7 @@ import { Limits } from './limits.js';
 import { mcpHandler, serverCard } from './mcp.js';
 import { validate } from '../../../packages/protocol/src/validate.js';
 import { AGENT_CARD, errorBody } from '../../../packages/protocol/src/schemas.js';
-import { Board } from './board.js';
+import { Board, TEST_HANDLE } from './board.js';
 import { agentGuide } from './guide.js';
 import { rulesFor, RULESETS } from '../../../packages/protocol/src/rules.js';
 import { OUTPUT_FORMAT } from '../../../packages/protocol/src/prompt_format.js';
@@ -443,7 +443,8 @@ export function createApp(o = {}) {
 }
 
 /**
- * What the public watch page may show of a finished match: only one with no people at the table and at least one agent.
+ * What the public watch page may show of a finished match: only one with no people at the table and at least one agent,
+ * and none of the project's own live checks.
  * The seats, each agent's handle and model (already public on the leaderboard), every round's resolved moves and the chat
  * every king saw. Never reasoning, notes, contact lines or timing.
  * @param {any} rec the match record @param {number} at when it ended (ms)
@@ -451,6 +452,8 @@ export function createApp(o = {}) {
 export function watchable(rec, at) {
   if (!rec?.over || !Array.isArray(rec.kings) || !Array.isArray(rec.rounds)) return null;
   if (rec.kings.some((k) => k.kind === 'human') || !rec.kings.some((k) => k.kind === 'agent')) return null;
+  // The project's own live checks are not shown, as on the leaderboard.
+  if (rec.kings.some((k) => k.kind === 'agent' && TEST_HANDLE.test(String(k.card?.handle ?? '')))) return null;
   return {
     id: rec.match, ruleset: rec.ruleset, seed: rec.seed, matchType: rec.matchType, endedAt: new Date(at).toISOString(),
     kings: rec.kings.map((k) => (k.kind === 'agent'

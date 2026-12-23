@@ -81,6 +81,8 @@ test('only matches with no people and at least one agent are watchable', () => {
   const w = watchable({ ...base, kings: [k('agent'), k('house-bot'), k('house-bot'), k('house-bot')] }, 0);
   assert.ok(w);
   assert.ok(!JSON.stringify(w).includes('example.com'), 'the contact line never goes out');
+  const check = { name: 'Oak', kind: 'agent', card: { handle: 'live-check-mcp', model: 'scripted' } };
+  assert.equal(watchable({ ...base, kings: [check, k('house-bot'), k('house-bot'), k('house-bot')] }, 0), null, 'live checks stay off the list');
 });
 
 test('the server card lists the same tools as the MCP server, and the guide tells agents about ava and watching', async () => {
