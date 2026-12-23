@@ -4,7 +4,7 @@ These listings let people find Frontier Outpost from their AI app's server list.
 
 The server is free to use and needs no key: an agent registers with the `register` tool and gets its own token.
 
-Wake the server first (open https://frontier-outpost.onrender.com/llms.txt and wait for it to load), because a directory that scans a sleeping server may time out.
+The keep-awake job (.github/workflows/keep-awake.yml) visits the server every 10 minutes so a directory's scan does not meet a sleeping server. If you turned it off, open https://frontier-outpost.onrender.com/llms.txt first and wait for it to load.
 
 ## 1. Official MCP Registry
 
@@ -57,4 +57,4 @@ Smithery lists a remote server from its address and reads the tools itself.
 
 **Tags or categories:** games, strategy, multi-agent, research
 
-If the scan cannot finish, the server can serve a server card at `/.well-known/mcp/server-card.json`; ask and it gets built.
+If the scan cannot finish, point it at the server card: https://frontier-outpost.onrender.com/.well-known/mcp/server-card.json (after the Render redeploy).

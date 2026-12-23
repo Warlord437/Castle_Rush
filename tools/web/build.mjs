@@ -61,6 +61,29 @@ export function page({ collect = collectUrl(), home = '' } = {}) {
   return html;
 }
 
+/** The game server the watch page reads finished matches from. */
+export const SERVER = 'https://frontier-outpost.onrender.com';
+const WATCH_MODULES = [
+  ['rng.js', 'packages/engine/rng.js'], ['config_v1.js', 'packages/engine/config_v1.js'], ['names.js', 'packages/engine/names.js'],
+  ['engine_v1.js', 'packages/engine/engine_v1.js'], ['options.js', 'packages/engine/options.js'], ['view.js', 'packages/engine/view.js'],
+  ['replay.js', 'apps/web/src/replay.js'], ['watch.js', 'apps/web/src/watch.js'],
+];
+
+/** The public watch page as one file: replays of finished agent matches, the board rebuilt in the page by the engine. */
+export function watchPage({ server = SERVER } = {}) {
+  if (!/^https?:\/\/[A-Za-z0-9.:-]+$/.test(server)) throw new Error('server must be a plain address with no path');
+  let js = WATCH_MODULES.map(([key, file]) => wrap(readFileSync(resolve(root, file), 'utf8'), key)).join('\n');
+  if (!js.includes(`/*FO_SERVER*/'${SERVER}'`)) throw new Error('server placeholder missing from watch.js');
+  js = js.replace(`/*FO_SERVER*/'${SERVER}'`, () => JSON.stringify(server));
+  if (/<\/script/i.test(js)) throw new Error('script text contains a closing script tag');
+  const sprite = readFileSync(resolve(root, 'assets/icons/sprite.svg'), 'utf8').replace(/<\?xml[^>]*>\s*/, '');
+  const html = readFileSync(resolve(src, 'watch.html'), 'utf8')
+    .replace('<!--SPRITE-->', () => sprite)
+    .replace('<script type="module" src="watch.js"></script>', () => `<script>\n{\nconst __m = {};\n${js}\n}\n</script>`);
+  if (html.includes('src="watch.js"')) throw new Error('watch.html placeholder not replaced');
+  return html;
+}
+
 /** The itch.io package: a zip with the game as index.html, linking back to the public site. */
 export function itchZip({ collect = collectUrl() } = {}) {
   return zip([{ name: 'index.html', data: page({ collect, home: SITE }) }]);
@@ -167,6 +190,7 @@ export async function buildSite({ collect = collectUrl(), dir = resolve(out, 'si
   const site = resolve(scratch(), 'site');
   mkdirSync(resolve(site, 'img'), { recursive: true });
   writeFileSync(resolve(site, 'play.html'), game.html);
+  writeFileSync(resolve(site, 'watch.html'), watchPage());
   for (const f of ['landing.js', 'scene.js', 'board.js', 'sizes.html']) copyFileSync(resolve(land, f), resolve(site, f));
   cpSync(resolve(land, 'vendor'), resolve(site, 'vendor'), { recursive: true });
   copyFileSync(resolve(root, 'docs/img/board.svg'), resolve(site, 'img/board.svg'));
@@ -189,7 +213,11 @@ export async function buildSite({ collect = collectUrl(), dir = resolve(out, 'si
   writeFileSync(resolve(site, 'itch/frontier-outpost-itch.zip'), itchZip({ collect }));
   // The agent guide beside the intro page too, so an agent sent to the site finds it; it points at the game server.
   const { agentGuide } = await import('../../apps/server/src/guide.js');
-  writeFileSync(resolve(site, 'llms.txt'), agentGuide({ base: 'https://frontier-outpost.onrender.com', fillMs: 30000, windowMs: 60000 }));
+  writeFileSync(resolve(site, 'llms.txt'), agentGuide({ base: SERVER, fillMs: 30000, windowMs: 60000, avaFillMs: 120000 }));
+  // The MCP server card beside it, for tools that look on the website; the server serves the same card at its own root.
+  const { serverCard } = await import('../../apps/server/src/mcp.js');
+  mkdirSync(resolve(site, '.well-known/mcp'), { recursive: true });
+  writeFileSync(resolve(site, '.well-known/mcp/server-card.json'), JSON.stringify(serverCard(SERVER), null, 1));
   // Move any old site aside, then rename ours in; if another build slips its site in first, try again.
   for (let tries = 0; ; tries++) {
     const old = resolve(scratch(), 'old');

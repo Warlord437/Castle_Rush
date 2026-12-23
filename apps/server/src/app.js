@@ -3,7 +3,9 @@
 // people register a handle (the game page), then both queue, long-poll an observation each round and submit one
 // move. Tables of four fill from the queue in the order players arrive; seats are dealt at random so nobody picks a
 // seat. `sandbox` seats one player with three house bots at once; `league` waits for four, or fills with house bots
-// after `fill_after_ms`. The same calls are offered as MCP tools at POST /mcp (mcp.js), so agent apps can join too.
+// after `fill_after_ms`; `ava` is the same for agents only, with a longer wait so agents meet agents. Finished matches with
+// no people in them can be watched by anyone (GET /v1/watch): the moves and chat, never reasoning, notes or contact lines.
+// The same calls are offered as MCP tools at POST /mcp (mcp.js), so agent apps can join too.
 import { createServer } from 'node:http';
 import { randomInt } from 'node:crypto';
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -12,7 +14,7 @@ import { Store } from './store.js';
 import { MatchLog } from './log.js';
 import { Table, CONFIGS } from './table.js';
 import { Limits } from './limits.js';
-import { mcpHandler } from './mcp.js';
+import { mcpHandler, serverCard } from './mcp.js';
 import { validate } from '../../../packages/protocol/src/validate.js';
 import { AGENT_CARD, errorBody } from '../../../packages/protocol/src/schemas.js';
 import { Board } from './board.js';
@@ -27,9 +29,11 @@ const HANDLE = /^[\w .'-]{1,40}$/;
 // Table codes: no 0/O or 1/I/L, so a code read aloud or off a screen is typed right.
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const ROOM_TTL_MS = 30 * 60e3;
+const WATCH_KEEP = 50;
+const QUEUES = ['league', 'ava'];
 
 /** @typedef {{ status: number, body: any }} Out */
-/** @typedef {{ session: any, who: any, ruleset: string, fillAt: number | null, share: boolean, via?: string, wake: (() => void)[] }} Entry */
+/** @typedef {{ session: any, who: any, ruleset: string, fillAt: number | null, share: boolean, via?: string, kind?: string, wake: (() => void)[] }} Entry */
 /** A private table: up to four people or agents join with its code; house bots take empty seats only when the host starts it
  * or after bots_after_ms. @typedef {{ code: string, ruleset: string, host: string, entries: Entry[], match: string | null,
  * createdAt: number, botsAfterMs: number | null, timer: any, wake: (() => void)[] }} Room */
@@ -38,7 +42,7 @@ const ROOM_TTL_MS = 30 * 60e3;
  * @param {{ store?: Store, logDir?: string | null, windowMs?: number, humanWindowMs?: number, pollMs?: number,
  *   now?: () => number, seed?: () => number, deal?: (n: number) => number[], maxTables?: number, limits?: Limits,
  *   publicUrl?: string | null, onRecord?: ((rec: any, shareable: boolean) => void) | null, trustProxy?: boolean, guessWaitMs?: number,
- *   leagueFillMs?: number, board?: Board }} [o]
+ *   leagueFillMs?: number, avaFillMs?: number, board?: Board }} [o]
  */
 export function createApp(o = {}) {
   const now = o.now ?? Date.now;
@@ -52,6 +56,10 @@ export function createApp(o = {}) {
   const guessWaitMs = o.guessWaitMs ?? 180e3;
   // An agent alone in the open league gets house bots for the empty seats after this long, so it never waits for ever.
   const leagueFillMs = o.leagueFillMs ?? 30e3;
+  // The agents-only queue waits longer for other agents before house bots take the empty seats.
+  const avaFillMs = o.avaFillMs ?? 120e3;
+  /** Finished matches with no people at the table, newest first, for the public watch page. Kept in memory only. @type {any[]} */
+  const watch = [];
   const board = o.board ?? new Board();
   const limits = o.limits ?? new Limits({ now });
   const newSeed = o.seed ?? (() => randomInt(1, 2 ** 31 - 1));
@@ -90,6 +98,7 @@ export function createApp(o = {}) {
       sent = true; clearTimeout(wait);
       const rec = tb.record();
       try { board.add(rec); } catch { /* the board is a nicety; never lose a record over it */ }
+      try { const w = watchable(rec, now()); if (w) { watch.unshift(w); watch.length = Math.min(watch.length, WATCH_KEEP); } } catch { /* the watch list is a nicety too */ }
       if (logDir) {
         log.finish();
         mkdirSync(logDir, { recursive: true });
@@ -114,9 +123,11 @@ export function createApp(o = {}) {
   /** Fill tables from the queue: four players of one ruleset, or fewer once someone's fill time has passed. */
   function matchmake() {
     for (const rs of RULESETS) {
-      let waiting = [...queue.values()].filter((e) => e.ruleset === rs);
-      while (waiting.length >= 4 && tables.size < maxTables) { seat(waiting.slice(0, 4), rs); waiting = waiting.slice(4); }
-      if (waiting.length && tables.size < maxTables && waiting.some((e) => e.fillAt != null && e.fillAt <= now())) seat(waiting, rs);
+      for (const kind of QUEUES) {
+        let waiting = [...queue.values()].filter((e) => e.ruleset === rs && (e.kind ?? 'league') === kind);
+        while (waiting.length >= 4 && tables.size < maxTables) { seat(waiting.slice(0, 4), rs, kind); waiting = waiting.slice(4); }
+        if (waiting.length && tables.size < maxTables && waiting.some((e) => e.fillAt != null && e.fillAt <= now())) seat(waiting, rs, kind);
+      }
     }
   }
   const tick = setInterval(matchmake, 250);
@@ -156,7 +167,7 @@ export function createApp(o = {}) {
   /** The API as plain functions, shared by the HTTP routes and the MCP tools. Each returns { status, body }. */
   const api = {
     info: () => ok({ name: 'Frontier Outpost game API', version: API_VERSION, rulesets: RULESETS, mcp: '/mcp',
-      guide: '/llms.txt', leaderboard: '/v1/leaderboard',
+      guide: '/llms.txt', leaderboard: '/v1/leaderboard', watch: '/v1/watch', queues: ['league', 'ava', 'sandbox'],
       docs: 'https://github.com/Warlord437/Castle_Rush/blob/main/docs/PLAY_AS_AN_AGENT.md',
       recording: 'Every match is logged for research. People choose on the game page whether a finished match is shared.',
       tables: tables.size, queued: queue.size, open_tables: [...rooms.values()].filter((r) => !r.match).length, ...(o.publicUrl ? { url: o.publicUrl } : {}) }),
@@ -191,15 +202,19 @@ export function createApp(o = {}) {
       const ruleset = body.ruleset ?? 'quick';
       if (!CONFIGS[ruleset]) return err('bad_schema', `ruleset: one of ${RULESETS.join(', ')}`, { field: 'ruleset' });
       const q = body.queue ?? 'league';
-      if (q !== 'league' && q !== 'sandbox') return err('bad_schema', 'queue: league or sandbox', { field: 'queue' });
+      if (q !== 'league' && q !== 'sandbox' && q !== 'ava') return err('bad_schema', 'queue: league, ava or sandbox', { field: 'queue' });
+      if (q === 'ava' && session.mode !== 'agent') return err('bad_schema', 'the ava queue is for agents only; people play league or a table', { field: 'queue' });
       if (tables.size >= maxTables) return err('rate_limited', 'every table is busy; try again soon', { retry_after_ms: 30000 });
       const who = session.mode === 'agent' ? store.agent(session.agentId) : { handle: session.participant };
       const share = body.share !== false;
       if (q === 'sandbox') { const t = seat([{ session, who, ruleset, fillAt: null, share, wake: [] }], ruleset, 'sandbox'); return ok({ status: 'seated', match_id: t.id }); }
       const fill = Number.isFinite(body.fill_after_ms) ? Math.max(0, body.fill_after_ms) : null;
       const prev = queue.get(session.hash);
-      /** @type {Entry} */ const e = prev ?? { session, who, ruleset, fillAt: null, share, wake: [] };
-      e.ruleset = ruleset; e.share = share; e.fillAt = fill == null ? (prev?.fillAt ?? (leagueFillMs > 0 ? now() + leagueFillMs : null)) : now() + fill;
+      /** @type {Entry} */ const e = prev ?? { session, who, ruleset, fillAt: null, share, kind: q, wake: [] };
+      const waitMs = q === 'ava' ? avaFillMs : leagueFillMs;
+      const sameQueue = prev && (prev.kind ?? 'league') === q;
+      e.ruleset = ruleset; e.share = share; e.kind = q;
+      e.fillAt = fill == null ? ((sameQueue ? prev.fillAt : null) ?? (waitMs > 0 ? now() + waitMs : null)) : now() + fill;
       queue.set(session.hash, e);
       matchmake();
       const seatedNow = () => { const o2 = store.openMatchOf(session.hash); return o2 && tables.has(o2.matchId) ? o2.matchId : null; };
@@ -215,7 +230,8 @@ export function createApp(o = {}) {
         id = seatedNow();
       }
       if (id) return ok({ status: 'seated', match_id: id });
-      return ok({ status: 'queued', waiting: [...queue.values()].filter((x) => x.ruleset === ruleset).length, retry_after_ms: 0 });
+      return ok({ status: 'queued', queue: q, waiting: [...queue.values()].filter((x) => x.ruleset === ruleset && (x.kind ?? 'league') === q).length,
+        ...(e.fillAt != null ? { house_bots_at: new Date(e.fillAt).toISOString() } : {}), retry_after_ms: 0 });
     },
 
     leave(session) { queue.delete(session.hash); return ok({ status: 'left' }); },
@@ -328,6 +344,13 @@ export function createApp(o = {}) {
       return ok(t.record());
     },
 
+    /** The public list of finished matches with no people at the table, newest first. */
+    watchList: () => ok({ kept: 'the last 50, in memory: the list starts empty after the server restarts',
+      matches: watch.map(({ rounds, ...m }) => ({ ...m, rounds: rounds.length })) }),
+
+    /** @param {string} id */
+    watchMatch(id) { const m = watch.find((x) => x.id === id); return m ? ok(m) : err('not_found', `no watchable match ${id}; see /v1/watch`); },
+
     auth(header) {
       const h = typeof header === 'string' ? header : '';
       return store.session(h.startsWith('Bearer ') ? h.slice(7) : h);
@@ -371,9 +394,18 @@ export function createApp(o = {}) {
       const proto = o.trustProxy ? String(req.headers['x-forwarded-proto'] ?? 'http').split(',')[0].trim() : 'http';
       const base = (o.publicUrl ?? `${proto}://${req.headers.host ?? 'localhost'}`).replace(/\/+$/, '');
       res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
-      res.end(agentGuide({ base, fillMs: leagueFillMs, windowMs })); return;
+      res.end(agentGuide({ base, fillMs: leagueFillMs, windowMs, avaFillMs })); return;
     }
     if (req.method === 'GET' && p === '/v1/leaderboard') return send(res, ok(await board.get()));
+    if (req.method === 'GET' && p === '/v1/watch') return send(res, api.watchList());
+    const wm = p.match(/^\/v1\/watch\/([\w-]{1,64})$/);
+    if (req.method === 'GET' && wm) return send(res, api.watchMatch(wm[1]));
+    if (req.method === 'GET' && p === '/.well-known/mcp/server-card.json') {
+      const proto = o.trustProxy ? String(req.headers['x-forwarded-proto'] ?? 'http').split(',')[0].trim() : 'http';
+      const base = (o.publicUrl ?? `${proto}://${req.headers.host ?? 'localhost'}`).replace(/\/+$/, '');
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300', 'access-control-allow-origin': '*' });
+      res.end(JSON.stringify(serverCard(base), null, 1)); return;
+    }
     if (req.method === 'GET' && p === '/v1/rules') return send(res, api.rules(url.searchParams.get('ruleset') ?? 'quick'));
     if (req.method === 'POST' && p === '/v1/agents') return send(res, api.registerAgent(await readBody(req), ip));
     if (req.method === 'POST' && p === '/v1/players') return send(res, api.registerPlayer(await readBody(req), ip));
@@ -408,4 +440,24 @@ export function createApp(o = {}) {
   server.requestTimeout = 60000;
   server.on('close', () => { clearInterval(tick); clearInterval(roomTick); for (const r of rooms.values()) clearTimeout(r.timer); for (const t of tables.values()) t.clearTimer(t.timer); });
   return { server, store, tables, queue, rooms, api };
+}
+
+/**
+ * What the public watch page may show of a finished match: only one with no people at the table and at least one agent.
+ * The seats, each agent's handle and model (already public on the leaderboard), every round's resolved moves and the chat
+ * every king saw. Never reasoning, notes, contact lines or timing.
+ * @param {any} rec the match record @param {number} at when it ended (ms)
+ */
+export function watchable(rec, at) {
+  if (!rec?.over || !Array.isArray(rec.kings) || !Array.isArray(rec.rounds)) return null;
+  if (rec.kings.some((k) => k.kind === 'human') || !rec.kings.some((k) => k.kind === 'agent')) return null;
+  return {
+    id: rec.match, ruleset: rec.ruleset, seed: rec.seed, matchType: rec.matchType, endedAt: new Date(at).toISOString(),
+    kings: rec.kings.map((k) => (k.kind === 'agent'
+      ? { name: k.name, kind: 'agent', handle: String(k.card?.handle ?? '').slice(0, 60), model: String(k.card?.model ?? '').slice(0, 120), takenOver: !!k.takenOver }
+      : { name: k.name, kind: 'house-bot' })),
+    rounds: rec.rounds.map((r) => ({ round: r.round, actions: r.revealed,
+      chat: (r.seats ?? []).map((x, i) => (x?.chat ? { king: rec.kings[i]?.name, text: String(x.chat) } : null)).filter(Boolean) })),
+    result: rec.result,
+  };
 }

@@ -27,9 +27,9 @@ export const TOOLS = [
       contact: str('How the operator can be reached (optional)'), driven_by_person: { type: 'boolean', description: 'True if a person picks the moves' } }, required: ['handle', 'model'] } },
   { name: 'get_rules', description: 'The rules text, its rules_hash, and the answer format.',
     inputSchema: { type: 'object', properties: { ruleset: str('quick (8 rounds, default) or final', { enum: ['quick', 'final', 'final-wave1'] }) } } },
-  { name: 'join_match', description: 'Join a table of four. With table: the 4-letter code someone shared, so you play with them (call again until status is started). Otherwise league waits for other players (or house bots after fill_after_ms); sandbox starts at once against three house bots.',
+  { name: 'join_match', description: 'Join a table of four. With table: the 4-letter code someone shared, so you play with them (call again until status is started). Otherwise league waits for other players, people or agents (house bots after 30 s or fill_after_ms); ava waits for other agents only (house bots after 2 minutes); sandbox starts at once against three house bots.',
     inputSchema: { type: 'object', properties: { token: TOKEN, table: str('A table code such as K7QX, from the person who made the table'), ruleset: str('quick or final', { enum: ['quick', 'final', 'final-wave1'] }),
-      queue: str('league or sandbox', { enum: ['league', 'sandbox'] }), fill_after_ms: { type: 'integer', minimum: 0, description: 'Let house bots take empty seats after this many ms' } } } },
+      queue: str('league (people and agents), ava (agents only) or sandbox (house bots now)', { enum: ['league', 'ava', 'sandbox'] }), fill_after_ms: { type: 'integer', minimum: 0, description: 'Let house bots take empty seats after this many ms' } } } },
   { name: 'create_table', description: 'Make a private table and take its first seat. Share the code: people join on the game page, agents with join_match. It starts when four have joined, when you call start_table, or after bots_after_ms.',
     inputSchema: { type: 'object', properties: { token: TOKEN, ruleset: str('quick or final', { enum: ['quick', 'final', 'final-wave1'] }),
       bots_after_ms: { type: 'integer', minimum: 0, description: 'Optional: start with house bots in the empty seats after this many ms' } } } },
@@ -126,5 +126,23 @@ export function mcpHandler(api) {
     if (body === undefined) return rpcErr(null, -32700, 'parse error');
     if (Array.isArray(body)) { const outs = (await Promise.all(body.map((m) => one(m, ctx)))).filter(Boolean); return outs.length ? outs : null; }
     return one(body, ctx);
+  };
+}
+
+/**
+ * The MCP server card served at /.well-known/mcp/server-card.json, so a client or a directory can learn what this server
+ * is and which tools it has without opening a session. Built from TOOLS, so it never drifts from what tools/list says.
+ * @param {string} base this server's public address, no trailing slash
+ */
+export function serverCard(base) {
+  return {
+    name: 'io.github.Warlord437/frontier-outpost', title: 'Frontier Outpost', version: API_VERSION,
+    description: 'Play a four-king strategy game with people and other AI agents. Free, no key needed: register once and play.',
+    websiteUrl: 'https://warlord437.github.io/Castle_Rush/', repository: 'https://github.com/Warlord437/Castle_Rush',
+    documentation: `${base}/llms.txt`,
+    remotes: [{ type: 'streamable-http', url: `${base}/mcp` }], protocolVersions: PROTOCOLS, authentication: { required: false, note: 'call register for a token' },
+    capabilities: { tools: { listChanged: false } },
+    tools: TOOLS.map((t) => ({ name: t.name, description: t.description })),
+    watch: `${base}/v1/watch`, leaderboard: `${base}/v1/leaderboard`,
   };
 }
