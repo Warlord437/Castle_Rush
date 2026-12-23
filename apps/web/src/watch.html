@@ -26,10 +26,10 @@ button:hover { border-color: var(--text3); }
 .list .who { color: var(--text2); font-size: 13px; }
 .view { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 760px) { .view { grid-template-columns: 1fr; } }
-.board { display: grid; grid-template-columns: repeat(var(--n, 9), minmax(0, 1fr)); gap: 2px; background: var(--line); padding: 2px; border-radius: 10px; aspect-ratio: 1; }
-.cell { position: relative; background: var(--neutral); display: grid; place-items: center; border-radius: 3px; }
+.board { display: grid; grid-template-columns: repeat(var(--n, 9), minmax(0, 1fr)); gap: 2px; background: var(--line); padding: 2px; border-radius: 10px; max-width: 640px; }
+.cell { position: relative; aspect-ratio: 1; background: var(--neutral); display: grid; place-items: center; border-radius: 3px; overflow: hidden; }
 .cell.river { background: var(--river); }
-.cell svg { width: 58%; height: 58%; color: var(--text); opacity: .85; }
+.cell svg { width: 58%; height: auto; aspect-ratio: 1; color: var(--text); opacity: .85; }
 .cell.fort::after { content: ""; position: absolute; inset: 2px; border: 2px solid #fff; border-radius: 3px; opacity: .7; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
 .controls input[type=range] { flex: 1 1 180px; accent-color: #56B4E9; min-height: 44px; }
