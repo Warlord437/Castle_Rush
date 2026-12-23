@@ -31,7 +31,7 @@ function run(html, routes) {
   const win = {
     document: { getElementById: (i) => ids[i], createElement: (t) => new El(t), createElementNS: (_, t) => new El(t), createTextNode: (t) => ({ textContent: String(t) }), addEventListener() {} },
     location: { hash: '', pathname: '/watch.html' }, history: { pushState() {} }, on: {}, addEventListener(t, f) { win.on[t] = f; },
-    fetch: async (url) => { seen.push(url); const body = routes[url.slice(SERVER.length)]; return { ok: !!body, status: body ? 200 : 404, json: async () => body ?? { message: 'nope' } }; },
+    fetch: async (url) => { seen.push(url); if (!routes) throw new TypeError('Failed to fetch'); const body = routes[url.slice(SERVER.length)]; return { ok: !!body, status: body ? 200 : 404, json: async () => body ?? { message: 'nope' } }; },
     setInterval, clearInterval, encodeURIComponent, decodeURIComponent, Date, isNaN, Number, String, JSON, Math, Array, Object, Error, Set, Map, Symbol, Uint8Array, Uint16Array, Uint32Array, Int8Array, Int16Array, Int32Array, Float64Array,
   };
   vm.createContext(win);
@@ -75,8 +75,14 @@ test('it lists the matches, then replays one round by round with chat shown as t
 });
 
 test('an unreachable server shows a retry button', async () => {
-  const { ids } = run(watchPage(), {});
+  const { ids } = run(watchPage(), null);
   await tick();
   assert.equal(ids.retry.hidden, false);
   assert.match(ids.listStatus.textContent, /Could not reach the game server/);
+});
+
+test('an older server without the watch list gets a plain message, not its own error', async () => {
+  const { ids } = run(watchPage(), { '/v1/nothing': {} });
+  await tick();
+  assert.match(ids.listStatus.textContent, /not been updated with the watch list yet/);
 });

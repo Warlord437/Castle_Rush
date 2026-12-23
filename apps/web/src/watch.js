@@ -23,7 +23,7 @@ let at = 0, timer = 0;
 async function get(/** @type {string} */ path) {
   const r = await fetch(SERVER + path);
   const body = await r.json();
-  if (!r.ok) throw new Error(body?.message || `HTTP ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(body?.message || `HTTP ${r.status}`), { status: r.status });
   return body;
 }
 
@@ -48,7 +48,10 @@ async function showList() {
     }));
   } catch (e) {
     $('listStatus').className = 'note warn';
-    $('listStatus').textContent = `Could not reach the game server (${String(/** @type {any} */ (e)?.message ?? e)}). It may still be waking up.`;
+    const st = /** @type {any} */ (e)?.status;
+    // An older server has no watch list and answers 401 or 404 here: say so, rather than pass on its message.
+    $('listStatus').textContent = st === 401 || st === 404 ? 'The game server has not been updated with the watch list yet. Check back soon.'
+      : `Could not reach the game server (${String(/** @type {any} */ (e)?.message ?? e)}). It may still be waking up.`;
     $('retry').hidden = false;
   }
 }
